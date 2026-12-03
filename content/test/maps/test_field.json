@@ -3093,7 +3093,7 @@
       "parallax_num": 1,
       "parallax_den": 3,
       "repeat_x": true,
-      "y": 120
+      "y": 80
     }
   ],
   "spawn": {

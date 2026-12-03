@@ -121,6 +121,7 @@ One enemy type. Example: `content/test/enemies/grunt.json`. Speeds are 1/16 px p
 
 - `name` (required, text), `box` and `hitbox` (`offset_x`, `offset_y`, `width`, `height`). `box` is the collision box relative to the sprite's top-left. `hitbox` is the attack box relative to the collision box's top-left and mirrors when the enemy faces left.
 - Required integers: `max_hp` (1..999), `defence` (0..99), `attack_power`, `contact_damage`, `patrol_speed`, `chase_speed`, `gravity` (0 = flying), `max_fall_speed`, `aggro_range`, `attack_range`, `windup_ticks`, `attack_ticks` (at least 1), `recover_ticks`, `hurt_ticks` (at least 1), `invuln_ticks`, `knockback_x`, `knockback_y`.
+- `sprite` (optional): path, relative to the enemy file, of a sprite sheet with `move` and `attack` clips. Sprites face right; each cell is centred on the collision box with the bottom edges aligned.
 - `boss` (true or false, default false). A boss may set `phase2_hp` (phase 2 starts at or below this many hit points; 0 means none), `phase2_speed_pct` (default 100) and `phase2_attack_bonus` (default 0). `phase2_hp` on a non-boss is an error.
 
 ## Encounter: `faxanadu.encounter`
@@ -140,7 +141,14 @@ A map and the enemies placed on it. Example: `content/test/encounters/combat_tes
 
 ## Test content generator
 
-`tools/content/gen_test_assets.py` writes everything under `content/test/` from code (original procedural art).
+Character and background art (`hero.png`, `grunt.png`, `brute.png`, `bat.png`, `boss.png`, `sky.png`, `hills.png`)
+comes from `tools/art/aseprite/build_test_art.lua`. Run it from the project folder with your Aseprite path:
+
+```powershell
+& "<path to>\Aseprite.exe" -b --script-param "out=$PWD\content\test\assets" --script tools\art\aseprite\build_test_art.lua
+```
+
+`tools/content/gen_test_assets.py` writes the tiles, tileset, map and related JSON (original procedural art).
 It needs Pillow and is a development tool only. The game does not depend on it.
 
 ```powershell

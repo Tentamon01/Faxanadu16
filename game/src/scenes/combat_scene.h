@@ -62,6 +62,7 @@ private:
     void resolve_magic(const InputState& input);
     void update_enemies();
     void update_projectiles();
+    void draw_enemy(Image& target, std::size_t index) const;
     const AnimationClip* clip_for(PlayerState state) const;
     void draw_debug(Image& target, const FrameInfo& info) const;
 
@@ -76,6 +77,7 @@ private:
     Camera camera_;
 
     std::vector<Enemy> enemies_;
+    std::vector<SpriteSheetAsset> enemy_sheets_;  // parallel to enemies_
     std::vector<bool> swing_hit_;  // enemies already hit by the current swing
     std::vector<Projectile> projectiles_;
     MeleeAttack melee_;

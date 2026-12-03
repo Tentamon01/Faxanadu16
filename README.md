@@ -13,7 +13,7 @@ This project is not affiliated with or endorsed by Hudson Soft, Nihon Falcom, Ko
 - Known issues: [KNOWN_ISSUES.md](KNOWN_ISSUES.md)
 - Changes: [CHANGELOG.md](CHANGELOG.md)
 - Content formats: [docs/CONTENT_FORMAT.md](docs/CONTENT_FORMAT.md)
-- Screenshots (384x216 internal framebuffer): [Milestone 4 combat room](docs/screenshots/milestone4_combat_384x216.png), [Milestone 3 platformer](docs/screenshots/milestone3_platformer_384x216.png), [Milestone 2 scroll scene](docs/screenshots/milestone2_scroll_debug_384x216.png), [Milestone 1 pattern](docs/screenshots/milestone1_pattern_384x216.png)
+- Screenshots (384x216 internal framebuffer): [Aseprite art](docs/screenshots/aseprite_combat_384x216.png), [Milestone 4 combat room](docs/screenshots/milestone4_combat_384x216.png), [Milestone 3 platformer](docs/screenshots/milestone3_platformer_384x216.png), [Milestone 2 scroll scene](docs/screenshots/milestone2_scroll_debug_384x216.png), [Milestone 1 pattern](docs/screenshots/milestone1_pattern_384x216.png)
 
 Design documents:
 

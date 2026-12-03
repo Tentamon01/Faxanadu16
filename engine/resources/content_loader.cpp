@@ -478,6 +478,11 @@ bool load_enemy_tuning(const std::string& path, EnemyTuning& out, std::string& e
 
     EnemyTuning t;
     if (!get_string(doc, "name", t.name, root, error)) return false;
+    if (doc.contains("sprite")) {
+        std::string sprite_name;
+        if (!get_string(doc, "sprite", sprite_name, root, error)) return false;
+        t.sprite = resolve_relative(path, sprite_name);
+    }
     if (!get_box(doc, "box", t.box, root, error)) return false;
     if (!get_box(doc, "hitbox", t.hitbox, root, error)) return false;
 

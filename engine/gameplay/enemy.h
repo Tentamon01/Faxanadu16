@@ -14,6 +14,7 @@ namespace fax {
 // and mirror when the enemy faces left.
 struct EnemyTuning {
     std::string name = "enemy";
+    std::string sprite;  // sprite sheet path with "move" and "attack" clips; empty = no art
     BoxShape box{0, 0, 12, 14};
     BoxShape hitbox{12, 2, 10, 10};
     int max_hp = 3;

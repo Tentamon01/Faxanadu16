@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased – Aseprite art pipeline
+
+### Added
+- `tools/art/aseprite/build_test_art.lua`: builds the hero, four enemy sheets, the sky and the hills with Aseprite in batch mode. All art is original.
+- Enemy files take an optional `sprite` (a sprite sheet with `move` and `attack` clips). The combat room draws it, flickers the attack pose during windup, blinks the enemy while invulnerable and shows a health bar once it is hurt.
+
+### Changed
+- New hero art (same 11 cells and animation numbers), dithered sky with stars, and a seamless hills layer with pine trees, placed higher (`y` 80) so it is not hidden by the ground.
+- The Python generator no longer draws the hero, sky or hills. It still builds tiles, the map and the JSON files for them.
+
+### Verified
+- `faxanadu_tests`: 140 tests, 0 failed (Debug, x64).
+- Every exported image has at most 13 opaque colours (engine limit 15).
+- Headless render: `docs/screenshots/aseprite_combat_384x216.png`.
+
 ## Unreleased – Milestone 4: Combat
 
 ### Added

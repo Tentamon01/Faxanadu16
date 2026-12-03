@@ -2,6 +2,7 @@
   "schema": "faxanadu.enemy",
   "version": 1,
   "name": "Brute",
+  "sprite": "../spritesheets/brute.json",
   "box": { "offset_x": 0, "offset_y": 0, "width": 16, "height": 20 },
   "hitbox": { "offset_x": 14, "offset_y": 4, "width": 12, "height": 14 },
   "max_hp": 8, "defence": 1, "attack_power": 4, "contact_damage": 2,

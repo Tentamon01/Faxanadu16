@@ -283,6 +283,20 @@ FAX_TEST(enemy_rejects_phase_two_without_boss_flag) {
     FAX_CHECK(contains(error, "phase2_hp: only a boss can have a second phase"));
 }
 
+FAX_TEST(every_encounter_enemy_has_a_loadable_sprite_with_move_and_attack) {
+    EncounterAsset encounter;
+    std::string error;
+    FAX_REQUIRE(load_encounter("content/test/encounters/combat_test.json", encounter, error));
+    for (const EncounterSpawn& spawn : encounter.spawns) {
+        SpriteSheetAsset sheet;
+        FAX_CHECK(!spawn.enemy.sprite.empty());
+        FAX_CHECK(load_spritesheet_asset(spawn.enemy.sprite, sheet, error));
+        FAX_CHECK(sheet.animations.find("move") != nullptr);
+        FAX_CHECK(sheet.animations.find("attack") != nullptr);
+        FAX_CHECK(sheet.sheet.cell_count() == 3);
+    }
+}
+
 FAX_TEST(enemy_reports_out_of_range_field) {
     const fs::path path = scratch_dir() / "enemy_range.json";
     write_text(path, grunt_with("\"max_hp\": 3", "\"max_hp\": 0"));

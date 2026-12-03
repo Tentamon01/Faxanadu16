@@ -5,12 +5,11 @@ Run from the repository root:  python tools/content/gen_test_assets.py
 Requires Pillow (development-time only; the game does not depend on it).
 
 Outputs (all under content/test/):
-  assets/tiles.png, assets/hero.png, assets/sky.png, assets/hills.png
+  assets/tiles.png (hero, enemies, sky and hills come from tools/art/aseprite)
   tilesets/field.json, spritesheets/hero.json, maps/test_field.json
 """
 
 import json
-import math
 import os
 
 from PIL import Image
@@ -141,96 +140,6 @@ def build_tiles():
     save_png("assets/tiles.png", sheet)
 
 
-HERO_POSES = [
-    # (bob, left leg offset, right leg offset, arm top row, leg length, sword row)
-    (0, 0, 0, 10, 4, 6),      # 0 idle
-    (1, 0, 0, 10, 4, 6),      # 1 idle, breathing
-    (0, -2, 2, 10, 4, 6),     # 2 walk
-    (0, 0, 0, 10, 4, 6),      # 3 walk
-    (0, 2, -2, 10, 4, 6),     # 4 walk
-    (0, 0, 0, 10, 4, 6),      # 5 walk
-    (0, -2, 2, 4, 2, 2),      # 6 jump: arms up, legs tucked
-    (0, 2, -2, 10, 5, 6),     # 7 fall: legs apart
-    (2, 0, 0, 12, 2, 8),      # 8 land: crouched
-    (0, 0, 2, 4, 4, 2),       # 9 climb: arm up, one leg raised
-    (0, 2, 0, 8, 4, 4),       # 10 climb: other arm up
-]
-
-
-def build_hero():
-    cell = 24
-    frames = len(HERO_POSES)
-    sheet = Image.new("RGBA", (cell * frames, cell), T)
-    skin = (240, 190, 150, 255)
-    hair = (110, 60, 30, 255)
-    tunic = (60, 110, 200, 255)
-    tunic_dark = (40, 70, 140, 255)
-    boots = (60, 40, 30, 255)
-    sword = (200, 200, 220, 255)
-    for index, (bob, left, right, arm_top, leg_len, sword_row) in enumerate(HERO_POSES):
-        frame = Image.new("RGBA", (cell, cell), T)
-        ox = index * cell
-        pixels = {}
-
-        def put(x, y, color):
-            pixels[(x, y)] = color
-
-        for y in range(4, 10):  # head
-            for x in range(8, 16):
-                if (x - 11.5) ** 2 + (y - 7) ** 2 <= 12:
-                    put(x, y + bob, skin)
-        for x in range(8, 16):  # hair cap
-            put(x, 3 + bob, hair)
-        for y in range(10, 16):  # tunic
-            for x in range(7, 17):
-                put(x, y + bob, tunic_dark if x in (7, 16) else tunic)
-        leg_top = 16 + bob
-        for y in range(leg_top, leg_top + leg_len):  # legs
-            put(9 + left, y, tunic_dark)
-            put(14 + right, y, tunic_dark)
-        boot_top = leg_top + leg_len
-        for y in range(boot_top, boot_top + 3):  # boots
-            for x in (8 + left, 9 + left, 14 + right, 15 + right):
-                put(x, y, boots)
-        for y in range(arm_top, 18):  # sword arm
-            put(17, y + bob if arm_top > 8 else y, skin)
-        for y in range(sword_row, sword_row + 8):  # blade
-            put(19, y, sword)
-        for (x, y), color in pixels.items():
-            if 0 <= x < cell and 0 <= y < cell:
-                frame.putpixel((x, y), color)
-        sheet.paste(frame, (ox, 0))
-    save_png("assets/hero.png", sheet)
-
-
-def build_sky():
-    width, height = 256, 216  # covers the whole 384x216 view height at the top
-    bands = [
-        (38, 26, 64), (60, 34, 84), (92, 44, 100), (128, 56, 110),
-        (168, 74, 112), (206, 100, 116), (236, 140, 120), (250, 186, 140),
-    ]
-    image = Image.new("RGBA", (width, height), T)
-    band_height = height // len(bands)
-    for index, color in enumerate(bands):
-        for y in range(index * band_height, (index + 1) * band_height):
-            for x in range(width):
-                image.putpixel((x, y), color + (255,))
-    save_png("assets/sky.png", image)
-
-
-def build_hills():
-    width, height = 256, 96
-    image = Image.new("RGBA", (width, height), T)
-    far = (50, 30, 80, 255)
-    near = (30, 20, 56, 255)
-    for x in range(width):
-        ridge = 40 + 14 * math.sin(x * 2 * math.pi / 128) + 6 * math.sin(x * 2 * math.pi / 47)
-        for y in range(height):
-            if y >= ridge:
-                image.putpixel((x, y), far if y < ridge + 18 else near)
-    save_png("assets/hills.png", image)
-
-
 def build_field():
     width, height = 96, 16
     tiles = [0] * (width * height)
@@ -300,7 +209,7 @@ def build_field():
             {"image": "../assets/sky.png", "parallax_num": 0, "parallax_den": 1,
              "repeat_x": True, "y": 0},
             {"image": "../assets/hills.png", "parallax_num": 1, "parallax_den": 3,
-             "repeat_x": True, "y": 120},
+             "repeat_x": True, "y": 80},
         ],
         "spawn": {"x": 32, "y": 160},
     })
@@ -351,9 +260,6 @@ def build_player_tuning():
 
 if __name__ == "__main__":
     build_tiles()
-    build_hero()
-    build_sky()
-    build_hills()
     build_hero_sheet()
     build_player_tuning()
     build_field()

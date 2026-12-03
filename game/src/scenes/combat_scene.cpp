@@ -32,14 +32,6 @@ PlayerTuning load_tuning_or_throw() {
     return tuning;
 }
 
-// Placeholder colours until enemies have sprites: boss red, bat purple, brute orange, others green.
-Color enemy_colour(const EnemyTuning& tuning) {
-    if (tuning.boss) return Color{200, 40, 40, 255};
-    if (tuning.name == "Bat") return Color{160, 90, 220, 255};
-    if (tuning.name == "Brute") return Color{230, 140, 40, 255};
-    return Color{90, 200, 90, 255};
-}
-
 }  // namespace
 
 CombatScene::CombatScene(int view_width, int view_height, bool start_with_debug)
@@ -71,6 +63,15 @@ CombatScene::CombatScene(int view_width, int view_height, bool start_with_debug)
     spawn_y_ = map_.spawn_y;
     for (const EncounterSpawn& spawn : encounter_.spawns) {
         enemies_.emplace_back(spawn.enemy, spawn.x, spawn.y);
+        SpriteSheetAsset sheet;
+        const std::string& path = spawn.enemy.sprite;
+        if (!path.empty()) {
+            if (!load_spritesheet_asset(path, sheet, error)) throw std::runtime_error(error);
+            if (!sheet.animations.find("move") || !sheet.animations.find("attack")) {
+                throw std::runtime_error(std::format("{}: animations must include \"move\" and \"attack\"", path));
+            }
+        }
+        enemy_sheets_.push_back(std::move(sheet));
     }
     swing_hit_.assign(enemies_.size(), false);
 
@@ -228,6 +229,40 @@ void CombatScene::update(const InputState& input, SceneCommands& commands) {
     camera_.follow(current.x + current.w / 2, current.y + current.h / 2);
 }
 
+void CombatScene::draw_enemy(Image& target, std::size_t index) const {
+    const Enemy& e = enemies_[index];
+    const SpriteSheetAsset& art = enemy_sheets_[index];
+    const math::Rect b = e.box();
+    const int cam_x = camera_.x();
+    const int cam_y = camera_.y();
+    int top = b.y;
+
+    // Blinks while invulnerable after a hit.
+    const bool blink = e.invulnerable() && (ticks_ / 3) % 2 == 0;
+
+    if (e.tuning().sprite.empty()) {
+        if (!blink) draw::fill_rect(target, math::Rect{b.x - cam_x, b.y - cam_y, b.w, b.h}, Color{200, 80, 200, 255});
+    } else {
+        // The attack pose also shows during windup, flickering as a warning.
+        const bool warning = e.state() == EnemyState::Windup && (ticks_ / 4) % 2 == 0;
+        const AnimationClip* clip = art.animations.find((e.attack_active() || warning) ? "attack" : "move");
+        const auto step = static_cast<std::size_t>(ticks_ / clip->frames.front().ticks);
+        const int cell = clip->frames[step % clip->frames.size()].cell;
+
+        // Centred on the collision box, bottom edges aligned.
+        const math::Rect size = art.sheet.cell_rect(cell);
+        const int x = b.x + b.w / 2 - size.w / 2;
+        top = b.bottom() - size.h;
+        if (!blink) art.sheet.draw_cell(target, cell, x - cam_x, top - cam_y, e.facing_left());
+    }
+
+    // Health bar, only once the enemy has been hurt.
+    if (e.health().current < e.health().max) {
+        const int bar_w = std::max(1, b.w * e.health().current / e.health().max);
+        draw::fill_rect(target, math::Rect{b.x - cam_x, top - 3 - cam_y, bar_w, 2}, Color{255, 230, 90, 255});
+    }
+}
+
 void CombatScene::render(Image& target, const FrameInfo& info) {
     const int cam_x = camera_.x();
     const int cam_y = camera_.y();
@@ -237,21 +272,8 @@ void CombatScene::render(Image& target, const FrameInfo& info) {
     }
     map_.tilemap.draw(target, map_.tileset, cam_x, cam_y, ticks_);
 
-    for (const Enemy& e : enemies_) {
-        if (!e.alive()) continue;
-        const math::Rect b = e.box();
-        const Color body = e.invulnerable() ? Color{255, 255, 255, 255} : enemy_colour(e.tuning());
-        draw::fill_rect(target, math::Rect{b.x - cam_x, b.y - cam_y, b.w, b.h}, body);
-        // Eye on the side it faces.
-        const int eye_x = e.facing_left() ? b.x + 1 : b.right() - 3;
-        draw::fill_rect(target, math::Rect{eye_x - cam_x, b.y + 2 - cam_y, 2, 2}, Color{20, 20, 20, 255});
-        // Health bar above the enemy.
-        const int bar_w = std::max(1, b.w * e.health().current / e.health().max);
-        draw::fill_rect(target, math::Rect{b.x - cam_x, b.y - 4 - cam_y, bar_w, 2}, Color{255, 230, 90, 255});
-        if (e.attack_active()) {
-            const math::Rect hb = e.attack_hitbox().rect;
-            draw::fill_rect(target, math::Rect{hb.x - cam_x, hb.y - cam_y, hb.w, hb.h}, Color{255, 80, 80, 255});
-        }
+    for (std::size_t i = 0; i < enemies_.size(); ++i) {
+        if (enemies_[i].alive()) draw_enemy(target, i);
     }
 
     for (const Projectile& p : projectiles_) {

@@ -6,7 +6,8 @@ Status as of Milestone 4. Items are removed when fixed; new items go at the top.
 
 00. **Milestone 4 limitations** (see the Milestone 4 entry in the changelog for what works):
    - Combat was not driven live with the keyboard. Melee timing, magic, and enemy aggression are covered by unit tests and a headless run only.
-   - Enemies and the boss are drawn as coloured placeholder boxes with an eye and a health bar, not sprites. The colours are chosen by name in `combat_scene.cpp`.
+   - Enemy art is a first pass: two moving frames and one attack frame each, with no hurt or death animation. Tiles, the melee swing and magic are still placeholder art.
+   - The animations have been checked as still images, not watched in motion.
    - The boss is a single prototype with one phase change. It has no special attack patterns, no arena, and no intro.
    - Enemies do not collide with each other, and they do not fall into hazards. They are removed when they fall out of the map.
    - Enemies chase directly; there is no pathfinding, so they can get stuck behind walls.
