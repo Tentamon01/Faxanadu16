@@ -5,7 +5,7 @@
 Feedback: push the art further and darker; the houses were far too small for their doors.
 
 - Buildings are drawn to the hero's scale: stone ground floor, timber upper floor and a steep roof, filling most of the screen.
-- The shop is now a whole building (`content/test/assets/shop.png`) with lit windows and a lantern, drawn around the shop door.
+- The shop is now a whole building (`content/test/assets/shop.png`) with lit windows, a lantern and a coin-pouch trade sign (no lettering), drawn around the shop door.
 - Darker night sky with a pale moon and clouds, darker mountains, stone and moss, bare trees in the street, and a red cape for the hero.
 - Verified: 153 tests, 0 failed. Headless screenshot `docs/screenshots/dark_combat_384x216.png`.
 

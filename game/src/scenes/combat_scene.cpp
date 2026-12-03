@@ -387,11 +387,6 @@ void CombatScene::render(Image& target, const FrameInfo& info) {
     }
     map_.tilemap.draw(target, map_.tileset, cam_x, cam_y, ticks_);
 
-    // Hanging sign above the door.
-    const math::Rect door{kShopDoor.x - cam_x, kShopDoor.y - cam_y, kShopDoor.w, kShopDoor.h};
-    ui::window(target, math::Rect{door.x - 6, door.y - 27, 32, 15});
-    ui::draw_text(target, door.x - 2, door.y - 23, "SHOP", Color{255, 214, 110, 255});
-
     // Potions: a round flask with a cork and a glint.
     for (const Pickup& p : pickups_) {
         const int x = math::coord_to_pixels(p.pos.x) - cam_x;

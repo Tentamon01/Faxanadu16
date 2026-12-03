@@ -776,6 +776,41 @@ local function build_shop()
             put(94 + dx, 111 + dy, (math.abs(dx) == 3 or dy == 0 or dy == 7) and pal.ink or pal.lamp)
         end
     end
+    -- Trade sign: a coin pouch on a round-cornered board, hung from an iron bar above the door.
+    for x = 60, 84 do put(x, 77, pal.ink) end
+    for y = 78, 80 do put(65, y, pal.ink); put(79, y, pal.ink) end
+    for y = 0, 18 do
+        for x = 0, 20 do
+            local corner = (x < 2 or x > 18) and (y < 2 or y > 16) and (x == 0 or x == 20 or y == 0 or y == 18)
+            if not corner then
+                local edge = x == 0 or x == 20 or y == 0 or y == 18
+                local rim = x == 1 or x == 19 or y == 1 or y == 17
+                put(62 + x, 81 + y, edge and pal.ink or (rim and pal.wood3 or pal.wood1))
+            end
+        end
+    end
+    local pouch = {
+        "....o...o....",
+        "...oLo.oLo...",
+        "....oLLLo....",
+        "....oRRRo....",
+        "...oLLMMMo...",
+        "..oLLMMMMMo..",
+        ".oLLMGGGMMDo.",
+        ".oLMMGMMMMDo.",
+        ".oLMMGGGMMDo.",
+        ".oMMMMMGMDDo.",
+        ".oMMMGGGMDDo.",
+        "..oDDDDDDDo..",
+        "...ooooooo...",
+    }
+    local colours = { o = pal.ink, L = pal.plaster2, M = pal.plaster1, D = pal.wood3, R = pal.roof3, G = pal.lamp }
+    for row, line in ipairs(pouch) do
+        for col = 1, #line do
+            local c = colours[line:sub(col, col)]
+            if c then put(65 + col, 83 + row, c) end
+        end
+    end
     export(spr, "shop.png")
 end
 
