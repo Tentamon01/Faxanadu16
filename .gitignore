@@ -1,0 +1,17 @@
+# Build outputs
+build/
+out/
+cmake-build-*/
+.vs/
+*.user
+*.suo
+
+# Generated SNES output
+snes/build/
+
+# Local machine config overrides
+config/local.json
+
+# Editor / OS
+.DS_Store
+Thumbs.db
