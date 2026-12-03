@@ -11,9 +11,11 @@ OUT = pathlib.Path(__file__).resolve().parents[2] / "content" / "world" / "maps"
 TILE, FLOOR = 16, 12                    # the floor surface is row 12
 GRASS, EARTH, LADDER, LEDGE = 1, 2, 9, 11
 ASSETS = "../../test/assets/"
-OUTDOOR = [{"image": ASSETS + name, "parallax_num": n, "parallax_den": d, "repeat_x": True, "y": y}
-           for name, n, d, y in (("sky.png", 0, 1, 0), ("mountains.png", 1, 8, 40), ("forest.png", 1, 5, 88),
-                                 ("hills.png", 1, 3, 24))]
+OUTDOOR = [{"image": folder + name, "parallax_num": n, "parallax_den": d, "repeat_x": True, "y": y}
+           for folder, name, n, d, y in ((ASSETS, "sky.png", 0, 1, 0),
+                                         ("../assets/", "mountains_far.png", 1, 12, 18),
+                                         ("../assets/", "mountains_near.png", 1, 8, 32),
+                                         (ASSETS, "forest.png", 1, 5, 88), (ASSETS, "hills.png", 1, 3, 24))]
 
 
 class Map:
@@ -129,7 +131,7 @@ BUILDINGS = [
 OUT.mkdir(parents=True, exist_ok=True)
 # The town is only 14 tiles tall, so the view shows the roofs; its backgrounds sit lower to match.
 town = Map("ROOT TOWN", 138, height=14, outdoor=True)
-town.backgrounds = [dict(layer, y=layer["y"] + (32 if layer["y"] else 0)) for layer in OUTDOOR[:3]]
+town.backgrounds = [dict(layer, y=layer["y"] + (32 if layer["y"] else 0)) for layer in OUTDOOR[:4]]
 for i, (file, sign, title) in enumerate(BUILDINGS):
     column = 8 + i * 14
     town.door(file, column, sign, file, "exit", facade=file)
