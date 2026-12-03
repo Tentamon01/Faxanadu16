@@ -532,6 +532,15 @@ bool load_map_asset(const std::string& path, MapAsset& out, std::string& error) 
                 return false;
             }
             door.target = resolve_relative(path, target);
+            if (item.contains("facade")) {
+                std::string facade;
+                std::string png_error;
+                if (!get_string(item, "facade", facade, at, error)) return false;
+                if (!load_png(resolve_relative(path, facade), door.facade, png_error)) {
+                    error = at.child("facade").error(png_error);
+                    return false;
+                }
+            }
             asset.doors.push_back(std::move(door));
         }
     }

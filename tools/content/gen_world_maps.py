@@ -34,10 +34,11 @@ class Map:
                 self.tiles[cy * self.w + cx] = tile
                 self.collision[cy * self.w + cx] = collision
 
-    def door(self, name, column, label, target, target_door, floor=FLOOR):
+    def door(self, name, column, label, target, target_door, floor=FLOOR, facade=None):
         """A 2 x 3 tile doorway standing on `floor`."""
         self.doors.append({"name": name, "x": column * TILE, "y": (floor - 3) * TILE, "width": 2 * TILE,
-                           "height": 3 * TILE, "label": label, "target": target + ".json", "target_door": target_door})
+                           "height": 3 * TILE, "label": label, "target": target + ".json", "target_door": target_door,
+                           **({"facade": "../assets/" + facade + ".png"} if facade else {})})
 
     def save(self, file, spawn_column=3):
         doc = {"schema": "faxanadu.map", "version": 1, "name": self.name, "tileset": "../../test/tilesets/field.json",
@@ -61,14 +62,16 @@ BUILDINGS = [
 ]
 
 OUT.mkdir(parents=True, exist_ok=True)
-town = Map("ROOT TOWN", 120, outdoor=True)
+# The town is only 14 tiles tall, so the view shows the roofs; its backgrounds sit lower to match.
+town = Map("ROOT TOWN", 138, height=14, outdoor=True)
+town.backgrounds = [dict(layer, y=layer["y"] + (32 if layer["y"] else 0)) for layer in OUTDOOR[:3]]
 for i, (file, sign, title) in enumerate(BUILDINGS):
-    column = 8 + i * 12
-    town.door(file, column, sign, file, "exit")
+    column = 8 + i * 14
+    town.door(file, column, sign, file, "exit", facade=file)
     room = Map(title, 24)
     room.door("exit", 3, "OUT", "town", file)
     room.save(file, spawn_column=6)
-town.door("forest_gate", 115, "FOREST", "forest", "town_gate")
+town.door("forest_gate", 133, "FOREST", "forest", "town_gate")
 town.save("town")
 
 forest = Map("FOREST PATH", 128, outdoor=True)

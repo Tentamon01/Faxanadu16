@@ -3,6 +3,7 @@
 ## Milestone 6, step 1: maps and doors
 
 - `--scene world`: walk the town, nine building interiors, the forest path and the root caves (placeholder maps).
+- The nine town doors have house fronts with picture signs (`tools/art/aseprite/build_houses.lua`).
 - Maps can have a name and doors; Up in a doorway fades to the linked map.
 - No enemies, townsfolk, shops or saving in this scene yet.
 

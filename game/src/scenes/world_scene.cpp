@@ -91,6 +91,18 @@ void WorldScene::render(Image& target, const FrameInfo&) {
 
     const Color sign{236, 214, 150, 255};
     for (const MapDoor& door : map.doors) {
+        if (!door.facade.empty()) {
+            // Pixels with zero alpha are the sky around the building.
+            const int left = door.area.x + door.area.w / 2 - door.facade.width() / 2 - cam_x;
+            const int top = door.area.bottom() - door.facade.height() - cam_y;
+            for (int y = 0; y < door.facade.height(); ++y) {
+                for (int x = 0; x < door.facade.width(); ++x) {
+                    const Color pixel = door.facade.get(x, y);
+                    if (pixel.a >= 128) target.set(left + x, top + y, pixel);
+                }
+            }
+            continue;
+        }
         const math::Rect r{door.area.x - cam_x, door.area.y - cam_y, door.area.w, door.area.h};
         draw::fill_rect(target, r, Color{120, 90, 60, 255});
         draw::fill_rect(target, math::Rect{r.x + 3, r.y + 3, r.w - 6, r.h - 3}, Color{34, 24, 22, 255});
@@ -105,8 +117,8 @@ void WorldScene::render(Image& target, const FrameInfo&) {
                     body.bottom() - look_.anchor_y - cam_y, left);
 
     ui::draw_text(target, 6, 6, map.name, sign);
-    if (walker_.door_here()) {
-        const char* hint = "UP: ENTER";
+    if (const MapDoor* door = walker_.door_here()) {
+        const std::string hint = "UP: " + door->label;
         ui::draw_text(target, view_width_ / 2 - ui::text_width(hint) / 2, view_height_ - 14, hint, sign);
     }
 

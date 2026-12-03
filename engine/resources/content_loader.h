@@ -60,6 +60,7 @@ struct MapDoor {
     math::Rect area{};  // pixels
     std::string target;  // resolved path
     std::string target_door;
+    Image facade;  // optional picture of the building: centred on the door, standing on its bottom edge
 };
 
 struct MapAsset {

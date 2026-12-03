@@ -10,7 +10,7 @@ namespace fax::game {
 
 // Walking the first playable section: content/world/maps, starting in the town.
 // Arrows move, Z jumps, Up in a doorway goes through it, Escape quits.
-// Placeholder art: doors are plain frames with a sign above them.
+// Town doors have house fronts; other doors are placeholder frames with a sign above them.
 //
 // Throws std::runtime_error if content fails to load.
 class WorldScene final : public Scene {

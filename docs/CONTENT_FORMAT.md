@@ -100,7 +100,8 @@ Maps may also have `name` (text shown to the player) and `doors`:
 
 `name` is unique in the map. `target` is a map path relative to this file and `target_door` a door in it. The
 rectangle is in pixels, inside the map, with its bottom edge on the floor: arriving players stand there. Pressing
-Up while standing in a doorway goes through. The maps of the first section are in `content/world/maps/`
+Up while standing in a doorway goes through. A door may have `facade`, a PNG of the building around it, drawn
+centred on the door with its bottom on the floor. The maps of the first section are in `content/world/maps/`
 (written by `tools/content/gen_world_maps.py`).
 
 ## Player tuning: `faxanadu.player_tuning`
