@@ -7,12 +7,15 @@ This project is not affiliated with or endorsed by Hudson Soft, Nihon Falcom, Ko
 
 ## Status
 
-**Milestone 0 – Architecture: proposal, awaiting director approval.** No engine code yet.
+**Milestone 1 – Core engine: implemented and tested on Windows (Debug).** Window, fixed-step loop, scene stack, integer-scaled presentation, PNG loading and the unit test suite are in place.
+
+- Build and run: [BUILD_INSTRUCTIONS.md](BUILD_INSTRUCTIONS.md)
+- Known issues: [KNOWN_ISSUES.md](KNOWN_ISSUES.md)
+- Changes: [CHANGELOG.md](CHANGELOG.md)
+- Verification screenshot (384x216 internal framebuffer): [docs/screenshots/milestone1_pattern_384x216.png](docs/screenshots/milestone1_pattern_384x216.png)
+
+Design documents:
 
 - [ARCHITECTURE.md](docs/ARCHITECTURE.md) – engine design, rendering pipeline, data pipeline, SNES plan
 - [TECHNICAL_DECISIONS.md](docs/TECHNICAL_DECISIONS.md) – decisions, reasons, alternatives, open items
-- [ROADMAP.md](docs/ROADMAP.md) – milestones, Milestone 1 task list, decisions needed
-
-## Planned documentation
-
-`BUILD_INSTRUCTIONS.md`, `KNOWN_ISSUES.md` and `CHANGELOG.md` are created in Milestone 1.
+- [ROADMAP.md](docs/ROADMAP.md) – milestones and task lists

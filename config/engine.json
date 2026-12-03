@@ -1,0 +1,22 @@
+{
+  "schema": "faxanadu.engine_config",
+  "version": 1,
+  "window": {
+    "width": 1280,
+    "height": 720,
+    "title": "Faxanadu Enhanced (development build)",
+    "fullscreen": false,
+    "resizable": true
+  },
+  "render": {
+    "internal_width": 384,
+    "internal_height": 216
+  },
+  "timing": {
+    "logic_hz": 60,
+    "max_catchup_steps": 5
+  },
+  "debug": {
+    "show_fps": false
+  }
+}

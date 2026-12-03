@@ -15,3 +15,6 @@ config/local.json
 # Editor / OS
 .DS_Store
 Thumbs.db
+
+# Third-party debug symbols (large; regenerate by re-downloading the SDL release)
+*.pdb
