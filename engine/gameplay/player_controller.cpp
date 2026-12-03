@@ -37,6 +37,15 @@ void PlayerController::place(int x, int y) {
     state_ = PlayerState::Fall;
 }
 
+void PlayerController::apply_knockback(math::Coord vx, math::Coord vy) {
+    vx_ = vx;
+    vy_ = vy;
+    on_ground_ = false;
+    climbing_ = false;
+    coyote_ticks_left_ = 0;
+    buffer_ticks_left_ = 0;
+}
+
 void PlayerController::update_horizontal(int direction) {
     if (direction != 0) facing_left_ = direction < 0;
     if (climbing_) {

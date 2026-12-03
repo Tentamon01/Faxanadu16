@@ -115,6 +115,29 @@ and must be an integer within the range the loader enforces.
 - Ranges: `box` values 0..256 (width and height at least 1); speeds 0..4096 (see the loader for each field); ticks 0..600 (`drop_through_ticks` at least 1).
 - A jump with `jump_speed` 112 and `gravity` 10 rises about 39 px.
 
+## Enemy: `faxanadu.enemy`
+
+One enemy type. Example: `content/test/enemies/grunt.json`. Speeds are 1/16 px per tick, times are logic ticks, ranges are pixels.
+
+- `name` (required, text), `box` and `hitbox` (`offset_x`, `offset_y`, `width`, `height`). `box` is the collision box relative to the sprite's top-left. `hitbox` is the attack box relative to the collision box's top-left and mirrors when the enemy faces left.
+- Required integers: `max_hp` (1..999), `defence` (0..99), `attack_power`, `contact_damage`, `patrol_speed`, `chase_speed`, `gravity` (0 = flying), `max_fall_speed`, `aggro_range`, `attack_range`, `windup_ticks`, `attack_ticks` (at least 1), `recover_ticks`, `hurt_ticks` (at least 1), `invuln_ticks`, `knockback_x`, `knockback_y`.
+- `boss` (true or false, default false). A boss may set `phase2_hp` (phase 2 starts at or below this many hit points; 0 means none), `phase2_speed_pct` (default 100) and `phase2_attack_bonus` (default 0). `phase2_hp` on a non-boss is an error.
+
+## Encounter: `faxanadu.encounter`
+
+A map and the enemies placed on it. Example: `content/test/encounters/combat_test.json`.
+
+```json
+{
+  "schema": "faxanadu.encounter", "version": 1,
+  "map": "../maps/test_field.json",
+  "spawns": [ { "enemy": "../enemies/grunt.json", "x": 200, "y": 150 } ]
+}
+```
+
+- `map` and each `enemy` are paths relative to the encounter file. Each enemy file is loaded and validated when the encounter loads.
+- Each spawn gives the enemy's sprite top-left in pixels. Ground enemies fall onto the floor after spawning.
+
 ## Test content generator
 
 `tools/content/gen_test_assets.py` writes everything under `content/test/` from code (original procedural art).

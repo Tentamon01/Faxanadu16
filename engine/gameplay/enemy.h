@@ -1,0 +1,85 @@
+#pragma once
+
+#include <cstdint>
+#include <string>
+
+#include "combat/combat.h"
+#include "physics/tile_move.h"
+#include "world/tilemap.h"
+
+namespace fax {
+
+// Enemy values from a faxanadu.enemy file. Speeds are 1/16 px per tick; times are logic ticks;
+// ranges are whole pixels. `hitbox` offsets are relative to the collision box's top-left corner
+// and mirror when the enemy faces left.
+struct EnemyTuning {
+    std::string name = "enemy";
+    BoxShape box{0, 0, 12, 14};
+    BoxShape hitbox{12, 2, 10, 10};
+    int max_hp = 3;
+    int defence = 0;
+    int attack_power = 2;
+    int contact_damage = 1;   // damage when the player's box touches this enemy
+    int patrol_speed = 12;
+    int chase_speed = 24;
+    int gravity = 10;         // 0 means a flying enemy
+    int max_fall_speed = 200;
+    int aggro_range = 96;     // starts chasing when the player is this close (both axes)
+    int attack_range = 18;    // gap between the boxes that starts an attack
+    int windup_ticks = 20;
+    int attack_ticks = 8;     // the hitbox is active for this long
+    int recover_ticks = 30;
+    int hurt_ticks = 12;
+    int invuln_ticks = 18;    // ignores hits for this long after being hit
+    int knockback_x = 40;
+    int knockback_y = -48;
+    bool boss = false;
+    int phase2_hp = 0;        // boss: phase 2 starts at or below this hit point total (0 = none)
+    int phase2_speed_pct = 100;
+    int phase2_attack_bonus = 0;
+};
+
+enum class EnemyState : std::uint8_t { Patrol, Chase, Windup, Attack, Recover, Hurt, Dead };
+
+// One enemy: patrols until the player is near, chases, winds up, swings, recovers.
+// Logic only. The scene draws it and decides what contact means.
+class Enemy {
+public:
+    Enemy(EnemyTuning tuning, int x_px, int y_px);
+
+    // One logic tick. `player` is the player's collision box in pixels.
+    void update(const Tilemap& map, const math::Rect& player);
+
+    // Applies a hit if it overlaps and the enemy is not invulnerable. Returns true if it landed.
+    bool take_hit(const Hitbox& hit);
+
+    bool alive() const { return state_ != EnemyState::Dead; }
+    bool attack_active() const { return state_ == EnemyState::Attack; }
+    Hitbox attack_hitbox() const;  // meaningful while attack_active()
+    math::Rect box() const { return box_at(pos_, tuning_.box); }
+
+    const EnemyTuning& tuning() const { return tuning_; }
+    const Health& health() const { return health_; }
+    EnemyState state() const { return state_; }
+    Pos position() const { return pos_; }
+    bool facing_left() const { return facing_left_; }
+    bool phase2() const { return phase2_; }
+    bool invulnerable() const { return invuln_.active(); }
+
+private:
+    void advance_timed_state(bool aggro);
+
+    EnemyTuning tuning_;
+    Pos pos_;
+    Health health_;
+    EnemyState state_ = EnemyState::Patrol;
+    Timer timer_;
+    Timer invuln_;
+    math::Coord vx_ = 0;
+    math::Coord vy_ = 0;
+    bool facing_left_ = false;
+    bool on_ground_ = false;
+    bool phase2_ = false;
+};
+
+}  // namespace fax

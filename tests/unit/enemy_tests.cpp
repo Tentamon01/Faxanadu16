@@ -1,0 +1,227 @@
+#include <cstdint>
+#include <utility>
+#include <vector>
+
+#include "combat/combat.h"
+#include "gameplay/enemy.h"
+#include "math/fixed.h"
+#include "test_framework.h"
+#include "world/tilemap.h"
+
+using namespace fax;
+
+namespace {
+
+constexpr int kTile = 16;
+
+using CellList = std::vector<std::pair<std::pair<int, int>, CollisionType>>;
+
+Tilemap make_map(int width, int height, const CellList& cells) {
+    std::vector<std::uint16_t> tiles(static_cast<std::size_t>(width) * height, 0);
+    std::vector<std::uint8_t> collision(static_cast<std::size_t>(width) * height, 0);
+    for (const auto& [cell, type] : cells) {
+        collision[static_cast<std::size_t>(cell.second) * width + cell.first] = static_cast<std::uint8_t>(type);
+    }
+    return Tilemap(width, height, kTile, std::move(tiles), std::move(collision));
+}
+
+CellList row(int y, int first_x, int last_x, CollisionType type) {
+    CellList cells;
+    for (int x = first_x; x <= last_x; ++x) cells.push_back({{x, y}, type});
+    return cells;
+}
+
+// 40 x 12 cells with solid ground in row 10 (pixels 160..175). Standing sprites have y = 146 (grunt) or 132 (boss).
+Tilemap ground_map(const CellList& extra = {}) {
+    CellList cells = row(10, 0, 39, CollisionType::Solid);
+    cells.insert(cells.end(), extra.begin(), extra.end());
+    return make_map(40, 12, cells);
+}
+
+constexpr int kGruntStandingY = 146;
+
+EnemyTuning grunt() {
+    EnemyTuning t;  // defaults match content/test/enemies/grunt.json
+    t.name = "Grunt";
+    t.box = BoxShape{0, 0, 12, 14};
+    t.hitbox = BoxShape{10, 2, 10, 10};
+    t.max_hp = 3;
+    return t;
+}
+
+EnemyTuning boss() {
+    EnemyTuning t;
+    t.name = "Guardian";
+    t.box = BoxShape{0, 0, 24, 28};
+    t.hitbox = BoxShape{20, 6, 20, 18};
+    t.max_hp = 24;
+    t.attack_power = 6;
+    t.defence = 2;
+    t.boss = true;
+    t.phase2_hp = 12;
+    t.phase2_speed_pct = 150;
+    t.phase2_attack_bonus = 2;
+    return t;
+}
+
+// A player box (pixels) standing on the ground with its left edge at x.
+math::Rect player_at(int x) {
+    return math::Rect{x, kGruntStandingY, 12, 20};
+}
+
+Hitbox hit_at(int x, int y, int damage, math::Coord knock_x = 40) {
+    return Hitbox{math::Rect{x, y, 4, 4}, damage, knock_x, -48};
+}
+
+}  // namespace
+
+FAX_TEST(enemy_patrols_and_turns_at_a_wall) {
+    // Solid wall at cell x=12 (pixels 192..207), row 9 (pixels 144..159), which the enemy's box touches.
+    const Tilemap map = ground_map(row(9, 12, 12, CollisionType::Solid));
+    Enemy e(grunt(), 100, kGruntStandingY);
+    const math::Rect far_player{600, 0, 12, 20};
+    bool turned = false;
+    for (int i = 0; i < 300; ++i) {
+        e.update(map, far_player);
+        if (e.facing_left()) turned = true;
+        FAX_CHECK(e.box().right() <= 192);
+    }
+    FAX_CHECK(turned);
+    FAX_CHECK(e.alive());
+}
+
+FAX_TEST(enemy_turns_at_a_ledge_and_stays_on_the_ground) {
+    // Ground only on the left: cells 0..4 (pixels 0..79).
+    const Tilemap map = make_map(40, 12, row(10, 0, 4, CollisionType::Solid));
+    Enemy e(grunt(), 40, kGruntStandingY);
+    const math::Rect far_player{600, 0, 12, 20};
+    int widest_right = 0;
+    for (int i = 0; i < 300; ++i) {
+        e.update(map, far_player);
+        if (e.box().right() > widest_right) widest_right = e.box().right();
+        FAX_CHECK(e.box().x >= 0);
+    }
+    FAX_CHECK(widest_right <= 80);
+}
+
+FAX_TEST(enemy_chases_when_the_player_is_within_aggro_range) {
+    const Tilemap map = ground_map();
+    Enemy e(grunt(), 40, kGruntStandingY);
+    e.update(map, player_at(400));
+    FAX_CHECK(e.state() == EnemyState::Patrol);
+    e.update(map, player_at(120));  // 80 px away, aggro range is 96
+    FAX_CHECK(e.state() == EnemyState::Chase);
+    FAX_CHECK(!e.facing_left());
+}
+
+FAX_TEST(enemy_winds_up_and_its_attack_hits_the_player) {
+    const Tilemap map = ground_map();
+    Enemy e(grunt(), 40, kGruntStandingY);
+    const math::Rect player = player_at(58);  // close enough to start an attack
+    e.update(map, player);
+    FAX_CHECK(e.state() == EnemyState::Windup);
+
+    bool attacked = false;
+    bool hit_player = false;
+    for (int i = 0; i < 40 && !attacked; ++i) {
+        e.update(map, player);
+        if (e.attack_active()) {
+            attacked = true;
+            hit_player = hitbox_overlaps(e.attack_hitbox(), player);
+        }
+    }
+    FAX_CHECK(attacked);
+    FAX_CHECK(hit_player);
+}
+
+FAX_TEST(enemy_recovers_after_an_attack) {
+    const Tilemap map = ground_map();
+    Enemy e(grunt(), 40, kGruntStandingY);
+    const math::Rect player = player_at(58);
+    bool saw_recover = false;
+    for (int i = 0; i < 200; ++i) {
+        e.update(map, player);
+        if (e.state() == EnemyState::Recover) saw_recover = true;
+    }
+    FAX_CHECK(saw_recover);
+    FAX_CHECK(e.alive());
+}
+
+FAX_TEST(hit_damages_knocks_back_and_grants_invulnerability) {
+    const Tilemap map = ground_map();
+    Enemy e(grunt(), 40, kGruntStandingY);
+    const math::Coord before = e.position().x;
+    FAX_CHECK(e.take_hit(hit_at(44, kGruntStandingY + 2, 1)));
+    FAX_CHECK(e.health().current == 2);
+    FAX_CHECK(e.state() == EnemyState::Hurt);
+    FAX_CHECK(e.invulnerable());
+
+    // A second hit during invulnerability does nothing.
+    FAX_CHECK(!e.take_hit(hit_at(44, kGruntStandingY + 2, 1)));
+    FAX_CHECK(e.health().current == 2);
+
+    e.update(map, player_at(600));
+    FAX_CHECK(e.position().x > before);  // pushed away to the right
+}
+
+FAX_TEST(hit_that_misses_does_nothing) {
+    Enemy e(grunt(), 40, kGruntStandingY);
+    FAX_CHECK(!e.take_hit(hit_at(300, 20, 3)));
+    FAX_CHECK(e.health().current == 3);
+}
+
+FAX_TEST(enemy_dies_at_zero_hit_points_and_ignores_later_hits) {
+    Enemy e(grunt(), 40, kGruntStandingY);
+    FAX_CHECK(e.take_hit(hit_at(44, kGruntStandingY + 2, 5)));
+    FAX_CHECK(e.state() == EnemyState::Dead);
+    FAX_CHECK(!e.alive());
+    FAX_CHECK(!e.take_hit(hit_at(44, kGruntStandingY + 2, 5)));
+}
+
+FAX_TEST(hurt_state_ends_after_its_timer) {
+    const Tilemap map = ground_map();
+    Enemy e(grunt(), 40, kGruntStandingY);
+    e.take_hit(hit_at(44, kGruntStandingY + 2, 1));
+    for (int i = 0; i < 20; ++i) e.update(map, player_at(600));
+    FAX_CHECK(e.state() != EnemyState::Hurt);
+}
+
+FAX_TEST(boss_enters_phase_two_at_its_threshold) {
+    Enemy b(boss(), 100, 132);
+    // Damage 14 minus defence 2 = 12 taken: 24 -> 12, which is the phase 2 threshold.
+    FAX_CHECK(b.take_hit(Hitbox{math::Rect{104, 140, 4, 4}, 14, 28, -40}));
+    FAX_CHECK(b.health().current == 12);
+    FAX_CHECK(b.phase2());
+    FAX_CHECK(b.attack_hitbox().damage == 6 + 2);  // attack power plus the phase 2 bonus
+}
+
+FAX_TEST(boss_stays_in_phase_one_above_the_threshold) {
+    Enemy b(boss(), 100, 132);
+    FAX_CHECK(b.take_hit(Hitbox{math::Rect{104, 140, 4, 4}, 6, 28, -40}));  // 4 taken
+    FAX_CHECK(!b.phase2());
+}
+
+FAX_TEST(non_boss_enemy_never_enters_phase_two) {
+    EnemyTuning t = grunt();
+    t.phase2_hp = 2;  // ignored: not a boss
+    Enemy e(t, 40, kGruntStandingY);
+    FAX_CHECK(e.take_hit(hit_at(44, kGruntStandingY + 2, 1)));
+    FAX_CHECK(!e.phase2());
+}
+
+FAX_TEST(flying_enemy_ignores_gravity) {
+    const Tilemap map = make_map(40, 12, {});
+    EnemyTuning t = grunt();
+    t.gravity = 0;
+    Enemy e(t, 40, 100);
+    const math::Coord y = e.position().y;
+    for (int i = 0; i < 30; ++i) e.update(map, math::Rect{600, 0, 12, 20});
+    FAX_CHECK(e.position().y == y);
+}
+
+FAX_TEST(enemy_that_falls_out_of_the_map_is_removed) {
+    const Tilemap map = make_map(40, 12, {});
+    Enemy e(grunt(), 40, 400);  // map is 192 px tall
+    e.update(map, math::Rect{600, 0, 12, 20});
+    FAX_CHECK(!e.alive());
+}

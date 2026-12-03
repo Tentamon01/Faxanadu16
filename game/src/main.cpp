@@ -18,6 +18,7 @@
 #include "core/log.h"
 #include "platform/pc/sdl_platform.h"
 #include "scenes/box_scene.h"
+#include "scenes/combat_scene.h"
 #include "scenes/pattern_scene.h"
 #include "scenes/platformer_scene.h"
 #include "scenes/scroll_scene.h"
@@ -26,7 +27,7 @@ namespace {
 
 struct CommandLine {
     std::string config_path = "config/engine.json";
-    std::string start_scene = "platformer";  // platformer | scroll | pattern | box
+    std::string start_scene = "combat";  // combat | platformer | scroll | pattern | box
     bool debug_overlay = false;          // --debug: start with the F1 overlay on
     fax::RunOptions run;
 };
@@ -79,7 +80,11 @@ int main(int argc, char** argv) {
         platform_options.source_height = config.render.internal_height;
 
         std::unique_ptr<fax::Scene> scene;
-        if (cli.start_scene == "platformer") {
+        if (cli.start_scene == "combat") {
+            scene = std::make_unique<fax::game::CombatScene>(config.render.internal_width,
+                                                             config.render.internal_height,
+                                                             cli.debug_overlay);
+        } else if (cli.start_scene == "platformer") {
             scene = std::make_unique<fax::game::PlatformerScene>(config.render.internal_width,
                                                                  config.render.internal_height,
                                                                  cli.debug_overlay);
@@ -92,7 +97,7 @@ int main(int argc, char** argv) {
         } else if (cli.start_scene == "box") {
             scene = std::make_unique<fax::game::BoxScene>();
         } else {
-            fax::log::error(std::format("unknown scene '{}' (use platformer, scroll, pattern or box)", cli.start_scene));
+            fax::log::error(std::format("unknown scene '{}' (use combat, platformer, scroll, pattern or box)", cli.start_scene));
             return 2;
         }
 

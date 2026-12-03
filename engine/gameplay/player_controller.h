@@ -42,6 +42,9 @@ public:
 
     void update(const InputState& input, const Tilemap& map);
 
+    // Pushes the player (used when hit). Leaves any ladder and clears ground contact.
+    void apply_knockback(math::Coord vx, math::Coord vy);
+
     const PlayerTuning& tuning() const { return tuning_; }
     Pos position() const { return pos_; }
     math::Rect box() const { return box_at(pos_, tuning_.box); }

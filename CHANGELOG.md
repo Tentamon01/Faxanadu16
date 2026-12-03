@@ -1,6 +1,22 @@
 # Changelog
 
-## Unreleased – Milestone 3: Player controller
+## Unreleased – Milestone 4: Combat
+
+### Added
+- Combat core (`combat/combat`): health with clamped damage, the damage formula (attack minus defence, minimum 1), a tick timer, hitboxes, a melee swing with an active window, and flying projectiles that stop at walls.
+- Enemy state machine (`gameplay/enemy`): patrol with wall and ledge turns, aggro-range chase, windup, attack with an active hitbox, recover, hurt with knockback and invulnerability frames, and death (at zero hit points or when falling out of the map). Gravity 0 gives a flying enemy.
+- Boss prototype: an enemy with `"boss": true` that enters phase 2 at a set hit point total (faster and harder hitting).
+- Data files: `faxanadu.enemy` (`content/test/enemies/grunt.json`, `brute.json`, `bat.json`, `boss.json`) and `faxanadu.encounter` (`content/test/encounters/combat_test.json`, which places four enemies on the test map). Loaders validate every field and name the file on error.
+- Combat test room (new default `--scene combat`): melee with X or J, magic with C or K (5 mana, one point back every 2 seconds), 6 hit points, invulnerability after a hit, respawn at the spawn point on hazards or falls, and an overlay with hit points, mana, enemy count and boss health.
+- `PlayerController::apply_knockback` for hits on the player.
+- 53 new unit tests (139 in total): damage, timers, hitboxes, melee window, projectiles, enemy patrol and ledge turns, chase, attack, knockback, invulnerability, death, boss phase 2, flying enemies, and loader errors.
+
+### Verified
+- `faxanadu_tests`: 139 tests, 0 failed (Debug, x64, run from the Debug folder).
+- Headless run with `--debug`: the combat room renders with four enemies and the boss at full health (`docs/screenshots/milestone4_combat_384x216.png`).
+- Keyboard combat was not driven live. See `KNOWN_ISSUES.md`.
+
+## Milestone 3: Player controller
 
 ### Added
 - Tile collision mover: moves a box in 1-pixel steps, X then Y, so a box cannot pass through a wall. Solid cells block all sides; one-way cells block only a falling box whose bottom was above the cell's top edge; drop-through disables one-way cells (`physics/tile_move`).

@@ -1,0 +1,12 @@
+{
+  "schema": "faxanadu.enemy",
+  "version": 1,
+  "name": "Brute",
+  "box": { "offset_x": 0, "offset_y": 0, "width": 16, "height": 20 },
+  "hitbox": { "offset_x": 14, "offset_y": 4, "width": 12, "height": 14 },
+  "max_hp": 8, "defence": 1, "attack_power": 4, "contact_damage": 2,
+  "patrol_speed": 8, "chase_speed": 14, "gravity": 10, "max_fall_speed": 200,
+  "aggro_range": 120, "attack_range": 22,
+  "windup_ticks": 36, "attack_ticks": 10, "recover_ticks": 50,
+  "hurt_ticks": 6, "invuln_ticks": 24, "knockback_x": 24, "knockback_y": -32
+}

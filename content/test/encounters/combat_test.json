@@ -1,0 +1,11 @@
+{
+  "schema": "faxanadu.encounter",
+  "version": 1,
+  "map": "../maps/test_field.json",
+  "spawns": [
+    { "enemy": "../enemies/grunt.json", "x": 200, "y": 150 },
+    { "enemy": "../enemies/brute.json", "x": 420, "y": 150 },
+    { "enemy": "../enemies/bat.json", "x": 600, "y": 120 },
+    { "enemy": "../enemies/boss.json", "x": 1000, "y": 150 }
+  ]
+}

@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "anim/animation.h"
+#include "gameplay/enemy.h"
 #include "gameplay/player_controller.h"
 #include "gfx/spritesheet.h"
 #include "gfx/tileset.h"
@@ -35,5 +36,22 @@ bool load_tileset_asset(const std::string& path, Tileset& out, std::string& erro
 bool load_spritesheet_asset(const std::string& path, SpriteSheetAsset& out, std::string& error);
 bool load_map_asset(const std::string& path, MapAsset& out, std::string& error);
 bool load_player_tuning(const std::string& path, PlayerTuning& out, std::string& error);
+
+// An enemy type: faxanadu.enemy (see docs/CONTENT_FORMAT.md).
+bool load_enemy_tuning(const std::string& path, EnemyTuning& out, std::string& error);
+
+// An encounter: a map plus enemies placed on it. faxanadu.encounter; paths are relative to the file.
+struct EncounterSpawn {
+    EnemyTuning enemy;
+    int x = 0;  // sprite top-left, pixels
+    int y = 0;
+};
+
+struct EncounterAsset {
+    std::string map_path;  // load with load_map_asset
+    std::vector<EncounterSpawn> spawns;
+};
+
+bool load_encounter(const std::string& path, EncounterAsset& out, std::string& error);
 
 }  // namespace fax

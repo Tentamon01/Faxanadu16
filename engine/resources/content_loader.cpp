@@ -456,4 +456,92 @@ bool load_player_tuning(const std::string& path, PlayerTuning& out, std::string&
     return true;
 }
 
+namespace {
+
+// A {"offset_x", "offset_y", "width", "height"} object.
+bool get_box(const json& obj, const char* key, BoxShape& out, const Loc& at, std::string& error) {
+    const json* box = nullptr;
+    if (!get_object(obj, key, box, at, error)) return false;
+    const Loc box_at = at.child(key);
+    return get_int(*box, "offset_x", 0, 256, out.offset_x, box_at, error) &&
+           get_int(*box, "offset_y", 0, 256, out.offset_y, box_at, error) &&
+           get_int(*box, "width", 1, 256, out.width, box_at, error) &&
+           get_int(*box, "height", 1, 256, out.height, box_at, error);
+}
+
+}  // namespace
+
+bool load_enemy_tuning(const std::string& path, EnemyTuning& out, std::string& error) {
+    json doc;
+    if (!read_document(path, "faxanadu.enemy", doc, error)) return false;
+    const Loc root{path, ""};
+
+    EnemyTuning t;
+    if (!get_string(doc, "name", t.name, root, error)) return false;
+    if (!get_box(doc, "box", t.box, root, error)) return false;
+    if (!get_box(doc, "hitbox", t.hitbox, root, error)) return false;
+
+    if (!get_int(doc, "max_hp", 1, 999, t.max_hp, root, error)) return false;
+    if (!get_int(doc, "defence", 0, 99, t.defence, root, error)) return false;
+    if (!get_int(doc, "attack_power", 0, 999, t.attack_power, root, error)) return false;
+    if (!get_int(doc, "contact_damage", 0, 999, t.contact_damage, root, error)) return false;
+    if (!get_int(doc, "patrol_speed", 0, 1024, t.patrol_speed, root, error)) return false;
+    if (!get_int(doc, "chase_speed", 0, 1024, t.chase_speed, root, error)) return false;
+    if (!get_int(doc, "gravity", 0, 1024, t.gravity, root, error)) return false;
+    if (!get_int(doc, "max_fall_speed", 1, 4096, t.max_fall_speed, root, error)) return false;
+    if (!get_int(doc, "aggro_range", 0, 1024, t.aggro_range, root, error)) return false;
+    if (!get_int(doc, "attack_range", 0, 256, t.attack_range, root, error)) return false;
+    if (!get_int(doc, "windup_ticks", 0, 600, t.windup_ticks, root, error)) return false;
+    if (!get_int(doc, "attack_ticks", 1, 600, t.attack_ticks, root, error)) return false;
+    if (!get_int(doc, "recover_ticks", 0, 600, t.recover_ticks, root, error)) return false;
+    if (!get_int(doc, "hurt_ticks", 1, 600, t.hurt_ticks, root, error)) return false;
+    if (!get_int(doc, "invuln_ticks", 0, 600, t.invuln_ticks, root, error)) return false;
+    if (!get_int(doc, "knockback_x", -1024, 1024, t.knockback_x, root, error)) return false;
+    if (!get_int(doc, "knockback_y", -4096, 4096, t.knockback_y, root, error)) return false;
+
+    if (!get_bool_or(doc, "boss", false, t.boss, root, error)) return false;
+    if (!get_int_or(doc, "phase2_hp", 0, 999, 0, t.phase2_hp, root, error)) return false;
+    if (!get_int_or(doc, "phase2_speed_pct", 1, 1000, 100, t.phase2_speed_pct, root, error)) return false;
+    if (!get_int_or(doc, "phase2_attack_bonus", 0, 999, 0, t.phase2_attack_bonus, root, error)) return false;
+    if (t.phase2_hp > 0 && !t.boss) {
+        error = root.child("phase2_hp").error("only a boss can have a second phase (set \"boss\": true)");
+        return false;
+    }
+
+    out = t;
+    return true;
+}
+
+bool load_encounter(const std::string& path, EncounterAsset& out, std::string& error) {
+    json doc;
+    if (!read_document(path, "faxanadu.encounter", doc, error)) return false;
+    const Loc root{path, ""};
+
+    EncounterAsset asset;
+    std::string map_name;
+    if (!get_string(doc, "map", map_name, root, error)) return false;
+    asset.map_path = resolve_relative(path, map_name);
+
+    const json* spawns = nullptr;
+    if (!get_array(doc, "spawns", spawns, root, error)) return false;
+    for (std::size_t i = 0; i < spawns->size(); ++i) {
+        const json& item = (*spawns)[i];
+        const Loc at = root.child("spawns").index(i);
+        if (!item.is_object()) {
+            error = at.error("expected an object");
+            return false;
+        }
+        std::string enemy_name;
+        if (!get_string(item, "enemy", enemy_name, at, error)) return false;
+        EncounterSpawn spawn;
+        if (!load_enemy_tuning(resolve_relative(path, enemy_name), spawn.enemy, error)) return false;
+        if (!get_int(item, "x", 0, 4096, spawn.x, at, error)) return false;
+        if (!get_int(item, "y", -4096, 4096, spawn.y, at, error)) return false;
+        asset.spawns.push_back(std::move(spawn));
+    }
+
+    out = std::move(asset);
+    return true;
+}
+
 }  // namespace fax

@@ -19,12 +19,14 @@ set(FAX_SDL3_DIR ${FAX_THIRD_PARTY}/SDL3)
 # ---------------------------------------------------------------------------
 add_library(faxanadu_engine STATIC
     engine/anim/animation.cpp
+    engine/combat/combat.cpp
     engine/core/application.cpp
     engine/core/config.cpp
     engine/core/log.cpp
     engine/core/scene_stack.cpp
     engine/core/timing.cpp
     engine/debug/debug_text.cpp
+    engine/gameplay/enemy.cpp
     engine/gameplay/player_controller.cpp
     engine/gfx/camera.cpp
     engine/gfx/draw.cpp
@@ -72,6 +74,7 @@ target_link_libraries(faxanadu_platform_pc
 add_executable(faxanadu
     game/src/main.cpp
     game/src/scenes/box_scene.cpp
+    game/src/scenes/combat_scene.cpp
     game/src/scenes/pattern_scene.cpp
     game/src/scenes/platformer_scene.cpp
     game/src/scenes/scroll_scene.cpp
@@ -95,8 +98,10 @@ add_custom_command(TARGET faxanadu POST_BUILD
 # ---------------------------------------------------------------------------
 add_executable(faxanadu_tests
     tests/unit/test_main.cpp
+    tests/unit/combat_tests.cpp
     tests/unit/core_tests.cpp
     tests/unit/content_tests.cpp
+    tests/unit/enemy_tests.cpp
     tests/unit/gameplay_tests.cpp
     tests/unit/gfx_tests.cpp
     tests/unit/graphics2_tests.cpp

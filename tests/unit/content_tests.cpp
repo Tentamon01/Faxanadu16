@@ -1,6 +1,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <string>
 
 #include "resources/content_loader.h"
@@ -229,6 +230,75 @@ FAX_TEST(player_tuning_rejects_cut_speed_above_jump_speed) {
     std::string error;
     FAX_CHECK(!load_player_tuning(path.string(), tuning, error));
     FAX_CHECK(contains(error, "jump_cut_speed: must not exceed jump_speed (50)"));
+}
+
+// ---- Enemies and encounters -------------------------------------------------
+
+FAX_TEST(real_enemy_files_load) {
+    EnemyTuning grunt;
+    std::string error;
+    FAX_CHECK(load_enemy_tuning("content/test/enemies/grunt.json", grunt, error));
+    FAX_CHECK(grunt.name == "Grunt");
+    FAX_CHECK(grunt.max_hp == 3);
+
+    EnemyTuning boss;
+    FAX_CHECK(load_enemy_tuning("content/test/enemies/boss.json", boss, error));
+    FAX_CHECK(boss.boss);
+    FAX_CHECK(boss.phase2_hp == 12);
+    FAX_CHECK(boss.phase2_speed_pct == 150);
+}
+
+FAX_TEST(real_encounter_loads_map_and_four_spawns) {
+    EncounterAsset encounter;
+    std::string error;
+    FAX_CHECK(load_encounter("content/test/encounters/combat_test.json", encounter, error));
+    FAX_CHECK(encounter.spawns.size() == 4);
+    FAX_CHECK(encounter.map_path == "content/test/maps/test_field.json");
+    if (encounter.spawns.size() == 4) {
+        FAX_CHECK(encounter.spawns[2].enemy.name == "Bat");
+        FAX_CHECK(encounter.spawns[2].enemy.gravity == 0);
+        FAX_CHECK(encounter.spawns[3].enemy.boss);
+    }
+}
+
+// The real grunt file with one field replaced (or added), so the only problem is the one under test.
+std::string grunt_with(const std::string& from, const std::string& to) {
+    std::ifstream file("content/test/enemies/grunt.json", std::ios::binary);
+    std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+    if (from.empty()) {
+        text.insert(text.rfind('}'), to);  // add fields before the closing brace
+    } else {
+        const std::size_t at = text.find(from);
+        if (at != std::string::npos) text.replace(at, from.size(), to);
+    }
+    return text;
+}
+
+FAX_TEST(enemy_rejects_phase_two_without_boss_flag) {
+    const fs::path path = scratch_dir() / "enemy_phase.json";
+    write_text(path, grunt_with("", ",\"phase2_hp\":2"));
+    EnemyTuning t;
+    std::string error;
+    FAX_CHECK(!load_enemy_tuning(path.string(), t, error));
+    FAX_CHECK(contains(error, "phase2_hp: only a boss can have a second phase"));
+}
+
+FAX_TEST(enemy_reports_out_of_range_field) {
+    const fs::path path = scratch_dir() / "enemy_range.json";
+    write_text(path, grunt_with("\"max_hp\": 3", "\"max_hp\": 0"));
+    EnemyTuning t;
+    std::string error;
+    FAX_CHECK(!load_enemy_tuning(path.string(), t, error));
+    FAX_CHECK(contains(error, "max_hp: 0 is outside the allowed range 1..999"));
+}
+
+FAX_TEST(encounter_reports_missing_enemy_file) {
+    const fs::path path = scratch_dir() / "encounter_missing.json";
+    write_text(path, R"({"schema":"faxanadu.encounter","version":1,"map":"x.json","spawns":[{"enemy":"nope.json","x":1,"y":1}]})");
+    EncounterAsset e;
+    std::string error;
+    FAX_CHECK(!load_encounter(path.string(), e, error));
+    FAX_CHECK(contains(error, "nope.json: cannot open file"));
 }
 
 FAX_TEST(player_tuning_reports_missing_box) {
