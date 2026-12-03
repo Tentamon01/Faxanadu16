@@ -153,6 +153,10 @@ town.door("forest_gate", 133, "FOREST", "forest", "town_gate", facade="gate_to_f
 town.save("town")
 
 forest = Map("FOREST PATH", 128, outdoor=True)
+# Its own woods stand in front of the mountains.
+forest.backgrounds = OUTDOOR[:3] + [{"image": "../assets/" + name, "parallax_num": 1, "parallax_den": d,
+                                     "repeat_x": True, "y": y}
+                                    for name, d, y in (("forest_far.png", 5, 70), ("forest_near.png", 2, -2))]
 forest.door("town_gate", 3, "TOWN", "town", "forest_gate", facade="gate_to_town")
 for x in (24, 50, 78):
     forest.fill(x, 9, 6, 1, LEDGE, collision=2)
