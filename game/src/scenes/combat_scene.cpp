@@ -7,6 +7,7 @@
 #include "debug/debug_text.h"
 #include "gfx/draw.h"
 #include "gfx/image.h"
+#include "scenes/menu_scenes.h"
 #include "scenes/platformer_scene.h"
 #include "world/background.h"
 
@@ -16,6 +17,8 @@ namespace {
 
 constexpr const char* kEncounterPath = "content/test/encounters/combat_test.json";
 constexpr const char* kHeroPath = "content/test/spritesheets/hero.json";
+constexpr const char* kRpgPath = "content/test/rpg/rpg.json";
+constexpr math::Rect kShopDoor{96, 160, 20, 32};  // on the floor near the start
 constexpr const char* kSwordPath = "content/test/spritesheets/sword.json";
 constexpr const char* kTuningPath = "content/test/player/tuning.json";
 
@@ -81,8 +84,14 @@ CombatScene::CombatScene(int view_width, int view_height, bool start_with_debug)
     }
     swing_hit_.assign(enemies_.size(), false);
 
-    player_hp_.max = kPlayerMaxHp;
-    player_hp_.reset();
+    if (!load_rpg_data(kRpgPath, rpg_, error)) throw std::runtime_error(error);
+    for (const EncounterSpawn& spawn : encounter_.spawns) {
+        if (!spawn.enemy.drop.empty() && !rpg_.find(spawn.enemy.drop)) {
+            throw std::runtime_error(std::format("{}: enemy {} drops unknown item {}", kEncounterPath,
+                                                 spawn.enemy.name, spawn.enemy.drop));
+        }
+    }
+    character_ = Character(rpg_);
     player_.place(spawn_x_, spawn_y_);
     anim_.play(clip_for(player_.state()));
 
@@ -106,19 +115,19 @@ const AnimationClip* CombatScene::clip_for(PlayerState state) const {
 // When hit points are gone the hero is restored to full.
 void CombatScene::respawn(bool costs_hit_point) {
     if (costs_hit_point && !player_invuln_.active()) {
-        player_hp_.take(1);
+        character_.hp.take(1);
         player_invuln_.start(kPlayerInvulnTicks);
     }
-    if (!player_hp_.alive()) player_hp_.reset();
+    if (!character_.hp.alive()) character_.restore_all(rpg_);
     player_.place(spawn_x_, spawn_y_);
     projectiles_.clear();
     ++respawns_;
 }
 
 void CombatScene::hurt_player(int damage, math::Coord knock_x, math::Coord knock_y) {
-    if (player_invuln_.active() || !player_hp_.alive()) return;
-    player_hp_.take(damage);
-    if (!player_hp_.alive()) {
+    if (player_invuln_.active() || !character_.hp.alive()) return;
+    character_.hp.take(compute_damage(damage, character_.stats(rpg_).defence));
+    if (!character_.hp.alive()) {
         respawn(false);
         return;
     }
@@ -134,8 +143,41 @@ math::Rect CombatScene::melee_rect() const {
 
 void CombatScene::reward_if_defeated(const Enemy& enemy) {
     if (enemy.alive()) return;
-    experience_ += enemy.tuning().experience;
-    gold_ += enemy.tuning().gold;
+    character_.gain_experience(rpg_, enemy.tuning().experience);
+    character_.gold += enemy.tuning().gold;
+    if (!enemy.tuning().drop.empty() && rng_.range(1, 100) <= enemy.tuning().drop_chance_pct) {
+        const math::Rect b = enemy.box();
+        Pickup pickup;
+        pickup.pos.x = math::pixels_to_coord(b.x + b.w / 2 - 4);
+        pickup.pos.y = math::pixels_to_coord(b.bottom() - 8);
+        pickup.item = enemy.tuning().drop;
+        pickups_.push_back(std::move(pickup));
+    }
+}
+
+// Dropped items fall to the floor and are collected on touch, if there is room.
+void CombatScene::update_pickups() {
+    const BoxShape shape{0, 0, 8, 8};
+    for (Pickup& p : pickups_) {
+        p.vy = std::min(p.vy + 8, 160);
+        if (move_box(map_.tilemap, p.pos, shape, 0, p.vy, false).blocked_y) p.vy = 0;
+    }
+    std::erase_if(pickups_, [&](const Pickup& p) {
+        if (!box_at(p.pos, shape).intersects(player_.box())) return false;
+        const ItemDef* item = rpg_.find(p.item);
+        return item && character_.inventory.add(*item);
+    });
+}
+
+bool CombatScene::at_shop() const {
+    return player_.on_ground() && player_.box().intersects(kShopDoor);
+}
+
+void CombatScene::use_first_consumable() {
+    for (const ItemStack& stack : character_.inventory.stacks()) {
+        const std::string id = stack.id;
+        if (character_.use(rpg_, id)) return;  // `stack` is no longer valid after a use
+    }
 }
 
 void CombatScene::resolve_melee(const InputState& input) {
@@ -148,7 +190,7 @@ void CombatScene::resolve_melee(const InputState& input) {
     const bool left = player_.facing_left();
     Hitbox hit;
     hit.rect = melee_rect();
-    hit.damage = kMeleeDamage;
+    hit.damage = character_.stats(rpg_).attack;
     hit.knockback_x = left ? -kMeleeKnockX : kMeleeKnockX;
     hit.knockback_y = kMeleeKnockY;
 
@@ -162,24 +204,26 @@ void CombatScene::resolve_melee(const InputState& input) {
 }
 
 void CombatScene::resolve_magic(const InputState& input) {
-    if (mana_ < kMaxMana) {
+    Health& mana = character_.mana;
+    if (mana.current < mana.max) {
         if (++mana_regen_ >= kManaRegenTicks) {
             mana_regen_ = 0;
-            ++mana_;
+            ++mana.current;
         }
     } else {
         mana_regen_ = 0;
     }
-    if (!input.just_pressed(Action::Magic) || mana_ <= 0) return;
+    const Stats stats = character_.stats(rpg_);
+    if (!input.just_pressed(Action::Magic) || stats.spell_power <= 0 || mana.current < stats.spell_cost) return;
 
-    --mana_;
+    mana.current -= stats.spell_cost;
     const math::Rect pb = player_.box();
     Projectile p;
     p.shape = BoxShape{0, 0, 8, 6};
     p.pos.x = math::pixels_to_coord(pb.x + pb.w / 2 - 4);
     p.pos.y = math::pixels_to_coord(pb.y + pb.h / 3);
     p.vx = player_.facing_left() ? -kMagicSpeed : kMagicSpeed;
-    p.damage = kMagicDamage;
+    p.damage = stats.spell_power;
     p.ticks_left = kMagicTicks;
     p.alive = true;
     projectiles_.push_back(p);
@@ -220,7 +264,11 @@ void CombatScene::update(const InputState& input, SceneCommands& commands) {
     ++ticks_;
 
     if (input.just_pressed(Action::Start)) {
-        commands.request_quit();
+        commands.push(std::make_unique<StatusScene>(*this, rpg_, character_));
+        return;
+    }
+    if (input.just_pressed(Action::Up) && at_shop()) {
+        commands.push(std::make_unique<ShopScene>(*this, rpg_, character_));
         return;
     }
     if (input.just_pressed(Action::Select)) {
@@ -242,6 +290,8 @@ void CombatScene::update(const InputState& input, SceneCommands& commands) {
     resolve_magic(input);
     update_enemies();
     update_projectiles();
+    if (input.just_pressed(Action::Item)) use_first_consumable();
+    update_pickups();
 
     anim_.play(clip_for(player_.state()));
     anim_.update();
@@ -296,11 +346,11 @@ void CombatScene::draw_hud(Image& target) const {
         draw_frame(target, math::Rect{26, y, 104, 10}, white);
         draw::fill_rect(target, math::Rect{28, y + 2, 100 * value / max, 6}, fill);
     };
-    bar(2, "M:", mana_, kMaxMana, Color{56, 136, 0, 255});
-    bar(14, "P:", player_hp_.current, player_hp_.max, Color{188, 24, 112, 255});
+    bar(2, "M:", character_.mana.current, std::max(1, character_.mana.max), Color{56, 136, 0, 255});
+    bar(14, "P:", character_.hp.current, character_.hp.max, Color{188, 24, 112, 255});
 
-    debug::draw_text(target, 142, 2, std::format("E:{:05} T:00", experience_), white, 2);
-    debug::draw_text(target, 142, 14, std::format("G:{:07}", gold_), white, 2);
+    debug::draw_text(target, 142, 2, std::format("E:{:05} T:00", character_.experience), white, 2);
+    debug::draw_text(target, 142, 14, std::format("G:{:07}", character_.gold), white, 2);
 
     // Empty item brackets.
     for (const int x : {260, 288}) draw::fill_rect(target, math::Rect{x, 4, 2, 18}, white);
@@ -318,6 +368,20 @@ void CombatScene::render(Image& target, const FrameInfo& info) {
         draw_background(target, layer, cam_x);
     }
     map_.tilemap.draw(target, map_.tileset, cam_x, cam_y, ticks_);
+
+    // Shop door with a coin sign above it.
+    const math::Rect door{kShopDoor.x - cam_x, kShopDoor.y - cam_y, kShopDoor.w, kShopDoor.h};
+    draw::fill_rect(target, door, Color{120, 76, 20, 255});
+    draw::fill_rect(target, math::Rect{door.x + 3, door.y + 5, door.w - 6, door.h - 5}, Color{10, 8, 8, 255});
+    draw::fill_rect(target, math::Rect{door.x - 2, door.y - 14, 24, 11}, Color{46, 28, 10, 255});
+    debug::draw_text(target, door.x + 2, door.y - 11, "SHOP", Color{240, 192, 64, 255});
+
+    for (const Pickup& p : pickups_) {
+        const int x = math::coord_to_pixels(p.pos.x) - cam_x;
+        const int y = math::coord_to_pixels(p.pos.y) - cam_y;
+        draw::fill_rect(target, math::Rect{x + 2, y, 4, 3}, Color{196, 214, 148, 255});
+        draw::fill_rect(target, math::Rect{x, y + 3, 8, 5}, Color{200, 40, 80, 255});
+    }
 
     for (std::size_t i = 0; i < enemies_.size(); ++i) {
         if (enemies_[i].alive()) draw_enemy(target, i);
@@ -381,7 +445,8 @@ void CombatScene::draw_debug(Image& target, const FrameInfo& info) const {
 
     const std::string lines[] = {
         std::format("FPS {:.0f}", info.fps),
-        std::format("HP {}/{} MANA {}/{}", player_hp_.current, player_hp_.max, mana_, kMaxMana),
+        std::format("HP {}/{} MANA {}/{}", character_.hp.current, character_.hp.max, character_.mana.current,
+                    character_.mana.max),
         std::format("STATE {} GROUND {}", state_name, player_.on_ground() ? 1 : 0),
         std::format("ENEMIES {}/{}", enemies_alive(), enemies_.size()),
         boss_line,

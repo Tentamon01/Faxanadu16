@@ -1,8 +1,15 @@
 # Known Issues
 
-Status as of Milestone 4. Items are removed when fixed; new items go at the top.
+Status as of Milestone 5. Items are removed when fixed; new items go at the top.
 
 ## Open
+
+0000. **Milestone 5 limitations**
+   - The shop, status screen, pickups and potion key have not been played live. The rules are unit-tested; the screens were only captured headless.
+   - No save: gold, items and rank are lost when the scene changes or the game closes.
+   - The HUD item slot stays empty. No dialogue portraits or shopkeeper yet.
+   - Shop and status lists have no scrolling; they fit the current 6 shop items and 8 inventory slots.
+   - Prices, drop chances and ranks are placeholders, not balanced.
 
 000. **Presentation pass limitations**
    - Not yet built from the reference style: dialogue portraits, shops, the status screen, items, a title screen, cavern and tower tile sets, and locked boss rooms. These belong to Milestones 5, 6 and 8.

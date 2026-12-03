@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased - Milestone 5: RPG systems
+
+### Added
+- `rpg/rpg`: items with categories and stacking, an 8-slot inventory, weapon, armor, shield and magic slots, derived stats, ranks from experience, consumables, gold, and shop buy and sell.
+- `faxanadu.rpg` data (`content/test/rpg/rpg.json`). Enemy files take optional `drop` and `drop_chance_pct`.
+- Combat room: a shop door (Up), a status screen (Enter), item pickups, and the Item key uses the first potion.
+
+### Changed
+- In the combat room Enter no longer quits (Escape does). Damage, magic and hit points now come from the character's stats.
+
+### Verified
+- `faxanadu_tests`: 153 tests, 0 failed (Debug, x64).
+- Headless screenshots `docs/screenshots/milestone5_{room,shop,status}_384x216.png`. The menus were forced open for the capture; they were not driven with the keyboard.
+
 ## Unreleased - Classic action-RPG presentation
 
 The director's reference screenshots set the style and combat feel. All art and text is original; nothing is copied or extracted.

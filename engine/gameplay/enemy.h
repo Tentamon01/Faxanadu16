@@ -20,6 +20,8 @@ struct EnemyTuning {
     int max_hp = 3;
     int experience = 0;       // awarded to the player on defeat
     int gold = 0;
+    std::string drop;         // item id that may be left behind
+    int drop_chance_pct = 0;
     int defence = 0;
     int attack_power = 2;
     int contact_damage = 1;   // damage when the player's box touches this enemy

@@ -323,3 +323,36 @@ FAX_TEST(player_tuning_reports_missing_box) {
     FAX_CHECK(!load_player_tuning(path.string(), tuning, error));
     FAX_CHECK(contains(error, "box: missing required field"));
 }
+
+// A small valid rpg document with one fragment replaced.
+std::string rpg_with(const std::string& from, const std::string& to) {
+    std::string text =
+        R"({"schema":"faxanadu.rpg","version":1,)"
+        R"("items":[{"id":"stick","name":"Stick","category":"weapon","price":10,"attack":1}],)"
+        R"("ranks":[{"name":"A","experience":0,"max_hp":5,"max_mana":1,"attack":0,"defence":0}],)"
+        R"("shop":["stick"],"sell_percent":50,"start":{"gold":0,"equipment":["stick"],"items":[]}})";
+    const std::size_t at = text.find(from);
+    if (at != std::string::npos) text.replace(at, from.size(), to);
+    return text;
+}
+
+std::string rpg_error(const std::string& from, const std::string& to) {
+    const fs::path path = scratch_dir() / "rpg_bad.json";
+    write_text(path, rpg_with(from, to));
+    RpgData data;
+    std::string error;
+    return load_rpg_data(path.string(), data, error) ? std::string() : error;
+}
+
+FAX_TEST(rpg_loader_accepts_the_minimal_document) {
+    FAX_CHECK(rpg_error("stick", "stick").empty());
+}
+
+FAX_TEST(rpg_loader_rejects_bad_documents) {
+    FAX_CHECK(contains(rpg_error(R"("shop":["stick"])", R"("shop":["rock"])"),
+                       "is not the id of a listed item"));
+    FAX_CHECK(contains(rpg_error(R"("category":"weapon")", R"("category":"hat")"),
+                       "items[0].category: must be weapon"));
+    FAX_CHECK(contains(rpg_error(R"("experience":0)", R"("experience":5)"),
+                       "the first rank is 0"));
+}

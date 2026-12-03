@@ -123,6 +123,7 @@ One enemy type. Example: `content/test/enemies/grunt.json`. Speeds are 1/16 px p
 - Required integers: `max_hp` (1..999), `defence` (0..99), `attack_power`, `contact_damage`, `patrol_speed`, `chase_speed`, `gravity` (0 = flying), `max_fall_speed`, `aggro_range`, `attack_range`, `windup_ticks`, `attack_ticks` (at least 1), `recover_ticks`, `hurt_ticks` (at least 1), `invuln_ticks`, `knockback_x`, `knockback_y`.
 - `sprite` (optional): path, relative to the enemy file, of a sprite sheet with `move` and `attack` clips. Sprites face right; each cell is centred on the collision box with the bottom edges aligned.
 - `experience` and `gold` (optional, 0..99999): awarded when the player defeats the enemy.
+- `drop` (optional item id) and `drop_chance_pct` (0..100): the item the enemy may leave behind.
 - `boss` (true or false, default false). A boss may set `phase2_hp` (phase 2 starts at or below this many hit points; 0 means none), `phase2_speed_pct` (default 100) and `phase2_attack_bonus` (default 0). `phase2_hp` on a non-boss is an error.
 
 ## Encounter: `faxanadu.encounter`
@@ -139,6 +140,15 @@ A map and the enemies placed on it. Example: `content/test/encounters/combat_tes
 
 - `map` and each `enemy` are paths relative to the encounter file. Each enemy file is loaded and validated when the encounter loads.
 - Each spawn gives the enemy's sprite top-left in pixels. Ground enemies fall onto the floor after spawning.
+
+## RPG data: `faxanadu.rpg`
+
+Example: `content/test/rpg/rpg.json`.
+
+- `items`: each has `id`, `name`, `category` (`weapon`, `armor`, `shield`, `magic` or `consumable`) and `price`; optional `attack`, `defence`, `power`, `mana_cost`, `heal`, `restore`, `max_stack`.
+- `ranks`: `name`, `experience`, `max_hp`, `max_mana`, `attack`, `defence`. The first needs 0 experience; each later one more.
+- `shop`: item ids for sale. `sell_percent`: share of the price paid when selling.
+- `start`: `gold`, `equipment` (item ids) and `items` (item ids).
 
 ## Test content generator
 

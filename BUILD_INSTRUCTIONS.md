@@ -43,7 +43,7 @@ Set-Location .\build\windows-msvc\Debug
 .\faxanadu_tests.exe
 ```
 
-Expected output ends with `70 tests, 0 failed` and exit code 0.
+Expected output ends with `153 tests, 0 failed` and exit code 0.
 
 ## Run the game
 
@@ -65,7 +65,10 @@ Controls:
 | Climb a ladder | Up while touching a ladder (or Down while in the air beside one). Up / Down to climb; Jump to leave |
 | Melee attack | X or J (in the combat room) |
 | Magic | C or K (in the combat room; uses mana) |
-| Item | V or L. Not used yet. |
+| Item | V or L (in the combat room: use the first potion) |
+| Status screen | Enter (in the combat room) |
+| Shop | Up while standing at the shop door |
+| Menus | Up / Down choose, Z or X confirm, Left / Right buy or sell, C or Enter close |
 | Debug overlay | F1 (or the ` key) |
 | Scene switch | Tab (platformer -> scroll -> pattern -> box -> pattern) |
 | Start | Enter: quit (in the platformer and scroll scenes) |

@@ -8,6 +8,7 @@
 #include "gameplay/player_controller.h"
 #include "gfx/spritesheet.h"
 #include "gfx/tileset.h"
+#include "rpg/rpg.h"
 #include "world/background.h"
 #include "world/tilemap.h"
 
@@ -53,5 +54,8 @@ struct EncounterAsset {
 };
 
 bool load_encounter(const std::string& path, EncounterAsset& out, std::string& error);
+
+// Items, ranks, shop stock and starting kit: faxanadu.rpg. Every id used must be a listed item.
+bool load_rpg_data(const std::string& path, RpgData& out, std::string& error);
 
 }  // namespace fax

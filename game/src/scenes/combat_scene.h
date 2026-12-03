@@ -9,33 +9,32 @@
 #include "gameplay/enemy.h"
 #include "gameplay/player_controller.h"
 #include "gfx/camera.h"
+#include "math/rng.h"
 #include "resources/content_loader.h"
+#include "rpg/rpg.h"
 
 namespace fax::game {
 
 // Milestone 4 test room: the platformer hero against three enemy types and a boss.
 // Controls: as the platformer, plus X (or J) for a melee swing and C (or K) for magic.
-// The hero has 6 hit points and is invulnerable for a short time after a hit. Magic uses
-// mana (5 max, one point back every 2 seconds). Falling into a hazard or off the map costs
+// Hit points, mana, attack and defence come from rank and equipment (content/test/rpg/rpg.json).
+// Enter opens the status screen, V uses the first potion, Up at the shop door opens the shop.
+// Mana returns one point every 2 seconds. Falling into a hazard or off the map costs
 // a hit point and respawns the hero at the spawn point. When hit points reach zero the hero
 // is restored to full at the spawn point. Enemies that are killed stay gone.
 //
 // Throws std::runtime_error if the content fails to load (the message names the file and field).
 class CombatScene final : public Scene {
 public:
-    static constexpr int kPlayerMaxHp = 6;
     static constexpr int kPlayerInvulnTicks = 60;
     static constexpr int kPlayerKnockX = 48;
     static constexpr int kPlayerKnockY = -40;
-    static constexpr int kMaxMana = 5;
     static constexpr int kManaRegenTicks = 120;
     static constexpr int kMeleeDuration = 16;
     static constexpr int kMeleeActiveFrom = 4;
     static constexpr int kMeleeActiveTo = 10;
-    static constexpr int kMeleeDamage = 4;
     static constexpr int kMeleeKnockX = 32;
     static constexpr int kMeleeKnockY = -32;
-    static constexpr int kMagicDamage = 5;
     static constexpr int kMagicSpeed = 48;  // 1/16 px per tick (3 px)
     static constexpr int kMagicTicks = 60;
 
@@ -48,10 +47,7 @@ public:
 
     // Read-only state, used by tests.
     const PlayerController& player() const { return player_; }
-    const Health& player_health() const { return player_hp_; }
-    int mana() const { return mana_; }
-    int experience() const { return experience_; }
-    int gold() const { return gold_; }
+    const Character& character() const { return character_; }
     const std::vector<Enemy>& enemies() const { return enemies_; }
     const std::vector<Projectile>& projectiles() const { return projectiles_; }
     int respawn_count() const { return respawns_; }
@@ -68,11 +64,25 @@ private:
     void draw_hud(Image& target) const;
     math::Rect melee_rect() const;  // the sword's reach, in front of the hero
     void reward_if_defeated(const Enemy& enemy);
+    void update_pickups();
+    bool at_shop() const;
+    void use_first_consumable();
     const AnimationClip* clip_for(PlayerState state) const;
     void draw_debug(Image& target, const FrameInfo& info) const;
 
     int view_width_;
     int view_height_;
+    // A dropped item lying in the world.
+    struct Pickup {
+        Pos pos;
+        math::Coord vy = 0;
+        std::string item;
+    };
+
+    RpgData rpg_;
+    Character character_;
+    std::vector<Pickup> pickups_;
+    math::Rng rng_{20261203u};
     EncounterAsset encounter_;
     MapAsset map_;
     SpriteSheetAsset hero_;
@@ -88,11 +98,7 @@ private:
     std::vector<Projectile> projectiles_;
     MeleeAttack melee_;
 
-    Health player_hp_;
     Timer player_invuln_;
-    int mana_ = kMaxMana;
-    int experience_ = 0;
-    int gold_ = 0;
     int mana_regen_ = 0;
 
     int spawn_x_ = 0;

@@ -7,13 +7,13 @@ This project is not affiliated with or endorsed by Hudson Soft, Nihon Falcom, Ko
 
 ## Status
 
-**Milestone 4 – Combat: implemented and unit-tested on Windows (Debug).** The combat test room has melee and magic for the hero, three enemy types with patrol, chase, windup, attack and hurt states, and a boss with a second phase. Enemies and the player use hit points, knockback and invulnerability frames. Enemy and encounter files are data-driven (`content/test/enemies/`, `content/test/encounters/`). The player controller from Milestone 3 (jumping, ladders, one-way platforms) and the Milestone 2 graphics engine are still in place. Live keyboard play has not been tested yet; see [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+**Milestone 5 – RPG systems: implemented and unit-tested on Windows (Debug).** The combat room now has loot, a shop, a status screen, equipment and ranks. The combat test room has melee and magic for the hero, three enemy types with patrol, chase, windup, attack and hurt states, and a boss with a second phase. Enemies and the player use hit points, knockback and invulnerability frames. Enemy and encounter files are data-driven (`content/test/enemies/`, `content/test/encounters/`). The player controller from Milestone 3 (jumping, ladders, one-way platforms) and the Milestone 2 graphics engine are still in place. Live keyboard play has not been tested yet; see [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
 - Build and run: [BUILD_INSTRUCTIONS.md](BUILD_INSTRUCTIONS.md)
 - Known issues: [KNOWN_ISSUES.md](KNOWN_ISSUES.md)
 - Changes: [CHANGELOG.md](CHANGELOG.md)
 - Content formats: [docs/CONTENT_FORMAT.md](docs/CONTENT_FORMAT.md)
-- Screenshots (384x216 internal framebuffer): [current style](docs/screenshots/style_combat_384x216.png), [Aseprite art](docs/screenshots/aseprite_combat_384x216.png), [Milestone 4 combat room](docs/screenshots/milestone4_combat_384x216.png), [Milestone 3 platformer](docs/screenshots/milestone3_platformer_384x216.png), [Milestone 2 scroll scene](docs/screenshots/milestone2_scroll_debug_384x216.png), [Milestone 1 pattern](docs/screenshots/milestone1_pattern_384x216.png)
+- Screenshots (384x216 internal framebuffer): [shop](docs/screenshots/milestone5_shop_384x216.png), [status screen](docs/screenshots/milestone5_status_384x216.png), [combat style](docs/screenshots/style_combat_384x216.png), [Aseprite art](docs/screenshots/aseprite_combat_384x216.png), [Milestone 4 combat room](docs/screenshots/milestone4_combat_384x216.png), [Milestone 3 platformer](docs/screenshots/milestone3_platformer_384x216.png), [Milestone 2 scroll scene](docs/screenshots/milestone2_scroll_debug_384x216.png), [Milestone 1 pattern](docs/screenshots/milestone1_pattern_384x216.png)
 
 Design documents:
 

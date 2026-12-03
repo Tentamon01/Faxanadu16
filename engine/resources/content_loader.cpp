@@ -506,6 +506,8 @@ bool load_enemy_tuning(const std::string& path, EnemyTuning& out, std::string& e
 
     if (!get_int_or(doc, "experience", 0, 99999, 0, t.experience, root, error)) return false;
     if (!get_int_or(doc, "gold", 0, 99999, 0, t.gold, root, error)) return false;
+    if (doc.contains("drop") && !get_string(doc, "drop", t.drop, root, error)) return false;
+    if (!get_int_or(doc, "drop_chance_pct", 0, 100, 0, t.drop_chance_pct, root, error)) return false;
     if (!get_bool_or(doc, "boss", false, t.boss, root, error)) return false;
     if (!get_int_or(doc, "phase2_hp", 0, 999, 0, t.phase2_hp, root, error)) return false;
     if (!get_int_or(doc, "phase2_speed_pct", 1, 1000, 100, t.phase2_speed_pct, root, error)) return false;
@@ -548,6 +550,119 @@ bool load_encounter(const std::string& path, EncounterAsset& out, std::string& e
     }
 
     out = std::move(asset);
+    return true;
+}
+
+namespace {
+
+// An array of item ids, each of which must exist in `data.items`.
+bool get_item_ids(const json& obj, const char* key, const RpgData& data, std::vector<std::string>& out,
+                  const Loc& at, std::string& error) {
+    const json* ids = nullptr;
+    if (!get_array(obj, key, ids, at, error)) return false;
+    for (std::size_t i = 0; i < ids->size(); ++i) {
+        const json& value = (*ids)[i];
+        if (!value.is_string() || !data.find(value.get<std::string>())) {
+            error = at.child(key).index(i).error("is not the id of a listed item");
+            return false;
+        }
+        out.push_back(value.get<std::string>());
+    }
+    return true;
+}
+
+}  // namespace
+
+bool load_rpg_data(const std::string& path, RpgData& out, std::string& error) {
+    json doc;
+    if (!read_document(path, "faxanadu.rpg", doc, error)) return false;
+    const Loc root{path, ""};
+    RpgData data;
+
+    const json* items = nullptr;
+    if (!get_array(doc, "items", items, root, error)) return false;
+    for (std::size_t i = 0; i < items->size(); ++i) {
+        const json& v = (*items)[i];
+        const Loc at = root.child("items").index(i);
+        if (!v.is_object()) {
+            error = at.error("expected an object");
+            return false;
+        }
+        ItemDef item;
+        std::string category;
+        if (!get_string(v, "id", item.id, at, error) || !get_string(v, "name", item.name, at, error) ||
+            !get_string(v, "category", category, at, error)) {
+            return false;
+        }
+        if (category == "weapon") item.category = ItemCategory::Weapon;
+        else if (category == "armor") item.category = ItemCategory::Armor;
+        else if (category == "shield") item.category = ItemCategory::Shield;
+        else if (category == "magic") item.category = ItemCategory::Magic;
+        else if (category == "consumable") item.category = ItemCategory::Consumable;
+        else {
+            error = at.child("category").error("must be weapon, armor, shield, magic or consumable");
+            return false;
+        }
+        if (data.find(item.id)) {
+            error = at.child("id").error("is used by an earlier item");
+            return false;
+        }
+        if (!get_int(v, "price", 0, 99999, item.price, at, error) ||
+            !get_int_or(v, "attack", 0, 999, 0, item.attack, at, error) ||
+            !get_int_or(v, "defence", 0, 99, 0, item.defence, at, error) ||
+            !get_int_or(v, "power", 0, 999, 0, item.power, at, error) ||
+            !get_int_or(v, "mana_cost", 0, 99, 0, item.mana_cost, at, error) ||
+            !get_int_or(v, "heal", 0, 999, 0, item.heal, at, error) ||
+            !get_int_or(v, "restore", 0, 999, 0, item.restore, at, error) ||
+            !get_int_or(v, "max_stack", 1, 99, 1, item.max_stack, at, error)) {
+            return false;
+        }
+        data.items.push_back(std::move(item));
+    }
+
+    const json* ranks = nullptr;
+    if (!get_array(doc, "ranks", ranks, root, error)) return false;
+    for (std::size_t i = 0; i < ranks->size(); ++i) {
+        const json& v = (*ranks)[i];
+        const Loc at = root.child("ranks").index(i);
+        if (!v.is_object()) {
+            error = at.error("expected an object");
+            return false;
+        }
+        Rank rank;
+        if (!get_string(v, "name", rank.name, at, error) ||
+            !get_int(v, "experience", 0, 999999, rank.experience, at, error) ||
+            !get_int(v, "max_hp", 1, 999, rank.max_hp, at, error) ||
+            !get_int(v, "max_mana", 0, 999, rank.max_mana, at, error) ||
+            !get_int(v, "attack", 0, 999, rank.attack, at, error) ||
+            !get_int(v, "defence", 0, 99, rank.defence, at, error)) {
+            return false;
+        }
+        const bool ordered = data.ranks.empty() ? rank.experience == 0
+                                                : rank.experience > data.ranks.back().experience;
+        if (!ordered) {
+            error = at.child("experience").error("the first rank is 0 and each later rank is higher");
+            return false;
+        }
+        data.ranks.push_back(std::move(rank));
+    }
+    if (data.ranks.empty()) {
+        error = root.child("ranks").error("needs at least one rank");
+        return false;
+    }
+
+    if (!get_item_ids(doc, "shop", data, data.shop, root, error)) return false;
+    if (!get_int(doc, "sell_percent", 0, 100, data.sell_percent, root, error)) return false;
+    const json* start = nullptr;
+    if (!get_object(doc, "start", start, root, error)) return false;
+    const Loc at = root.child("start");
+    if (!get_int(*start, "gold", 0, 9999999, data.start_gold, at, error) ||
+        !get_item_ids(*start, "equipment", data, data.start_equipment, at, error) ||
+        !get_item_ids(*start, "items", data, data.start_items, at, error)) {
+        return false;
+    }
+
+    out = std::move(data);
     return true;
 }
 

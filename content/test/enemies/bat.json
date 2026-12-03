@@ -6,6 +6,7 @@
   "box": { "offset_x": 2, "offset_y": 2, "width": 8, "height": 6 },
   "hitbox": { "offset_x": 0, "offset_y": 6, "width": 8, "height": 4 },
   "experience": 150, "gold": 10,
+  "drop": "blue_potion", "drop_chance_pct": 25,
   "max_hp": 2, "defence": 0, "attack_power": 2, "contact_damage": 1,
   "patrol_speed": 20, "chase_speed": 22, "gravity": 0, "max_fall_speed": 200,
   "aggro_range": 110, "attack_range": 14,

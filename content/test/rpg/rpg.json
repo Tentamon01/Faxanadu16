@@ -1,0 +1,119 @@
+{
+  "schema": "faxanadu.rpg",
+  "version": 1,
+  "items": [
+    {
+      "id": "short_sword",
+      "name": "Short Sword",
+      "category": "weapon",
+      "price": 100,
+      "attack": 4
+    },
+    {
+      "id": "long_sword",
+      "name": "Long Sword",
+      "category": "weapon",
+      "price": 400,
+      "attack": 7
+    },
+    {
+      "id": "leather_armor",
+      "name": "Leather Armor",
+      "category": "armor",
+      "price": 200,
+      "defence": 1
+    },
+    {
+      "id": "wood_shield",
+      "name": "Wood Shield",
+      "category": "shield",
+      "price": 150,
+      "defence": 1
+    },
+    {
+      "id": "spark",
+      "name": "Spark",
+      "category": "magic",
+      "price": 100,
+      "power": 5,
+      "mana_cost": 1
+    },
+    {
+      "id": "flame",
+      "name": "Flame",
+      "category": "magic",
+      "price": 600,
+      "power": 9,
+      "mana_cost": 2
+    },
+    {
+      "id": "red_potion",
+      "name": "Red Potion",
+      "category": "consumable",
+      "price": 80,
+      "heal": 4,
+      "max_stack": 5
+    },
+    {
+      "id": "blue_potion",
+      "name": "Blue Potion",
+      "category": "consumable",
+      "price": 60,
+      "restore": 3,
+      "max_stack": 5
+    }
+  ],
+  "ranks": [
+    {
+      "name": "Wanderer",
+      "experience": 0,
+      "max_hp": 6,
+      "max_mana": 5,
+      "attack": 0,
+      "defence": 0
+    },
+    {
+      "name": "Squire",
+      "experience": 300,
+      "max_hp": 8,
+      "max_mana": 6,
+      "attack": 1,
+      "defence": 0
+    },
+    {
+      "name": "Warden",
+      "experience": 1200,
+      "max_hp": 10,
+      "max_mana": 7,
+      "attack": 1,
+      "defence": 1
+    },
+    {
+      "name": "Champion",
+      "experience": 3000,
+      "max_hp": 12,
+      "max_mana": 8,
+      "attack": 2,
+      "defence": 1
+    }
+  ],
+  "shop": [
+    "long_sword",
+    "leather_armor",
+    "wood_shield",
+    "flame",
+    "red_potion",
+    "blue_potion"
+  ],
+  "sell_percent": 50,
+  "start": {
+    "gold": 100,
+    "equipment": [
+      "short_sword",
+      "spark"
+    ],
+    "items": [
+      "red_potion"
+    ]
+  }
+}
