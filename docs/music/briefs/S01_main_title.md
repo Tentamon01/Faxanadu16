@@ -1,6 +1,6 @@
 # S01 Main title: "The World Tree" (sketch 6)
 
-Status: melody and arrangement **sketch**, awaiting the director's ears. Not approved.
+Status: sketch 6 **approved by the director** as the title theme (2026-12-03). SNES-style preview only; no PC version.
 
 Build: `node tools/music/s01_title.mjs` writes `audio/renders/sketches/s01_title_sketch6.wav` (not committed).
 
