@@ -32,6 +32,24 @@ FAX_TEST(showcase_images_stay_within_fifteen_colours) {
     }
 }
 
+FAX_TEST(every_equipment_combination_composes_into_the_hero_sheet) {
+    HeroLook look;
+    std::string error;
+    FAX_REQUIRE(load_hero_look("content/test/player/hero_look.json", look, error));
+    for (const char* clip : {"idle", "run", "rise", "fall", "land", "climb", "attack", "hurt"}) {
+        FAX_CHECK(look.base.animations.find(clip) != nullptr);
+    }
+    for (const char* weapon : {"short_sword", "long_sword"}) {
+        for (const char* armor : {"", "leather_armor"}) {
+            SpriteSheet sheet;
+            FAX_REQUIRE(compose_hero_sheet(look, weapon, armor, sheet, error));
+            FAX_CHECK(sheet.cell_count() == look.base.sheet.cell_count());
+        }
+    }
+    FAX_CHECK(look.weapon("long_sword").reach > look.weapon("short_sword").reach);
+    FAX_CHECK(look.armor_art("") == "plate");
+}
+
 FAX_TEST(showcase_sheets_have_the_expected_animations) {
     struct Expected {
         const char* sheet;

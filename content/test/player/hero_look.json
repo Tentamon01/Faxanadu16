@@ -1,0 +1,15 @@
+{
+  "schema": "faxanadu.hero_look",
+  "version": 1,
+  "sheet": "../../showcase/hero.json",
+  "layer_folder": "../../showcase/layers",
+  "layers": ["cloak", "arm_back_{armor}", "body_{armor}", "collar", "head", "weapon_{weapon}", "arm_front_{armor}"],
+  "anchor": [26, 47],
+  "default_armor": "plate",
+  "armor": { "leather_armor": "leather" },
+  "weapons": {
+    "short_sword": { "art": "short_sword", "reach": 24 },
+    "long_sword": { "art": "long_sword", "reach": 30 }
+  },
+  "default_weapon": "short_sword"
+}

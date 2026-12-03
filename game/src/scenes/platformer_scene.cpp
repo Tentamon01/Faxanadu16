@@ -15,7 +15,7 @@ namespace fax::game {
 namespace {
 
 constexpr const char* kMapPath = "content/test/maps/test_field.json";
-constexpr const char* kHeroPath = "content/test/spritesheets/hero.json";
+constexpr const char* kHeroPath = "content/test/player/hero_look.json";
 constexpr const char* kTuningPath = "content/test/player/tuning.json";
 
 void draw_frame(Image& target, const math::Rect& r, Color color) {
@@ -41,17 +41,17 @@ PlatformerScene::PlatformerScene(int view_width, int view_height, bool start_wit
       debug_on_(start_with_debug) {
     std::string error;
     if (!load_map_asset(kMapPath, map_, error)) throw std::runtime_error(error);
-    if (!load_spritesheet_asset(kHeroPath, hero_, error)) throw std::runtime_error(error);
+    if (!load_hero_look(kHeroPath, look_, error)) throw std::runtime_error(error);
 
     const struct {
         PlayerState state;
         const char* clip;
     } mapping[] = {
-        {PlayerState::Idle, "idle"}, {PlayerState::Run, "walk"},  {PlayerState::Jump, "jump"},
+        {PlayerState::Idle, "idle"}, {PlayerState::Run, "run"},   {PlayerState::Jump, "rise"},
         {PlayerState::Fall, "fall"}, {PlayerState::Land, "land"}, {PlayerState::Climb, "climb"},
     };
     for (const auto& entry : mapping) {
-        const AnimationClip* clip = hero_.animations.find(entry.clip);
+        const AnimationClip* clip = look_.base.animations.find(entry.clip);
         if (!clip) {
             throw std::runtime_error(std::format("{}: animations must include \"{}\"", kHeroPath, entry.clip));
         }
@@ -118,9 +118,12 @@ void PlatformerScene::render(Image& target, const FrameInfo& info) {
     }
     map_.tilemap.draw(target, map_.tileset, cam_x, cam_y, ticks_);
 
-    const Pos pos = player_.position();
-    hero_.sheet.draw_cell(target, anim_.cell(), math::coord_to_pixels(pos.x) - 4 - cam_x,
-                          math::coord_to_pixels(pos.y) - 8 - cam_y, player_.facing_left());
+    const math::Rect body = player_.box();
+    const bool left = player_.facing_left();
+    const SpriteSheet& sheet = look_.base.sheet;  // the default equipment
+    const int anchor = left ? sheet.cell_width() - look_.anchor_x : look_.anchor_x;
+    sheet.draw_cell(target, anim_.cell(), body.x + body.w / 2 - anchor - cam_x,
+                    body.bottom() - look_.anchor_y - cam_y, left);
 
     if (debug_on_) draw_debug(target, info);
 }

@@ -171,3 +171,10 @@ python tools/content/gen_test_assets.py
 - String IDs and `content/ids.json` (the planned append-only registry; not needed until more than one content type refers to another by ID).
 - Entities, NPCs, dialogue, items, quests, events. These come with their milestones.
 - Palette swaps and per-area palette sets.
+
+## faxanadu.hero_look
+
+`sheet` (a spritesheet giving cell size and animations), `layer_folder`, `layers` (file names back to front, with
+`{armor}` and `{weapon}` replaced), `anchor` (cell pixel placed at the bottom centre of the collision box),
+`default_armor`, `armor` (item id to art name), `default_weapon`, `weapons` (item id to `art` and melee `reach` in
+pixels). See `content/test/player/hero_look.json`.

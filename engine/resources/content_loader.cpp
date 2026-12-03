@@ -316,6 +316,92 @@ bool load_spritesheet_asset(const std::string& path, SpriteSheetAsset& out, std:
     return true;
 }
 
+const std::string& HeroLook::armor_art(const std::string& item) const {
+    const auto found = armor.find(item);
+    return found != armor.end() ? found->second : default_armor;
+}
+
+const HeroWeaponLook& HeroLook::weapon(const std::string& item) const {
+    const auto found = weapons.find(item);
+    return found != weapons.end() ? found->second : weapons.at(default_weapon);
+}
+
+bool load_hero_look(const std::string& path, HeroLook& out, std::string& error) {
+    json doc;
+    if (!read_document(path, "faxanadu.hero_look", doc, error)) return false;
+    const Loc root{path, ""};
+    HeroLook look;
+    std::string sheet;
+    std::string folder;
+    if (!get_string(doc, "sheet", sheet, root, error) || !get_string(doc, "layer_folder", folder, root, error) ||
+        !get_string(doc, "default_armor", look.default_armor, root, error) ||
+        !get_string(doc, "default_weapon", look.default_weapon, root, error)) {
+        return false;
+    }
+    try {
+        for (const json& layer : doc.at("layers")) look.layers.push_back(layer.get<std::string>());
+        look.anchor_x = doc.at("anchor").at(0).get<int>();
+        look.anchor_y = doc.at("anchor").at(1).get<int>();
+        for (const auto& [item, art] : doc.at("armor").items()) look.armor[item] = art.get<std::string>();
+        for (const auto& [item, value] : doc.at("weapons").items()) {
+            look.weapons[item] = HeroWeaponLook{value.at("art").get<std::string>(), value.at("reach").get<int>()};
+        }
+    } catch (const json::exception& e) {
+        error = root.error(e.what());
+        return false;
+    }
+    if (look.layers.empty() || !look.weapons.contains(look.default_weapon)) {
+        error = root.error("needs at least one layer and a default_weapon listed in weapons");
+        return false;
+    }
+    look.layer_folder = resolve_relative(path, folder);
+    if (!load_spritesheet_asset(resolve_relative(path, sheet), look.base, error)) return false;
+    out = std::move(look);
+    return true;
+}
+
+bool compose_hero_sheet(const HeroLook& look, const std::string& weapon_item, const std::string& armor_item,
+                        SpriteSheet& out, std::string& error) {
+    const auto replace = [](std::string text, const std::string& token, const std::string& value) {
+        const auto at = text.find(token);
+        if (at != std::string::npos) text.replace(at, token.size(), value);
+        return text;
+    };
+    Image stacked;
+    for (const std::string& name : look.layers) {
+        const std::string file = replace(replace(name, "{armor}", look.armor_art(armor_item)), "{weapon}",
+                                         look.weapon(weapon_item).art);
+        const std::string path = look.layer_folder + "/" + file + ".png";
+        Image layer;
+        if (!load_png(path, layer, error)) return false;
+        if (stacked.empty()) {
+            stacked = std::move(layer);
+            continue;
+        }
+        if (layer.width() != stacked.width() || layer.height() != stacked.height()) {
+            error = path + ": size differs from the layers below it";
+            return false;
+        }
+        for (int y = 0; y < layer.height(); ++y) {
+            for (int x = 0; x < layer.width(); ++x) {
+                const Color c = layer.get(x, y);
+                if (c.a >= 128) stacked.set(x, y, c);
+            }
+        }
+    }
+    IndexedImage indexed;
+    Palette palette;
+    if (!indexed_from_rgba(stacked, indexed, palette, error)) return false;
+    const int w = look.base.sheet.cell_width();
+    const int h = look.base.sheet.cell_height();
+    if (indexed.width() != w * look.base.sheet.cell_count() || indexed.height() != h) {
+        error = look.layer_folder + ": layers do not have the same cells as the hero sheet";
+        return false;
+    }
+    out = SpriteSheet(std::move(indexed), palette, w, h);
+    return true;
+}
+
 bool load_map_asset(const std::string& path, MapAsset& out, std::string& error) {
     json doc;
     if (!read_document(path, "faxanadu.map", doc, error)) return false;

@@ -78,11 +78,21 @@ composition uses more colours and layers than a SNES could show at once; this is
 
 ![All frames](screenshots/hero_animation_frames.png)
 
-The hero is about 5 heads tall, in 64x48 cells: idle 4, walk 8, attack 6, hurt 3, run 8 and jump 3 frames. The
-preview's top row is idle, walk, run; the bottom row attack, hurt, jump. The cloak hangs from both shoulders and
-sweeps back with movement. Grounded frames keep the feet on the same row. The showcase scene plays idle, walk,
-attack and hurt; run and jump are only in the sheet and preview. The game still uses the old hero, so collision is
-unchanged and has not been checked against these frames in play. No fall, land or climb frames yet.
+The hero is about 5 heads tall, in 64x48 cells: idle 4, walk 8, attack 6, hurt 3, run 8, jump 3, land 1 and
+climb 2 frames. The preview's top row is idle, walk, run; the bottom row attack, hurt, jump. Approved cloak: it hangs
+from both shoulders and sweeps back with movement.
+
+**In the game** (combat and platformer scenes) since approval:
+
+![In game](screenshots/hero_in_game.png)
+
+- `content/test/player/hero_look.json` maps equipped items to layers; the sheet is rebuilt when equipment changes.
+  No armor shows the plate look; `leather_armor` shows the jerkin. The platformer scene shows the default look.
+- The collision box is unchanged (12x20). The art stands about 45 px tall, so the head rises well above the box
+  and can overlap low ceilings and enemies.
+- Melee reach changed to match the blade: 24 px for the short sword, 30 px for the long sword (was 14), covering
+  8 to 20 px above the feet. This affects balance.
+- Climbing is drawn from the side, not from behind. The scroll scene still uses the old hero.
 
 The tavern was also corrected after review: its roof is one front-facing surface (a hard shading edge
 had made it look like two walls) and its windows and door are symmetrical.
@@ -108,5 +118,5 @@ Test options: armors `plate` and `leather`, weapons `short_sword` and `long_swor
 - The back arm is built like the sword arm (shoulder, sleeve, forearm, cuff, hand).
 - Each layer keeps to 15 colours plus transparency.
 - `hero_proportions.png` is the plate and short sword combination, flattened.
-- Not built: compositing in the engine. Weapons of different lengths may need
+- Weapons of different lengths may need
   their own attack timing and reach.

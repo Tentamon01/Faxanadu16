@@ -1,5 +1,6 @@
 #pragma once
 
+#include <map>
 #include <string>
 #include <vector>
 
@@ -24,6 +25,33 @@ struct SpriteSheetAsset {
     SpriteSheet sheet;
     AnimationSet animations;
 };
+
+// The hero drawn as stacked layer sheets chosen by equipment: faxanadu.hero_look.
+struct HeroWeaponLook {
+    std::string art;
+    int reach = 0;  // pixels the blade reaches in front of the collision box
+};
+
+struct HeroLook {
+    SpriteSheetAsset base;     // cell size and animations; its pixels are the default combination
+    std::string layer_folder;  // resolved path
+    std::vector<std::string> layers;  // back to front; "{armor}" and "{weapon}" are replaced
+    int anchor_x = 0;  // cell pixel that sits at the bottom centre of the collision box
+    int anchor_y = 0;
+    std::string default_armor;
+    std::string default_weapon;                    // item id
+    std::map<std::string, std::string> armor;      // item id -> art name
+    std::map<std::string, HeroWeaponLook> weapons;  // item id -> art and reach
+
+    // Unknown or empty ids fall back to the defaults.
+    const std::string& armor_art(const std::string& item) const;
+    const HeroWeaponLook& weapon(const std::string& item) const;
+};
+
+bool load_hero_look(const std::string& path, HeroLook& out, std::string& error);
+// Stacks the layers for this equipment into one sheet with the same cells as `look.base`.
+bool compose_hero_sheet(const HeroLook& look, const std::string& weapon_item, const std::string& armor_item,
+                        SpriteSheet& out, std::string& error);
 
 struct MapAsset {
     Tileset tileset;

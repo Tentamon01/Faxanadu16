@@ -39,7 +39,7 @@ private:
     int view_width_;
     int view_height_;
     MapAsset map_;
-    SpriteSheetAsset hero_;
+    HeroLook look_;
     PlayerController player_;
     std::array<const AnimationClip*, 6> clips_{};  // indexed by PlayerState
     AnimationPlayer anim_;

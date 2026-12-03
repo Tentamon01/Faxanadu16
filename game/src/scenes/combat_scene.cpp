@@ -18,7 +18,7 @@ namespace fax::game {
 namespace {
 
 constexpr const char* kEncounterPath = "content/test/encounters/combat_test.json";
-constexpr const char* kHeroPath = "content/test/spritesheets/hero.json";
+constexpr const char* kHeroPath = "content/test/player/hero_look.json";
 constexpr const char* kRpgPath = "content/test/rpg/rpg.json";
 constexpr math::Rect kShopDoor{96, 160, 20, 32};  // on the floor near the start
 constexpr const char* kShopPath = "content/test/assets/shop.png";
@@ -26,7 +26,6 @@ constexpr const char* kCampfirePath = "content/test/assets/campfire.png";
 constexpr int kCampfireFrame = 24;      // width of one frame
 constexpr int kCampfireX = 200;         // world pixels, centre
 constexpr int kCampfireFloor = 192;
-constexpr const char* kSwordPath = "content/test/spritesheets/sword.json";
 constexpr const char* kTuningPath = "content/test/player/tuning.json";
 
 void draw_frame(Image& target, const math::Rect& r, Color color) {
@@ -82,24 +81,24 @@ CombatScene::CombatScene(int view_width, int view_height, bool start_with_debug)
     std::string error;
     if (!load_encounter(kEncounterPath, encounter_, error)) throw std::runtime_error(error);
     if (!load_map_asset(encounter_.map_path, map_, error)) throw std::runtime_error(error);
-    if (!load_spritesheet_asset(kHeroPath, hero_, error)) throw std::runtime_error(error);
-
-    if (!load_spritesheet_asset(kSwordPath, sword_, error)) throw std::runtime_error(error);
+    if (!load_hero_look(kHeroPath, look_, error)) throw std::runtime_error(error);
     if (!load_png(kShopPath, shop_, error)) throw std::runtime_error(error);
     if (!load_png(kCampfirePath, campfire_, error)) throw std::runtime_error(error);
-    if (!hero_.animations.find("attack")) {
-        throw std::runtime_error(std::format("{}: animations must include \"attack\"", kHeroPath));
+    for (const char* required : {"attack", "hurt"}) {
+        if (!look_.base.animations.find(required)) {
+            throw std::runtime_error(std::format("{}: animations must include \"{}\"", kHeroPath, required));
+        }
     }
 
     const struct {
         PlayerState state;
         const char* clip;
     } mapping[] = {
-        {PlayerState::Idle, "idle"}, {PlayerState::Run, "walk"},  {PlayerState::Jump, "jump"},
+        {PlayerState::Idle, "idle"}, {PlayerState::Run, "run"},   {PlayerState::Jump, "rise"},
         {PlayerState::Fall, "fall"}, {PlayerState::Land, "land"}, {PlayerState::Climb, "climb"},
     };
     for (const auto& entry : mapping) {
-        const AnimationClip* clip = hero_.animations.find(entry.clip);
+        const AnimationClip* clip = look_.base.animations.find(entry.clip);
         if (!clip) {
             throw std::runtime_error(std::format("{}: animations must include \"{}\"", kHeroPath, entry.clip));
         }
@@ -130,6 +129,7 @@ CombatScene::CombatScene(int view_width, int view_height, bool start_with_debug)
         }
     }
     character_ = Character(rpg_);
+    refresh_hero_art();
     player_.place(spawn_x_, spawn_y_);
     anim_.play(clip_for(player_.state()));
 
@@ -170,13 +170,28 @@ void CombatScene::hurt_player(int damage, math::Coord knock_x, math::Coord knock
         return;
     }
     player_invuln_.start(kPlayerInvulnTicks);
+    hurt_ticks_ = kHurtPoseTicks;
+    hurt_anim_ = {};
+    hurt_anim_.play(look_.base.animations.find("hurt"));
     player_.apply_knockback(knock_x, knock_y);
 }
 
-// A forward thrust at hand height: long and thin.
+// The swing in front of the hero, from the shoulder down to the thrust. Longer weapons reach further.
 math::Rect CombatScene::melee_rect() const {
     const math::Rect pb = player_.box();
-    return math::Rect{player_.facing_left() ? pb.x - 14 : pb.right(), pb.y + 8, 14, 6};
+    const int reach = look_.weapon(character_.equipped(ItemCategory::Weapon)).reach;
+    return math::Rect{player_.facing_left() ? pb.x - reach : pb.right(), pb.bottom() - 20, reach, 12};
+}
+
+// Rebuilds the hero's sheet when the equipped weapon or armor has changed.
+void CombatScene::refresh_hero_art() {
+    const std::string& weapon = character_.equipped(ItemCategory::Weapon);
+    const std::string& armor = character_.equipped(ItemCategory::Armor);
+    const std::string worn = weapon + "|" + armor;
+    if (worn == worn_) return;
+    std::string error;
+    if (!compose_hero_sheet(look_, weapon, armor, hero_sheet_, error)) throw std::runtime_error(error);
+    worn_ = worn;
 }
 
 void CombatScene::reward_if_defeated(const Enemy& enemy) {
@@ -222,6 +237,8 @@ void CombatScene::resolve_melee(const InputState& input) {
     if (input.just_pressed(Action::Attack) && !melee_.in_progress()) {
         melee_.start(kMeleeDuration, kMeleeActiveFrom, kMeleeActiveTo);
         swing_hit_.assign(enemies_.size(), false);
+        attack_anim_ = {};
+        attack_anim_.play(look_.base.animations.find("attack"));
     }
     if (!melee_.active_now()) return;
 
@@ -315,7 +332,9 @@ void CombatScene::update(const InputState& input, SceneCommands& commands) {
     }
     if (input.just_pressed(Action::Debug)) debug_on_ = !debug_on_;
 
+    refresh_hero_art();
     player_invuln_.tick();
+    if (hurt_ticks_ > 0) --hurt_ticks_;
     melee_.tick();
     player_.update(input, map_.tilemap);
 
@@ -333,6 +352,8 @@ void CombatScene::update(const InputState& input, SceneCommands& commands) {
 
     anim_.play(clip_for(player_.state()));
     anim_.update();
+    attack_anim_.update();
+    hurt_anim_.update();
 
     const math::Rect current = player_.box();
     camera_.follow(current.x + current.w / 2, current.y + current.h / 2);
@@ -448,21 +469,20 @@ void CombatScene::render(Image& target, const FrameInfo& info) {
         draw::fill_rect(target, math::Rect{x + 1, y + 1, r.w - 2, r.h - 2}, Color{236, 252, 255, 255});
     }
 
-    // Hero: blinks while invulnerable. A swing shows the thrust pose and the sword.
+    // Hero: blinks while invulnerable, after the damage pose.
     const bool blink = player_invuln_.active() && (ticks_ / 3) % 2 == 0;
-    if (!blink) {
-        const Pos pos = player_.position();
-        const int x = math::coord_to_pixels(pos.x) - 4 - cam_x;
-        const int y = math::coord_to_pixels(pos.y) - 8 - cam_y;
+    if (!blink || hurt_ticks_ > 0) {
+        const math::Rect box = player_.box();
         const bool left = player_.facing_left();
+        const int anchor = left ? hero_sheet_.cell_width() - look_.anchor_x : look_.anchor_x;
         int cell = anim_.cell();
-        if (melee_.in_progress()) {
-            cell = hero_.animations.find("attack")->frames.front().cell;
-            // Drawn back until the hit window opens, then fully extended.
-            const int reach = melee_.active_now() ? 0 : -6;
-            sword_.sheet.draw_cell(target, 0, left ? x + 5 - 18 - reach : x + 27 + reach, y + 15, left);
+        if (hurt_ticks_ > 0) {
+            cell = hurt_anim_.cell();
+        } else if (melee_.in_progress()) {
+            cell = attack_anim_.cell();
         }
-        hero_.sheet.draw_cell(target, cell, x, y, left);
+        hero_sheet_.draw_cell(target, cell, box.x + box.w / 2 - anchor - cam_x,
+                              box.bottom() - look_.anchor_y - cam_y, left);
     }
 
     draw_hud(target);

@@ -28,6 +28,7 @@ namespace fax::game {
 class CombatScene final : public Scene {
 public:
     static constexpr int kPlayerInvulnTicks = 60;
+    static constexpr int kHurtPoseTicks = 24;
     static constexpr int kPlayerKnockX = 48;
     static constexpr int kPlayerKnockY = -40;
     static constexpr int kManaRegenTicks = 120;
@@ -64,6 +65,7 @@ private:
     void draw_enemy(Image& target, std::size_t index) const;
     void draw_hud(Image& target) const;
     math::Rect melee_rect() const;  // the sword's reach, in front of the hero
+    void refresh_hero_art();
     void reward_if_defeated(const Enemy& enemy);
     void update_pickups();
     bool at_shop() const;
@@ -86,8 +88,12 @@ private:
     math::Rng rng_{20261203u};
     EncounterAsset encounter_;
     MapAsset map_;
-    SpriteSheetAsset hero_;
-    SpriteSheetAsset sword_;
+    HeroLook look_;
+    SpriteSheet hero_sheet_;  // layers for the current equipment
+    std::string worn_;
+    AnimationPlayer attack_anim_;
+    AnimationPlayer hurt_anim_;
+    int hurt_ticks_ = 0;
     Image shop_;  // the building around the shop door
     Image campfire_;  // frames side by side
     PlayerController player_;

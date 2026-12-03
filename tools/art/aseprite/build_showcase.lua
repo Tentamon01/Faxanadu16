@@ -1,4 +1,4 @@
--- Visual test art (not used by the game yet). Run from the project folder:
+-- Test art. The hero sheets and layers are used by the game (content/test/player/hero_look.json). Run from the project folder:
 --
 --   Aseprite.exe -b --script-param out="<project>\content\showcase"
 --       --script-param src="<project>\tools\art\aseprite\showcase_source"
@@ -640,6 +640,7 @@ local function build_hero()
     end
     local function sword_layer(long)
         return function(g, p)
+            if p.sheathed then return end
             local hx, hy = ox + p.hand[1], oy + p.hand[2]
             local dx, dy = math.sin(p.blade), -math.cos(p.blade)
             local px, py = -dy, dx
@@ -706,7 +707,7 @@ local function build_hero()
             backhand = { 5, 20 } },
         { dx = 3, legs = { { 0.75, 0.1 }, { -0.55, -0.55 } }, hand = { 31, 9 }, blade = 0.7, trail = 6,
             backhand = { 3, 19 } },
-        { dx = 4, legs = { { 0.9, 0.15 }, { -0.65, -0.65 } }, hand = { 32, 18 }, blade = 1.57, trail = 7,
+        { dx = 4, legs = { { 0.9, 0.15 }, { -0.65, -0.65 } }, hand = { 31, 26 }, blade = 1.57, trail = 7,
             backhand = { 2, 17 } },
         { dx = 3, legs = { { 0.8, 0.1 }, { -0.55, -0.55 } }, hand = { 29, 24 }, blade = 2.2, trail = 4,
             backhand = { 4, 20 } },
@@ -721,6 +722,17 @@ local function build_hero()
         { dx = -1, headx = -2, legs = { { 0.35, -0.1 }, { -0.2, -0.5 } }, hand = { 25, 21 }, blade = 1.7,
             backhand = { 2, 20 }, hurt = true },
     }
+    local land_poses = {
+        { legs = { { 0.9, -0.5 }, { 0.1, -1.0 } }, hand = { 27, 25 }, blade = 1.2, backhand = { 4, 23 },
+            trail = 2 },
+    }
+    -- Side view with the sword put away, hands and feet alternating.
+    local climb_poses = {
+        { air = true, legs = { { 1.1, -0.3 }, { 0.1, -0.1 } }, hand = { 27, 7 }, backhand = { 4, 14 },
+            sheathed = true },
+        { air = true, legs = { { 0.1, -0.1 }, { 1.1, -0.3 } }, hand = { 27, 15 }, backhand = { 4, 6 },
+            sheathed = true },
+    }
     local function listed(poses)
         return function(i)
             local p = {}
@@ -730,7 +742,8 @@ local function build_hero()
         end
     end
     local clips = { { "idle", 4, idle }, { "walk", 8, walk }, { "attack", 6, listed(attack_poses) },
-        { "hurt", 3, listed(hurt_poses) }, { "run", 8, run }, { "jump", 3, listed(jump_poses) } }
+        { "hurt", 3, listed(hurt_poses) }, { "run", 8, run }, { "jump", 3, listed(jump_poses) },
+        { "land", 1, listed(land_poses) }, { "climb", 2, listed(climb_poses) } }
 
     local layers = {
         { "cloak", cloak_layer },
