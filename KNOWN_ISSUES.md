@@ -1,11 +1,19 @@
 # Known Issues
 
-Status as of Milestone 1. Items are removed when fixed; new items go at the top.
+Status as of Milestone 3. Items are removed when fixed; new items go at the top.
 
 ## Open
 
+0a. **Milestone 3 limitations** (see the Milestone 3 entry in the changelog for what works):
+   - Keyboard input was not driven live in a window. Jumping, ladders and drop-through are covered by unit tests and a headless run only. Run `faxanadu.exe` and try them before relying on the feel.
+   - Movement uses one-pixel steps and a fixed box. There are no slopes, no moving platforms, and no corner-assist (a jump that just clips a ledge corner can stop short).
+   - Walking off the left or right edge of the map, or above it, respawns the hero at the spawn point instead of blocking it.
+   - Tuning values are not yet tuned for feel. They are placeholders in `content/test/player/tuning.json`.
+   - Ladders: entering needs the box to overlap the ladder column. Climbing up past the top of a ladder ends climbing with no animation of getting off.
+   - Landing pose (`land` clip) shows for `landing_ticks`; it is not blended with the run or idle poses.
+   - The `--scene scroll` scene still moves freely with no gravity, as a Milestone 2 test.
+
 0. **Milestone 2 limitations** (see the Milestone 2 entries in the changelog for what works):
-   - The hero moves freely in all directions. There is no gravity, jumping or landing yet (Milestone 3). One-way platforms and ladders are loaded but have no effect on movement yet.
    - Parallax is horizontal only. `parallax_*` values are applied to x; `y` is fixed.
    - Animated water and the hazard reset were checked by logic tests and by a live run, but not by eye in a screenshot: the water tiles sit in the pit, away from the start position.
    - Palette swaps and per-area palettes are not implemented. Each sprite sheet and tileset carries its own palette.

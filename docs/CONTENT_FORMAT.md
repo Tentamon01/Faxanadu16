@@ -81,8 +81,8 @@ Loader: `engine/resources/content_loader.cpp`. Test content: `content/test/`.
   |---|---|---|
   | 0 | none | free space |
   | 1 | solid | blocks movement |
-  | 2 | one_way_up | solid only when landing from above (applied by the player controller, Milestone 3) |
-  | 3 | ladder | climbable (reserved; no behaviour yet) |
+  | 2 | one_way_up | solid only when landing from above, and not while dropping through (player controller, Milestone 3) |
+  | 3 | ladder | climbable: Up while touching it starts a climb (player controller, Milestone 3) |
   | 4 | hazard | hurts on contact (the test scene resets the hero to the spawn point) |
 
 - `backgrounds` is optional and drawn in order, first = furthest back.
@@ -90,6 +90,30 @@ Loader: `engine/resources/content_loader.cpp`. Test content: `content/test/`.
   - `repeat_x` wraps the image horizontally.
   - `y` is the screen row of the image's top edge. Vertical parallax is not implemented yet.
 - `spawn` is optional and in pixels. It defaults to (0, 0).
+
+## Player tuning: `faxanadu.player_tuning`
+
+Movement values for the player controller. Lives in `content/test/player/tuning.json`. Every field is required
+and must be an integer within the range the loader enforces.
+
+```json
+{
+  "schema": "faxanadu.player_tuning",
+  "version": 1,
+  "box": { "offset_x": 6, "offset_y": 4, "width": 12, "height": 20 },
+  "run_speed": 32, "ground_accel": 8, "air_accel": 4, "ground_friction": 8,
+  "gravity": 10, "max_fall_speed": 200,
+  "jump_speed": 112, "jump_cut_speed": 40,
+  "coyote_ticks": 6, "jump_buffer_ticks": 6,
+  "climb_speed": 24, "drop_through_ticks": 10, "landing_ticks": 6
+}
+```
+
+- `box` is the collision box in whole pixels, relative to the sprite's top-left corner.
+- Speeds and accelerations are in 1/16 pixel units per logic tick (60 ticks per second). `run_speed` 32 is 2 px per tick.
+- Times are logic ticks. `jump_cut_speed` must not exceed `jump_speed`.
+- Ranges: `box` values 0..256 (width and height at least 1); speeds 0..4096 (see the loader for each field); ticks 0..600 (`drop_through_ticks` at least 1).
+- A jump with `jump_speed` 112 and `gravity` 10 rises about 39 px.
 
 ## Test content generator
 

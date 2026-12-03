@@ -51,7 +51,7 @@ Expected output ends with `70 tests, 0 failed` and exit code 0.
 .\build\windows-msvc\Debug\faxanadu.exe
 ```
 
-The game starts in the scroll test scene (Milestone 2). The post-build step copies `SDL3.dll`,
+The game starts in the platformer test scene (Milestone 3). The post-build step copies `SDL3.dll`,
 `config/` and `content/` next to the executable. If you change the content files, copy the
 `content` folder again or relink the game.
 
@@ -59,15 +59,19 @@ Controls:
 
 | Action | Keys |
 |---|---|
-| Move | Arrow keys or W A S D (scroll scene: free movement; blocked by solid tiles) |
-| Jump / Attack / Magic / Item | Z / X / C / V (alternatives: Space, J, K, L). Not used yet. |
+| Move | Left / Right (or A / D) |
+| Jump | Z or Space (hold for a higher jump; release to shorten it) |
+| Drop through a one-way platform | Down + Jump while standing on it |
+| Climb a ladder | Up while touching a ladder (or Down while in the air beside one). Up / Down to climb; Jump to leave |
+| Attack / Magic / Item | X / C / V (alternatives: J, K, L). Not used yet. |
 | Debug overlay | F1 (or the ` key) |
-| Scene switch | Tab (scroll -> pattern -> box -> pattern) |
-| Start | Enter: quit (in the scroll scene) |
+| Scene switch | Tab (platformer -> scroll -> pattern -> box -> pattern) |
+| Start | Enter: quit (in the platformer and scroll scenes) |
 | Fullscreen | F11 |
 | Quit | Escape, or close the window |
 
-Scenes: `scroll` (default: map, parallax, animated water, camera, hero), `pattern` (colour bars), `box` (box movement).
+Scenes: `platformer` (default: jumping, ladders, one-way platforms, hazards with respawn),
+`scroll` (Milestone 2: free movement, map, parallax, camera), `pattern` (colour bars), `box` (box movement).
 
 ## Command-line options
 

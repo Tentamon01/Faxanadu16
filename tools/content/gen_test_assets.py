@@ -141,9 +141,25 @@ def build_tiles():
     save_png("assets/tiles.png", sheet)
 
 
+HERO_POSES = [
+    # (bob, left leg offset, right leg offset, arm top row, leg length, sword row)
+    (0, 0, 0, 10, 4, 6),      # 0 idle
+    (1, 0, 0, 10, 4, 6),      # 1 idle, breathing
+    (0, -2, 2, 10, 4, 6),     # 2 walk
+    (0, 0, 0, 10, 4, 6),      # 3 walk
+    (0, 2, -2, 10, 4, 6),     # 4 walk
+    (0, 0, 0, 10, 4, 6),      # 5 walk
+    (0, -2, 2, 4, 2, 2),      # 6 jump: arms up, legs tucked
+    (0, 2, -2, 10, 5, 6),     # 7 fall: legs apart
+    (2, 0, 0, 12, 2, 8),      # 8 land: crouched
+    (0, 0, 2, 4, 4, 2),       # 9 climb: arm up, one leg raised
+    (0, 2, 0, 8, 4, 4),       # 10 climb: other arm up
+]
+
+
 def build_hero():
     cell = 24
-    frames = 6
+    frames = len(HERO_POSES)
     sheet = Image.new("RGBA", (cell * frames, cell), T)
     skin = (240, 190, 150, 255)
     hair = (110, 60, 30, 255)
@@ -151,13 +167,9 @@ def build_hero():
     tunic_dark = (40, 70, 140, 255)
     boots = (60, 40, 30, 255)
     sword = (200, 200, 220, 255)
-    # Frames: 0-1 idle (breathing), 2-5 walk cycle (leg phase).
-    leg_phases = [(0, 0), (0, 0), (-2, 2), (0, 0), (2, -2), (0, 0)]
-    for index in range(frames):
+    for index, (bob, left, right, arm_top, leg_len, sword_row) in enumerate(HERO_POSES):
         frame = Image.new("RGBA", (cell, cell), T)
         ox = index * cell
-        bob = 1 if index == 1 else 0
-        left, right = leg_phases[index]
         pixels = {}
 
         def put(x, y, color):
@@ -172,15 +184,17 @@ def build_hero():
         for y in range(10, 16):  # tunic
             for x in range(7, 17):
                 put(x, y + bob, tunic_dark if x in (7, 16) else tunic)
-        for y in range(16, 20):  # legs
+        leg_top = 16 + bob
+        for y in range(leg_top, leg_top + leg_len):  # legs
             put(9 + left, y, tunic_dark)
             put(14 + right, y, tunic_dark)
-        for y in range(20, 23):  # boots
+        boot_top = leg_top + leg_len
+        for y in range(boot_top, boot_top + 3):  # boots
             for x in (8 + left, 9 + left, 14 + right, 15 + right):
                 put(x, y, boots)
-        for y in range(10, 18):  # sword arm and blade
-            put(17, y + bob, skin)
-        for y in range(6, 14):
+        for y in range(arm_top, 18):  # sword arm
+            put(17, y + bob if arm_top > 8 else y, skin)
+        for y in range(sword_row, sword_row + 8):  # blade
             put(19, y, sword)
         for (x, y), color in pixels.items():
             if 0 <= x < cell and 0 <= y < cell:
@@ -252,13 +266,17 @@ def build_field():
             set_tile(x, y, 3, 1)
     set_tile(60, 11, 4, 1)
 
-    # One-way platform floating above the ground.
+    # One-way platform floating above the ground (reachable by a jump from the ground).
     for x in range(20, 26):
-        set_tile(x, 9, 11, 2)
+        set_tile(x, 10, 11, 2)
 
     # Solid rock block for tests of wall collision near the end.
     for y in range(9, 12):
         set_tile(78, y, 10, 1)
+
+    # Ladder: a column of climbable cells above the ground (visual: wood tile).
+    for y in range(4, 12):
+        set_tile(84, y, 9, 3)
 
     write_json("tilesets/field.json", {
         "schema": "faxanadu.tileset",
@@ -300,7 +318,34 @@ def build_hero_sheet():
             "walk": {"loop": True, "frames": [
                 {"cell": 2, "ticks": 6}, {"cell": 3, "ticks": 6},
                 {"cell": 4, "ticks": 6}, {"cell": 5, "ticks": 6}]},
+            "jump": {"loop": False, "frames": [{"cell": 6, "ticks": 4}]},
+            "fall": {"loop": False, "frames": [{"cell": 7, "ticks": 4}]},
+            "land": {"loop": False, "frames": [{"cell": 8, "ticks": 4}]},
+            "climb": {"loop": True, "frames": [
+                {"cell": 9, "ticks": 10}, {"cell": 10, "ticks": 10}]},
         },
+    })
+
+
+def build_player_tuning():
+    # Units: 1/16 pixel for distances and speeds; ticks are logic updates (60 per second).
+    write_json("player/tuning.json", {
+        "schema": "faxanadu.player_tuning",
+        "version": 1,
+        "box": {"offset_x": 6, "offset_y": 4, "width": 12, "height": 20},
+        "run_speed": 32,
+        "ground_accel": 8,
+        "air_accel": 4,
+        "ground_friction": 8,
+        "gravity": 10,
+        "max_fall_speed": 200,
+        "jump_speed": 112,
+        "jump_cut_speed": 40,
+        "coyote_ticks": 6,
+        "jump_buffer_ticks": 6,
+        "climb_speed": 24,
+        "drop_through_ticks": 10,
+        "landing_ticks": 6,
     })
 
 
@@ -310,5 +355,6 @@ if __name__ == "__main__":
     build_sky()
     build_hills()
     build_hero_sheet()
+    build_player_tuning()
     build_field()
     print("generated test content in", os.path.relpath(OUT, ROOT))

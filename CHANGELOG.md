@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased – Milestone 3: Player controller
+
+### Added
+- Tile collision mover: moves a box in 1-pixel steps, X then Y, so a box cannot pass through a wall. Solid cells block all sides; one-way cells block only a falling box whose bottom was above the cell's top edge; drop-through disables one-way cells (`physics/tile_move`).
+- `Tilemap::cells_overlapping` for the cell range under a box.
+- Player controller: run with acceleration and friction, gravity with a fall-speed cap, jump with variable height (releasing early cuts the rise), coyote time, jump buffer, drop-through (Down + Jump on a one-way platform), ladder enter (Up on a ladder, or Down in the air), climbing, and jump-off from a ladder. Reports state (idle, run, jump, fall, land, climb), landing events and hazard contact (`gameplay/player_controller`).
+- Player tuning is data: `content/test/player/tuning.json` (`faxanadu.player_tuning`), loaded and range-checked by `load_player_tuning`. Format in `docs/CONTENT_FORMAT.md`.
+- Platformer test scene (new default `--scene platformer`): the hero on the test map, animations mapped from controller state, a camera with a dead zone, respawn on hazards or when leaving the map, and a debug overlay showing state, position, velocity and collision cells.
+- Test map changes: a one-way platform, a ladder column, and a hero sheet with 11 cells (idle, walk, jump, fall, land, climb).
+- 42 new unit tests (112 in total): movement, one-way and drop-through, jump height, variable jump, coyote time, jump buffer, gravity cap, ladder entry and exit, hazard contact, and tuning-file errors.
+
+### Changed
+- `FAX_REQUIRE` added to the test framework (stops a test after a failed setup check).
+- Hero sprite sheet grew from 6 to 11 cells; the Milestone 2 scroll scene is still available with `--scene scroll`.
+
+### Verified
+- `faxanadu_tests`: 112 tests, 0 failed (Debug, x64, run from the Debug folder).
+- Headless run with `--debug`: the platformer scene loads, renders the hero standing on the spawn ground, and shows the overlay (`docs/screenshots/milestone3_platformer_384x216.png`).
+- Keyboard input was not driven live in this milestone. Movement behaviour is covered by unit tests only (see `KNOWN_ISSUES.md`).
+
 ## Unreleased – Milestone 2: Graphics engine
 
 ### Added

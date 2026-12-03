@@ -419,4 +419,41 @@ bool load_map_asset(const std::string& path, MapAsset& out, std::string& error) 
     return true;
 }
 
+bool load_player_tuning(const std::string& path, PlayerTuning& out, std::string& error) {
+    json doc;
+    if (!read_document(path, "faxanadu.player_tuning", doc, error)) return false;
+    const Loc root{path, ""};
+
+    PlayerTuning t;
+    const json* box = nullptr;
+    if (!get_object(doc, "box", box, root, error)) return false;
+    const Loc box_at{path, "box"};
+    if (!get_int(*box, "offset_x", 0, 256, t.box.offset_x, box_at, error)) return false;
+    if (!get_int(*box, "offset_y", 0, 256, t.box.offset_y, box_at, error)) return false;
+    if (!get_int(*box, "width", 1, 256, t.box.width, box_at, error)) return false;
+    if (!get_int(*box, "height", 1, 256, t.box.height, box_at, error)) return false;
+
+    if (!get_int(doc, "run_speed", 0, 1024, t.run_speed, root, error)) return false;
+    if (!get_int(doc, "ground_accel", 1, 1024, t.ground_accel, root, error)) return false;
+    if (!get_int(doc, "air_accel", 1, 1024, t.air_accel, root, error)) return false;
+    if (!get_int(doc, "ground_friction", 1, 1024, t.ground_friction, root, error)) return false;
+    if (!get_int(doc, "gravity", 0, 1024, t.gravity, root, error)) return false;
+    if (!get_int(doc, "max_fall_speed", 1, 4096, t.max_fall_speed, root, error)) return false;
+    if (!get_int(doc, "jump_speed", 1, 4096, t.jump_speed, root, error)) return false;
+    if (!get_int(doc, "jump_cut_speed", 0, 4096, t.jump_cut_speed, root, error)) return false;
+    if (!get_int(doc, "coyote_ticks", 0, 600, t.coyote_ticks, root, error)) return false;
+    if (!get_int(doc, "jump_buffer_ticks", 0, 600, t.jump_buffer_ticks, root, error)) return false;
+    if (!get_int(doc, "climb_speed", 1, 1024, t.climb_speed, root, error)) return false;
+    if (!get_int(doc, "drop_through_ticks", 1, 600, t.drop_through_ticks, root, error)) return false;
+    if (!get_int(doc, "landing_ticks", 0, 600, t.landing_ticks, root, error)) return false;
+
+    if (t.jump_cut_speed > t.jump_speed) {
+        error = root.child("jump_cut_speed").error(std::format("must not exceed jump_speed ({})", t.jump_speed));
+        return false;
+    }
+
+    out = t;
+    return true;
+}
+
 }  // namespace fax

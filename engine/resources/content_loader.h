@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "anim/animation.h"
+#include "gameplay/player_controller.h"
 #include "gfx/spritesheet.h"
 #include "gfx/tileset.h"
 #include "world/background.h"
@@ -33,5 +34,6 @@ struct MapAsset {
 bool load_tileset_asset(const std::string& path, Tileset& out, std::string& error);
 bool load_spritesheet_asset(const std::string& path, SpriteSheetAsset& out, std::string& error);
 bool load_map_asset(const std::string& path, MapAsset& out, std::string& error);
+bool load_player_tuning(const std::string& path, PlayerTuning& out, std::string& error);
 
 }  // namespace fax

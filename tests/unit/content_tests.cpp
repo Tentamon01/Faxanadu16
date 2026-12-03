@@ -55,7 +55,8 @@ FAX_TEST(real_test_map_loads_with_expected_shape) {
     // Ground is solid at the start and the pit is hazard.
     FAX_CHECK(map.tilemap.collision_at(5, 12) == CollisionType::Solid);
     FAX_CHECK(map.tilemap.collision_at(42, 14) == CollisionType::Hazard);
-    FAX_CHECK(map.tilemap.collision_at(22, 9) == CollisionType::OneWayUp);
+    FAX_CHECK(map.tilemap.collision_at(22, 10) == CollisionType::OneWayUp);
+    FAX_CHECK(map.tilemap.collision_at(84, 8) == CollisionType::Ladder);
 }
 
 FAX_TEST(real_hero_sheet_loads_with_idle_and_walk) {
@@ -65,7 +66,7 @@ FAX_TEST(real_hero_sheet_loads_with_idle_and_walk) {
     FAX_CHECK(ok);
     if (!ok) std::printf("      %s\n", error.c_str());
     if (!ok) return;
-    FAX_CHECK(hero.sheet.cell_count() == 6);
+    FAX_CHECK(hero.sheet.cell_count() == 11);
     const AnimationClip* walk = hero.animations.find("walk");
     FAX_CHECK(walk != nullptr && walk->frames.size() == 4);
     FAX_CHECK(hero.animations.find("idle") != nullptr);
@@ -150,11 +151,11 @@ FAX_TEST(spritesheet_reports_animation_cell_out_of_range) {
     const fs::path path = scratch_dir() / "hero_bad.json";
     const std::string image = fs::absolute("content/test/assets/hero.png").generic_string();
     write_text(path, std::string(R"({"schema":"faxanadu.spritesheet","version":1,"image":")") + image +
-                         R"(","cell":[24,24],"animations":{"run":{"frames":[{"cell":9,"ticks":4}]}}})");
+                         R"(","cell":[24,24],"animations":{"run":{"frames":[{"cell":11,"ticks":4}]}}})");
     SpriteSheetAsset asset;
     std::string error;
     FAX_CHECK(!load_spritesheet_asset(path.string(), asset, error));
-    FAX_CHECK(contains(error, "animations.run.frames[0].cell: 9 is outside the allowed range 0..5"));
+    FAX_CHECK(contains(error, "animations.run.frames[0].cell: 11 is outside the allowed range 0..10"));
 }
 
 FAX_TEST(spritesheet_rejects_zero_frame_ticks) {
@@ -166,4 +167,75 @@ FAX_TEST(spritesheet_rejects_zero_frame_ticks) {
     std::string error;
     FAX_CHECK(!load_spritesheet_asset(path.string(), asset, error));
     FAX_CHECK(contains(error, "frames[0].ticks: 0 is outside the allowed range 1..600"));
+}
+
+// ---- Player tuning ----------------------------------------------------------
+
+namespace {
+
+// A complete player tuning document; `jump_speed` and `jump_cut` are inserted as raw JSON values.
+std::string tuning_doc(const std::string& jump_speed, const std::string& jump_cut) {
+    return std::string(R"({"schema":"faxanadu.player_tuning","version":1,)") +
+           R"("box":{"offset_x":6,"offset_y":4,"width":12,"height":20},)" +
+           R"("run_speed":32,"ground_accel":8,"air_accel":4,"ground_friction":8,"gravity":10,)" +
+           R"("max_fall_speed":200,"jump_speed":)" + jump_speed + R"(,"jump_cut_speed":)" + jump_cut + R"(,)" +
+           R"("coyote_ticks":6,"jump_buffer_ticks":6,"climb_speed":24,"drop_through_ticks":10,"landing_ticks":6})";
+}
+
+}  // namespace
+
+FAX_TEST(real_player_tuning_loads) {
+    PlayerTuning tuning;
+    std::string error;
+    FAX_CHECK(load_player_tuning("content/test/player/tuning.json", tuning, error));
+    FAX_CHECK(error.empty());
+    FAX_CHECK(tuning.jump_speed == 112);
+    FAX_CHECK(tuning.box.width == 12);
+    FAX_CHECK(tuning.coyote_ticks == 6);
+}
+
+FAX_TEST(player_tuning_accepts_a_complete_document) {
+    const fs::path path = scratch_dir() / "tuning_ok.json";
+    write_text(path, tuning_doc("100", "30"));
+    PlayerTuning tuning;
+    std::string error;
+    FAX_CHECK(load_player_tuning(path.string(), tuning, error));
+    FAX_CHECK(tuning.jump_speed == 100);
+    FAX_CHECK(tuning.jump_cut_speed == 30);
+}
+
+FAX_TEST(player_tuning_rejects_wrong_schema) {
+    const fs::path path = scratch_dir() / "tuning_schema.json";
+    write_text(path, R"({"schema":"faxanadu.map","version":1})");
+    PlayerTuning tuning;
+    std::string error;
+    FAX_CHECK(!load_player_tuning(path.string(), tuning, error));
+    FAX_CHECK(contains(error, "schema must be \"faxanadu.player_tuning\""));
+}
+
+FAX_TEST(player_tuning_reports_out_of_range_value_with_field_name) {
+    const fs::path path = scratch_dir() / "tuning_range.json";
+    write_text(path, tuning_doc("0", "0"));
+    PlayerTuning tuning;
+    std::string error;
+    FAX_CHECK(!load_player_tuning(path.string(), tuning, error));
+    FAX_CHECK(contains(error, "jump_speed: 0 is outside the allowed range 1..4096"));
+}
+
+FAX_TEST(player_tuning_rejects_cut_speed_above_jump_speed) {
+    const fs::path path = scratch_dir() / "tuning_cut.json";
+    write_text(path, tuning_doc("50", "80"));
+    PlayerTuning tuning;
+    std::string error;
+    FAX_CHECK(!load_player_tuning(path.string(), tuning, error));
+    FAX_CHECK(contains(error, "jump_cut_speed: must not exceed jump_speed (50)"));
+}
+
+FAX_TEST(player_tuning_reports_missing_box) {
+    const fs::path path = scratch_dir() / "tuning_nobox.json";
+    write_text(path, R"({"schema":"faxanadu.player_tuning","version":1})");
+    PlayerTuning tuning;
+    std::string error;
+    FAX_CHECK(!load_player_tuning(path.string(), tuning, error));
+    FAX_CHECK(contains(error, "box: missing required field"));
 }

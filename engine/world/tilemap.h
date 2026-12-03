@@ -43,6 +43,15 @@ public:
     // True if any cell under the pixel rectangle has the given collision type.
     bool any_cell_with(const math::Rect& box, CollisionType type) const;
 
+    // Inclusive range of cell coordinates a pixel rectangle covers. Cells may lie outside the map.
+    struct CellRange {
+        int first_x = 0;
+        int first_y = 0;
+        int last_x = -1;   // last_x < first_x means no cells
+        int last_y = -1;
+    };
+    CellRange cells_overlapping(const math::Rect& box) const;
+
     // Draws the visible cells. `camera_x/y` are the top-left pixel of the view.
     // Animated tiles resolve through the tileset using `ticks`.
     void draw(Image& target, const Tileset& tileset, int camera_x, int camera_y, long long ticks) const;

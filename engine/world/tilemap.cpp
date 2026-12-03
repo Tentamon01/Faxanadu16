@@ -31,14 +31,20 @@ CollisionType Tilemap::collision_at_pixel(int px, int py) const {
     return collision_at(floor_div(px, tile_size_), floor_div(py, tile_size_));
 }
 
+Tilemap::CellRange Tilemap::cells_overlapping(const math::Rect& box) const {
+    CellRange range;
+    if (box.empty() || tile_size_ <= 0) return range;
+    range.first_x = floor_div(box.x, tile_size_);
+    range.first_y = floor_div(box.y, tile_size_);
+    range.last_x = floor_div(box.right() - 1, tile_size_);
+    range.last_y = floor_div(box.bottom() - 1, tile_size_);
+    return range;
+}
+
 bool Tilemap::any_cell_with(const math::Rect& box, CollisionType type) const {
-    if (box.empty() || tile_size_ <= 0) return false;
-    const int first_x = floor_div(box.x, tile_size_);
-    const int first_y = floor_div(box.y, tile_size_);
-    const int last_x = floor_div(box.right() - 1, tile_size_);
-    const int last_y = floor_div(box.bottom() - 1, tile_size_);
-    for (int cy = first_y; cy <= last_y; ++cy) {
-        for (int cx = first_x; cx <= last_x; ++cx) {
+    const CellRange range = cells_overlapping(box);
+    for (int cy = range.first_y; cy <= range.last_y; ++cy) {
+        for (int cx = range.first_x; cx <= range.last_x; ++cx) {
             if (collision_at(cx, cy) == type) return true;
         }
     }

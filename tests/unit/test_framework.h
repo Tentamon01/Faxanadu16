@@ -1,7 +1,8 @@
 #pragma once
 
 // Minimal test framework: no third-party dependency (see docs/TECHNICAL_DECISIONS.md, D14).
-// Tests register themselves with FAX_TEST. FAX_CHECK records a failure and continues.
+// Tests register themselves with FAX_TEST. FAX_CHECK records a failure and continues;
+// FAX_REQUIRE records a failure and stops the test.
 
 #include <vector>
 
@@ -31,4 +32,13 @@ int failure_count();
 #define FAX_CHECK(expression)                                                               \
     do {                                                                                    \
         if (!(expression)) ::fax::test::report_failure(__FILE__, __LINE__, #expression);    \
+    } while (0)
+
+// FAX_REQUIRE records a failure and ends the test (for setup steps that later checks need).
+#define FAX_REQUIRE(expression)                                                             \
+    do {                                                                                    \
+        if (!(expression)) {                                                                \
+            ::fax::test::report_failure(__FILE__, __LINE__, #expression);                   \
+            return;                                                                         \
+        }                                                                                   \
     } while (0)

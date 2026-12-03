@@ -40,6 +40,46 @@
           "ticks": 6
         }
       ]
+    },
+    "jump": {
+      "loop": false,
+      "frames": [
+        {
+          "cell": 6,
+          "ticks": 4
+        }
+      ]
+    },
+    "fall": {
+      "loop": false,
+      "frames": [
+        {
+          "cell": 7,
+          "ticks": 4
+        }
+      ]
+    },
+    "land": {
+      "loop": false,
+      "frames": [
+        {
+          "cell": 8,
+          "ticks": 4
+        }
+      ]
+    },
+    "climb": {
+      "loop": true,
+      "frames": [
+        {
+          "cell": 9,
+          "ticks": 10
+        },
+        {
+          "cell": 10,
+          "ticks": 10
+        }
+      ]
     }
   }
 }
