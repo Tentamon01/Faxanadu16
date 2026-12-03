@@ -2,12 +2,12 @@
 
 Stages: Planned → Brief → Melody → Arrangement → PC version → SNES version → Tested → Approved.
 
-Every track in [SOUNDTRACK_MASTER_LIST.md](SOUNDTRACK_MASTER_LIST.md) is **Planned**. A track gets its own row
+Tracks in [SOUNDTRACK_MASTER_LIST.md](SOUNDTRACK_MASTER_LIST.md) are **Planned** unless listed here. A track gets its own row
 here when it leaves that stage.
 
 | ID | Stage | Updated | Notes |
 |---|---|---|---|
-| (none yet) | | | |
+| S01 | Melody and arrangement sketch (not approved) | 2026-12-03 | see briefs/S01_main_title.md |
 
 ## Waiting for approval
 
