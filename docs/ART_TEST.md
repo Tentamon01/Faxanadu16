@@ -76,8 +76,8 @@ composition uses more colours and layers than a SNES could show at once; this is
 
 ![Before and corrected](screenshots/hero_proportions_compare.png)
 
-`content/showcase/hero_proportions.png` is one standing frame: about 4.7 heads tall (was about 3), 42 pixels
-instead of 38, with a smaller head set on a neck, longer torso and legs. The animations and the game
+`content/showcase/hero_proportions.png` is one standing frame, hand-placed: about 5 heads tall (was about 3), 43 pixels
+instead of 38, with a smaller head set on a neck, wider shoulders, a waist, elbows and knees. The animations and the game
 still use the old proportions. Once approved: redo idle, walk, run, attack, jump and damage, then check
 alignment against the unchanged collision box.
 

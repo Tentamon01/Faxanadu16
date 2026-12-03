@@ -320,63 +320,63 @@ local function build_hero()
             handx = 7, handy = 8 - k, blade = 1.9 + 0.2 * k, farx = -7 * k, fary = 2, cape = -1, hurt = true })
     end
 
-    -- Proportion study: about 4.7 heads tall. Same palette, clothing and weapon.
-    local small_head = {
-        "...iiii...",
-        ".iihhhhi..",
-        "ihhhhhhhh.",
-        "ghnnnnnnn.",
-        "ghhhcccgg.",
-        "ghhbccmoc.",
-        "gghbcccccc",
-        ".ggabcaab.",
-        "..g.abbb..",
+    -- Proportion study, placed pixel by pixel: about 5 heads tall. Same palette, clothing and weapon.
+    local figure = {
+        "...........iiii",
+        ".........iihhhhii",
+        "........ihhhhhhhhh",
+        "........ghnnnnnnnn",
+        "........ghhhcccggc",
+        "........ghhbccmocc",
+        "........gghbccccccc",
+        "........ggg.bcaabb",
+        ".........g..abbbb",
+        ".............abb",
+        "..........deonbbnoed",
+        "........deeennnnnnolmml",
+        ".......ghdolmmmmmlolmmml",
+        "......ghdeolmmmmlloolmmll",
+        "....kkghdeolmmllllodollllo",
+        "...kkghgdeoollllllodoooo",
+        "...kkhgodeeoolllleodfeeo",
+        "..kkjhgodedeoolleeodfeeo",
+        "..kkhgo.odddeeoeedodeeeo",
+        "..kkhgo..odddddddooiiihhoo",
+        "..kkbco..ohhhhhhhoohhhhhicc",
+        ".kkabbo..oggnnnggo.oggghnccb",
+        ".kkaab..odeeoooddo.......abb",
+        ".kkja...odeeedddeeo",
+        ".kk....odeeedoddeeeo",
+        ".kkj...odeedoooddeeo",
+        "kkkj....odde...odee",
+        "kkjj....odde...odee",
+        "kkjj....odde....dee",
+        "kkjj....odde....dee",
+        "kjjj....ohii....hiii",
+        "kjj.....ogh.....ghi",
+        "kj......ghhh....hiiii",
+        "j.......oggg....ohhh",
+        "........ogh......hhi",
+        "........ogh......hhi",
+        "........ogh......hhi",
+        "........ogg......hhi",
+        "........ogg......ghi",
+        "........ogg......ghi",
+        "........oggh.....ghhi",
+        "........ogghhh...ghhhii",
+        "........ogggggg..ggggggg",
     }
     local function study(g)
-        local chx = 22
-        paint(g, poly({}, { { chx - 3, 15 }, { chx + 1, 15 }, { chx - 3, 35 }, { chx - 9, 38 }, { chx - 10, 33 },
-            { chx - 7, 20 } }), cloak)
-        local function arm(sx, sy, ex, ey, hx, hy, sleeve, glove)
-            paint(g, limb({}, sx, sy, ex, ey, 2.2, 1.7), sleeve)
-            paint(g, limb({}, ex, ey, hx, hy, 1.9, 1.3), glove)
-            paint(g, limb({}, hx, hy, hx + 0.4, hy, 1.6, 1.6), skin)
+        local ox, oy = 8, 3
+        stamp(g, figure, ox, oy)
+        -- sword: rises from the near hand, two pixels of steel with a gold crossguard and pommel
+        for k = 0, 13 do
+            local x, y = ox + 26 + math.floor(k * 0.55 + 0.5), oy + 19 - k
+            set(g, x, y, "m")
+            if k < 12 then set(g, x + 1, y, "l") end
         end
-        local function leg(hipx, a1, a2, cloth, boot)
-            local kx, ky, fx, fy = chain(hipx, 28, a1, 8, a2, 8)
-            paint(g, limb({}, hipx, 28, kx, ky, 2.6, 1.9), cloth)
-            paint(g, limb({}, kx, ky + 0.5, fx, fy, 2.2, 1.8), boot)
-            paint(g, limb({}, fx, fy + 0.4, fx + 3.0, fy + 0.7, 1.8, 1.4), boot)
-            set(g, kx - 1, ky, boot[3]); set(g, kx, ky, boot[3]); set(g, kx + 1, ky, boot[3])
-        end
-        arm(chx - 5, 18, chx - 7.5, 23.5, chx - 7, 29, far_tunic, far_leather)
-        leg(chx - 2, -0.2, -0.14, far_tunic, far_leather)
-        -- neck, behind the collar so the head sits in the body
-        paint(g, limb({}, chx + 0.5, 12, chx + 0.5, 16, 1.9, 2.1), skin)
-        leg(chx + 2, 0.22, 0.1, far_tunic, leather)
-        -- broad shoulders, narrow waist, a short split hem so the thighs show
-        paint(g, poly({}, { { chx - 3, 15 }, { chx + 4, 15 }, { chx + 7, 17 }, { chx + 5, 22 }, { chx + 2.5, 25 },
-            { chx + 4.5, 30.5 }, { chx + 1, 29 }, { chx - 3.5, 30.5 }, { chx - 2.5, 25 }, { chx - 5, 22 },
-            { chx - 6.5, 17 } }), tunic)
-        paint(g, poly({}, { { chx - 2.5, 16.5 }, { chx + 4, 16.5 }, { chx + 3, 21 }, { chx + 1, 22.5 },
-            { chx - 2.5, 20.5 } }), steel)
-        for k = 0, 6 do set(g, chx - 3 + k, 17 + k, "h") end
-        paint(g, poly({}, { { chx - 3, 24.5 }, { chx + 3.5, 24.5 }, { chx + 3.5, 26.5 }, { chx - 3, 26.5 } }),
-            leather)
-        set(g, chx + 1, 25, "n"); set(g, chx + 2, 25, "n")
-        for k = -2, 3 do set(g, chx + k, 15, "n") end
-        stamp(g, small_head, chx - 4, 5)
-
-        local hx, hy, ang = chx + 9.5, 26.5, 0.55
-        local dx, dy = math.sin(ang), -math.cos(ang)
-        local tipx, tipy = hx + dx * 17, hy + dy * 17
-        paint(g, limb({}, hx + dx * 3, hy + dy * 3, tipx, tipy, 1.5, 0.6), steel)
-        for k = 4, 14 do set(g, hx + dx * k, hy + dy * k, "m") end
-        paint(g, limb({}, hx + dx * 2.4 - dy * 3, hy + dy * 2.4 + dx * 3, hx + dx * 2.4 + dy * 3,
-            hy + dy * 2.4 - dx * 3, 1.1, 1.1), { "h", "n", "n" })
-        paint(g, limb({}, hx - dx * 2.5, hy - dy * 2.5, hx, hy, 1.0, 1.0), leather)
-        set(g, hx - dx * 3.5, hy - dy * 3.5, "n")
-        arm(chx + 5, 18.5, chx + 4, 24, hx, hy, tunic, leather)
-        paint(g, limb({}, chx + 4.5, 17.2, chx + 5.5, 18, 2.1, 1.8), steel)
+        for k = -2, 3 do set(g, ox + 25 + k, oy + 20 + math.floor(k * 0.5), "n") end
+        set(g, ox + 24, oy + 24, "n")
     end
     sheet("hero_proportions", palette, { { "study", 1, study } })
 
