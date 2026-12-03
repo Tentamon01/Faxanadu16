@@ -75,4 +75,4 @@ Not yet confirmed by ear.
 The tick was still there in sketch 5. Measured cause: the BRR encoder forced the block at each loop point to filter 0,
 which made that block far noisier than the rest. It is now encoded to suit both ways of reaching it.
 RMS error of that block, before and after (typical block in brackets): strings 271 to 17 (16), bass 1197 to 164 (25),
-horn 1127 to 111 (30). The choir, harp and bell loop blocks are unchanged. Not yet confirmed by ear.
+horn 1127 to 111 (30). The choir, harp and bell loop blocks are unchanged. The director confirmed the tick is gone.
