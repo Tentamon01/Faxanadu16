@@ -1,5 +1,5 @@
 // S01 "The World Tree": sketch of the main title.
-//   node tools/music/s01_title.mjs   ->  audio/renders/sketches/s01_title_sketch4.wav
+//   node tools/music/s01_title.mjs   ->  audio/renders/sketches/s01_title_sketch5.wav
 // Original composition. Every instrument is synthesised here; nothing is sampled from anywhere.
 // The sound driver, BRR encoder and preview renderer in snes/ come from the owner's Anaroch SNES project,
 // as does the method of building looped instruments from partials.
@@ -45,12 +45,13 @@ const played = ({ spc, head, loop, levels, players = [[0, 1]], depth = 0, bloom 
     players.forEach(([offset, gain], k) => {
       const base = (TAU * i) / spc + offset * turn + (i > head ? depth * (Math.sin(turn + k * 2.1) - Math.sin(k * 2.1)) * (k ? 0.7 : 1) : 0);
       levels.forEach((a, h) => {
-        const arrive = Math.min(1, i / (attack * (1 + bloom * h)));
+        const arrive = Math.min(1, i / Math.min(attack * (1 + bloom * h), head - 128));  // all in before the loop
         v += gain * a * arrive * Math.sin(base * (h + 1) + phases[k][h]);
       });
     });
     lp += (rnd() * 2 - 1 - lp) * 0.35;
-    return v + breath * lp * Math.exp(-i / 500) * Math.min(1, i / 60);
+    // the breath is over before the loop starts, or it would repeat as a tick
+    return v + breath * lp * Math.exp(-i / 500) * Math.min(1, i / 60) * Math.max(0, 1 - i / (head - 128));
   }), peak);
 };
 
@@ -319,7 +320,7 @@ for (const v of result.samples) {
   peak = Math.max(peak, Math.abs(v));
   if (Math.abs(v) >= 32760) clipped++;
 }
-fs.writeFileSync(path.join(outDir, 's01_title_sketch4.wav'), wav(result.samples));
+fs.writeFileSync(path.join(outDir, 's01_title_sketch5.wav'), wav(result.samples));
 const sectionLoudness = [0, 4, 12, 20, 28].map((bar) => {
   const from = bar * 3 * 64000;
   const part = result.samples.slice(from, from + 4 * 3 * 64000);
@@ -327,6 +328,13 @@ const sectionLoudness = [0, 4, 12, 20, 28].map((bar) => {
 });
 for (const [name, wave, loop] of INSTR) {
   console.log(`  ${name.padEnd(8)} ${(wave.length / 16) * 9} B${loop >= 0 ? `, loop join error ${loop > 0 ? Math.abs(wave[wave.length - 1] - wave[loop - 1]) : 0}` : ''}`);
+}
+// A loop is seamless when what leads into its end matches what leads into its start.
+for (const [name, wave, loop] of INSTR) {
+  if (loop < 64) continue;
+  let worst = 0;
+  for (let k = 1; k <= 64; k++) worst = Math.max(worst, Math.abs(wave[wave.length - k] - wave[loop - k]));
+  console.log(`  ${name.padEnd(8)} worst mismatch before the loop point ${worst}`);
 }
 console.log(`song data ${stream.length} B, samples ${free - samplesAt} B, echo ${EDL * 2} KB`);
 console.log(`${seconds} s rendered, peak ${peak}, clipped ${clipped}, loop at bar ${LOOP_BAR + 1}`);

@@ -1,8 +1,8 @@
-# S01 Main title: "The World Tree" (sketch 4)
+# S01 Main title: "The World Tree" (sketch 5)
 
 Status: melody and arrangement **sketch**, awaiting the director's ears. Not approved.
 
-Build: `node tools/music/s01_title.mjs` writes `audio/renders/sketches/s01_title_sketch4.wav` (not committed).
+Build: `node tools/music/s01_title.mjs` writes `audio/renders/sketches/s01_title_sketch5.wav` (not committed).
 
 | Item | Value |
 |---|---|
@@ -63,3 +63,9 @@ The director asked for a better melody. Sketch 2 instruments, chords and form ar
 - A' climbs to the horn's one high point (E5) in its sixth bar; the oboe counter-melody is rewritten to fit.
 
 Not yet heard, and not checked by ear for resemblance to existing tunes.
+
+## Changes in sketch 5
+
+The director heard a ticking loop in a long held instrument at the start. Likely cause: the double bass's attack noise
+reached into its short loop and repeated with it. Attack noise and harmonic swells now end before every loop point.
+Not yet confirmed by ear.
