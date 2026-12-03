@@ -6,6 +6,7 @@
 #include "gfx/draw.h"
 #include "gfx/image.h"
 #include "gfx/ui.h"
+#include "scenes/menu_scenes.h"
 #include "world/background.h"
 
 namespace fax::game {
@@ -47,8 +48,21 @@ WorldScene::WorldScene(int view_width, int view_height, const std::string& start
         }
     }
     if (!walker_.start(start_map, error)) throw std::runtime_error(error);
+    if (!load_rpg_data("content/world/rpg.json", rpg_, error)) throw std::runtime_error(error);
+    character_ = Character(rpg_);
+    refresh_hero_art();
     anim_.play(look_.base.animations.find("idle"));
     reset_camera();
+}
+
+void WorldScene::refresh_hero_art() {
+    const std::string& weapon = character_.equipped(ItemCategory::Weapon);
+    const std::string& armor = character_.equipped(ItemCategory::Armor);
+    const std::string worn = weapon + "|" + armor;
+    if (worn == worn_) return;
+    std::string error;
+    if (!compose_hero_sheet(look_, weapon, armor, hero_sheet_, error)) throw std::runtime_error(error);
+    worn_ = worn;
 }
 
 void WorldScene::reset_camera() {
@@ -67,13 +81,24 @@ void WorldScene::follow_player() {
 
 void WorldScene::update(const InputState& input, SceneCommands& commands) {
     ++ticks_;
-    if (input.just_pressed(Action::Start)) {
-        commands.request_quit();
+    refresh_hero_art();  // a menu may have changed what is worn
+    if (input.just_pressed(Action::Start) && !walker_.speaker()) {
+        commands.push(std::make_unique<StatusScene>(*this, rpg_, character_));
         return;
     }
     std::string error;
     if (!walker_.update(input, error)) throw std::runtime_error(error);
     if (walker_.map_changes() != seen_changes_) reset_camera();
+    if (const MapNpc* npc = walker_.take_service()) {
+        if (npc->service == "heal") {
+            commands.push(std::make_unique<HealScene>(*this, rpg_, character_, npc->fee));
+        } else {
+            const auto stock = rpg_.shops.find(npc->service.substr(5));
+            if (stock == rpg_.shops.end()) throw std::runtime_error("no shop stock named " + npc->service.substr(5));
+            commands.push(std::make_unique<ShopScene>(*this, rpg_, character_, stock->second));
+        }
+        return;
+    }
 
     const PlayerState pose = walker_.speaker() ? PlayerState::Idle : walker_.player().state();
     anim_.play(look_.base.animations.find(clip_name(pose)));
@@ -125,12 +150,14 @@ void WorldScene::render(Image& target, const FrameInfo&) {
 
     const math::Rect body = walker_.player().box();
     const bool left = walker_.player().facing_left();
-    const SpriteSheet& sheet = look_.base.sheet;
+    const SpriteSheet& sheet = hero_sheet_;
     const int anchor = left ? sheet.cell_width() - look_.anchor_x : look_.anchor_x;
     sheet.draw_cell(target, anim_.cell(), body.x + body.w / 2 - anchor - cam_x,
                     body.bottom() - look_.anchor_y - cam_y, left);
 
     ui::draw_text(target, 6, 6, map.name, sign);
+    const std::string gold = std::format("GOLD {}", character_.gold);
+    ui::draw_text(target, view_width_ - 6 - ui::text_width(gold), 6, gold, sign);
     const MapNpc* near = walker_.npc_here();
     const MapDoor* door = walker_.door_here();
     if (const MapNpc* speaker = walker_.speaker()) {

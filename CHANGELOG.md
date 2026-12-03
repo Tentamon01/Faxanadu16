@@ -9,7 +9,8 @@
   lit by their lamps and fires (`build_interiors.lua`).
   What they have already said is remembered until the game closes.
 - Maps can have a name and doors; Up in a doorway fades to the linked map.
-- No enemies, buying, healing or saving in this scene yet.
+- Four shops with their own stock and a herbalist who heals for 30 gold; Enter opens items and equipment.
+- No enemies or saving in this scene yet, so nothing earns gold or hurts the hero.
 
 ## Unreleased - Art quality test
 

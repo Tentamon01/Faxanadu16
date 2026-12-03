@@ -158,3 +158,57 @@ FAX_TEST(world_every_speech_fits_the_dialogue_box) {
     }
     FAX_CHECK(people == 12);
 }
+
+FAX_TEST(world_every_service_has_what_it_needs) {
+    RpgData rpg;
+    std::string error;
+    FAX_REQUIRE(load_rpg_data("content/world/rpg.json", rpg, error));
+    AreaWalker town{PlayerTuning{}};
+    FAX_REQUIRE(town.start(kTown, error));
+    std::set<std::string> offered;
+    for (const MapDoor& door : town.map().doors) {
+        MapAsset map;
+        FAX_REQUIRE(load_map_asset(door.target, map, error));
+        for (const MapNpc& npc : map.npcs) {
+            if (npc.service.empty()) continue;
+            offered.insert(npc.service);
+            if (npc.service == "heal") FAX_CHECK(npc.fee > 0);
+            else FAX_CHECK(rpg.shops.count(npc.service.substr(5)) == 1 && !rpg.shops[npc.service.substr(5)].empty());
+        }
+    }
+    FAX_CHECK((offered == std::set<std::string>{"heal", "shop:general", "shop:weapons", "shop:armor", "shop:magic"}));
+}
+
+FAX_TEST(world_a_shopkeeper_offers_the_shop_once_when_the_talk_ends) {
+    AreaWalker walker{PlayerTuning{}};
+    std::string error;
+    FAX_REQUIRE(walker.start("content/world/maps/general_store.json", error));
+    FAX_CHECK(idle(walker, 30));
+    for (int i = 0; i < 300 && !walker.npc_here(); ++i) {
+        FAX_REQUIRE(walker.update(InputState{action_bit(Action::Right), 0}, error));
+    }
+    FAX_CHECK(idle(walker, 20));
+    FAX_REQUIRE(walker.update(press(Action::Up), error));
+    FAX_REQUIRE(walker.speaker() != nullptr);
+    for (int i = 0; i < 5 && walker.speaker(); ++i) {
+        FAX_CHECK(walker.take_service() == nullptr);
+        FAX_REQUIRE(walker.update(press(Action::Jump), error));
+    }
+    const MapNpc* offer = walker.take_service();
+    FAX_REQUIRE(offer != nullptr);
+    FAX_CHECK(offer->service == "shop:general");
+    FAX_CHECK(walker.take_service() == nullptr);
+}
+
+FAX_TEST(healing_costs_gold_only_when_something_is_missing) {
+    RpgData rpg;
+    std::string error;
+    FAX_REQUIRE(load_rpg_data("content/world/rpg.json", rpg, error));
+    Character hero(rpg);
+    hero.gold = 50;
+    FAX_CHECK(hero.pay_for_healing(rpg, 30) == HealResult::NotNeeded && hero.gold == 50);
+    hero.hp.take(3);
+    FAX_CHECK(hero.pay_for_healing(rpg, 60) == HealResult::NotEnoughGold && hero.gold == 50);
+    FAX_CHECK(hero.pay_for_healing(rpg, 30) == HealResult::Healed && hero.gold == 20);
+    FAX_CHECK(hero.hp.current == hero.hp.max);
+}

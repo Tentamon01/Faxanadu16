@@ -42,9 +42,12 @@ class Map:
                            **({"facade": "../assets/" + facade + ".png"} if facade else {})})
 
     def person(self, who, column):
+        service = {"storekeeper": {"service": "shop:general"}, "smith": {"service": "shop:weapons"},
+                   "armorer": {"service": "shop:armor"}, "mage": {"service": "shop:magic"},
+                   "herbalist": {"service": "heal", "fee": 30}}.get(who, {})
         title, lines, again = PEOPLE[who]
         self.npcs.append({"name": who, "title": title, "sprite": "../assets/npc_" + who + ".png",
-                          "x": column * TILE, "floor": FLOOR * TILE, "dialogue": lines, "again": again})
+                          "x": column * TILE, "floor": FLOOR * TILE, "dialogue": lines, "again": again, **service})
 
     def save(self, file, spawn_column=3):
         doc = {"schema": "faxanadu.map", "version": 1, "name": self.name, "tileset": "../../test/tilesets/field.json",
@@ -57,21 +60,21 @@ class Map:
 # who -> title, first conversation, what they say afterwards
 PEOPLE = {
     "storekeeper": ("STOREKEEPER", [
-        "Welcome in! Mind the crates, I'm still unpacking.",
-        "Since the well turned foul, the carts come half as often. Come back soon and I'll have goods to sell."],
-        ["Still unpacking. Soon, I promise."]),
+        "Welcome in! Mind the crates.",
+        "The carts come half as often since the well turned foul, but I still have potions."],
+        ["Have a look."]),
     "smith": ("WEAPON SMITH", [
         "That blade of yours has seen better days.",
-        "The forge is cold until the ore arrives. When it does, I'll make you something worth swinging."],
-        ["No ore yet. Keep your edge dry."]),
+        "I've steel on the rack, if you have the coin."],
+        ["See anything you like?"]),
     "armorer": ("ARMORER", [
         "Leather or plate, a good fit keeps you alive.",
-        "I'm taking measure of my stock. Visit again before you go too deep into the caves."],
-        ["Don't go into the roots without armor."]),
+        "Don't go into the roots without something between you and them."],
+        ["Let's see what fits."]),
     "mage": ("MAGE", [
         "You can feel it too, can't you? The tree is tired.",
-        "My charms are not ready. Words of power can't be hurried."],
-        ["Patience. The ink is still drying."]),
+        "Words of power are not given away. But they are sold."],
+        ["Choose with care."]),
     "innkeeper": ("INNKEEPER", [
         "A bed and a bowl of something hot, that's what you need.",
         "The rooms are being aired. Sit by the fire a while."],
@@ -91,8 +94,8 @@ PEOPLE = {
         ["The book is not yet open. May the tree keep you."]),
     "herbalist": ("HERBALIST", [
         "Sit, sit. You look like you've been walking since the tree was a sapling.",
-        "My herbs are still drying. When they're ready I'll mend you properly, for a small fee."],
-        ["Not dry yet. Try not to bleed until then."]),
+        "I can mend you properly, for a small fee."],
+        ["Let me look at you."]),
     "woman": ("TOWNSWOMAN", [
         "I walk to the spring now. Half the morning, for two buckets."],
         ["The elder lives past the tavern, if you're looking."]),

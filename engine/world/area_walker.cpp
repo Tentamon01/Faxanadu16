@@ -31,6 +31,7 @@ bool AreaWalker::enter(const std::string& map_path, const std::string& door_name
     }
 
     speaker_ = nullptr;
+    service_ = nullptr;
     map_ = std::move(next);
     path_ = map_path;
     arrival_x_ = x;
@@ -84,6 +85,7 @@ bool AreaWalker::update(const InputState& input, std::string& error) {
         if (input.just_pressed(Action::Up) || input.just_pressed(Action::Jump) || input.just_pressed(Action::Attack)) {
             if (++page_ >= pages_->size()) {
                 spoken_.insert(path_ + "/" + speaker_->name);
+                if (!speaker_->service.empty()) service_ = speaker_;
                 speaker_ = nullptr;
             }
         }

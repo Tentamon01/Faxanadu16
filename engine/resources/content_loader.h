@@ -72,6 +72,8 @@ struct MapNpc {
     Image sheet;        // 32x48 idle frames side by side, facing the viewer
     std::vector<std::string> first;
     std::vector<std::string> again;  // empty: repeats `first`
+    std::string service;             // empty, "heal" or "shop:<stock name>": offered when the talk ends
+    int fee = 0;                     // gold, for "heal"
 };
 
 struct MapAsset {

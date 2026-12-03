@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cstdint>
+#include <map>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -43,6 +44,7 @@ struct RpgData {
     std::vector<ItemDef> items;
     std::vector<Rank> ranks;  // ascending experience; the first starts at 0
     std::vector<std::string> shop;
+    std::map<std::string, std::vector<std::string>> shops;  // named stocks, for places with several shops
     int sell_percent = 50;
     int start_gold = 0;
     std::vector<std::string> start_equipment;
@@ -81,6 +83,7 @@ struct Stats {
 };
 
 enum class TradeResult : std::uint8_t { Ok, NotEnoughGold, NoRoom, NotOwned };
+enum class HealResult : std::uint8_t { Healed, NotEnoughGold, NotNeeded };
 
 // The player's progress: hit points, mana, experience, gold, items and equipment.
 class Character {
@@ -103,6 +106,8 @@ public:
     // Returns true if the rank changed.
     bool gain_experience(const RpgData& data, int amount);
     void restore_all(const RpgData& data);
+    // Full hit points and mana for `fee` gold. Nothing is charged if nothing is missing.
+    HealResult pay_for_healing(const RpgData& data, int fee);
 
     // Moves an item from the inventory into its slot; what was there returns to the inventory.
     bool equip(const RpgData& data, std::string_view id);

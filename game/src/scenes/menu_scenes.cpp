@@ -108,7 +108,7 @@ void StatusScene::render(Image& target, const FrameInfo& info) {
 }
 
 int ShopScene::row_count() const {
-    return static_cast<int>(selling_ ? character_.inventory.stacks().size() : data_.shop.size());
+    return static_cast<int>(selling_ ? character_.inventory.stacks().size() : stock_.size());
 }
 
 void ShopScene::update(const InputState& input, SceneCommands& commands) {
@@ -125,7 +125,7 @@ void ShopScene::update(const InputState& input, SceneCommands& commands) {
     if (!confirm(input) || row_count() == 0) return;
 
     const auto row = static_cast<std::size_t>(cursor_);
-    const std::string id = selling_ ? character_.inventory.stacks()[row].id : data_.shop[row];
+    const std::string id = selling_ ? character_.inventory.stacks()[row].id : stock_[row];
     const TradeResult result = selling_ ? character_.sell(data_, id) : character_.buy(data_, id);
     switch (result) {
         case TradeResult::Ok: message_ = selling_ ? "SOLD" : "BOUGHT"; break;
@@ -145,7 +145,7 @@ void ShopScene::render(Image& target, const FrameInfo& info) {
 
     for (int i = 0; i < row_count(); ++i) {
         const auto row = static_cast<std::size_t>(i);
-        const std::string id = selling_ ? character_.inventory.stacks()[row].id : data_.shop[row];
+        const std::string id = selling_ ? character_.inventory.stacks()[row].id : stock_[row];
         const ItemDef* item = data_.find(id);
         if (!item) continue;
         const int y = 60 + i * 15;
@@ -155,6 +155,41 @@ void ShopScene::render(Image& target, const FrameInfo& info) {
         text(target, 268, y, std::to_string(selling_ ? sell_price(data_, *item) : item->price));
     }
     text(target, 80, 190, message_, kGold);
+}
+
+void HealScene::update(const InputState& input, SceneCommands& commands) {
+    if (cancel(input) || (!message_.empty() && confirm(input))) {
+        commands.pop();
+        return;
+    }
+    if (!message_.empty()) return;
+    if (input.just_pressed(Action::Left) || input.just_pressed(Action::Right)) no_ = !no_;
+    if (!confirm(input)) return;
+    if (no_) {
+        commands.pop();
+        return;
+    }
+    switch (character_.pay_for_healing(data_, fee_)) {
+        case HealResult::Healed: message_ = "YOU FEEL WHOLE AGAIN."; break;
+        case HealResult::NotEnoughGold: message_ = "NOT ENOUGH GOLD."; break;
+        case HealResult::NotNeeded: message_ = "YOU ARE NOT HURT. KEEP YOUR GOLD."; break;
+    }
+}
+
+void HealScene::render(Image& target, const FrameInfo& info) {
+    below_.render(target, info);
+    ui::window(target, math::Rect{64, 60, 256, 76});
+    text(target, 80, 72, std::format("HP {}/{}  MP {}/{}", character_.hp.current, character_.hp.max,
+                                     character_.mana.current, character_.mana.max));
+    text(target, 248, 72, std::format("G:{}", character_.gold));
+    if (!message_.empty()) {
+        text(target, 80, 104, message_, kGold);
+        return;
+    }
+    text(target, 80, 92, std::format("HEAL FULLY FOR {} GOLD?", fee_), kGold);
+    marker(target, no_ ? 168 : 96, 114);
+    text(target, 108, 114, "YES");
+    text(target, 180, 114, "NO");
 }
 
 }  // namespace fax::game

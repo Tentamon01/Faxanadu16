@@ -323,7 +323,7 @@ void CombatScene::update(const InputState& input, SceneCommands& commands) {
         return;
     }
     if (input.just_pressed(Action::Up) && at_shop()) {
-        commands.push(std::make_unique<ShopScene>(*this, rpg_, character_));
+        commands.push(std::make_unique<ShopScene>(*this, rpg_, character_, rpg_.shop));
         return;
     }
     if (input.just_pressed(Action::Select)) {

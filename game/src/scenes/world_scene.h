@@ -4,12 +4,14 @@
 #include "core/scene.h"
 #include "gfx/camera.h"
 #include "resources/content_loader.h"
+#include "rpg/rpg.h"
 #include "world/area_walker.h"
 
 namespace fax::game {
 
 // Walking the first playable section: content/world/maps, starting in the town.
 // Arrows move, Z jumps, Up in a doorway goes through it, Up beside a person talks, Escape quits.
+// Enter opens items and equipment. Shopkeepers and the healer offer their service when their talk ends.
 // Town doors have house fronts; other doors are placeholder frames with a sign above them.
 //
 // Throws std::runtime_error if content fails to load.
@@ -24,10 +26,15 @@ public:
 private:
     void reset_camera();
     void follow_player();
+    void refresh_hero_art();
 
     int view_width_;
     int view_height_;
     HeroLook look_;
+    RpgData rpg_;
+    Character character_;
+    SpriteSheet hero_sheet_;  // layers for the current equipment
+    std::string worn_;
     AreaWalker walker_;
     AnimationPlayer anim_;
     Camera camera_;

@@ -115,6 +115,9 @@ Maps may have `npcs`:
 by side. Each page is 1 to 150 characters and must wrap into three lines of the dialogue box (a test checks this).
 The font has A-Z, 0-9 and `: . , - / + ! ? '`. `again` is optional.
 
+Optional `service` opens when the talk ends: `"shop:<name>"` (a stock listed under `shops` in the RPG file,
+`content/world/rpg.json`) or `"heal"` with a `fee` in gold.
+
 ## Player tuning: `faxanadu.player_tuning`
 
 Movement values for the player controller. Lives in `content/test/player/tuning.json`. Every field is required

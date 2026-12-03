@@ -2,6 +2,7 @@
 
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "gameplay/player_controller.h"
@@ -37,6 +38,8 @@ public:
     // The person being talked to and the current page, or nullptr.
     const MapNpc* speaker() const { return speaker_; }
     const std::string& speech() const;
+    // The person whose service should open now that their talk has ended, once; otherwise nullptr.
+    const MapNpc* take_service() { return std::exchange(service_, nullptr); }
     // 0 = clear view, kFadeTicks = black.
     int fade() const { return fade_; }
     // Counts map loads, so a view knows when to reset its camera.
@@ -58,6 +61,7 @@ private:
     const MapNpc* speaker_ = nullptr;  // points into map_
     const std::vector<std::string>* pages_ = nullptr;
     std::size_t page_ = 0;
+    const MapNpc* service_ = nullptr;
     std::set<std::string> spoken_;  // "<map path>/<name>"
 };
 

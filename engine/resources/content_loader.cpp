@@ -586,6 +586,14 @@ bool load_map_asset(const std::string& path, MapAsset& out, std::string& error) 
             };
             if (!pages("dialogue", npc.first)) return false;
             if (item.contains("again") && !pages("again", npc.again)) return false;
+            if (item.contains("service")) {
+                if (!get_string(item, "service", npc.service, at, error)) return false;
+                if (npc.service != "heal" && npc.service.rfind("shop:", 0) != 0) {
+                    error = at.child("service").error("must be \"heal\" or \"shop:<name>\"");
+                    return false;
+                }
+            }
+            if (!get_int_or(item, "fee", 0, 99999, 0, npc.fee, at, error)) return false;
             if (npc.first.empty()) {
                 error = at.child("dialogue").error("needs at least one page");
                 return false;
@@ -844,6 +852,15 @@ bool load_rpg_data(const std::string& path, RpgData& out, std::string& error) {
     }
 
     if (!get_item_ids(doc, "shop", data, data.shop, root, error)) return false;
+    if (doc.contains("shops")) {
+        const json* shops = nullptr;
+        if (!get_object(doc, "shops", shops, root, error)) return false;
+        for (const auto& entry : shops->items()) {
+            if (!get_item_ids(*shops, entry.key().c_str(), data, data.shops[entry.key()], root.child("shops"), error)) {
+                return false;
+            }
+        }
+    }
     if (!get_int(doc, "sell_percent", 0, 100, data.sell_percent, root, error)) return false;
     const json* start = nullptr;
     if (!get_object(doc, "start", start, root, error)) return false;

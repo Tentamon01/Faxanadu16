@@ -110,6 +110,14 @@ void Character::restore_all(const RpgData& data) {
     mana.reset();
 }
 
+HealResult Character::pay_for_healing(const RpgData& data, int fee) {
+    if (hp.current >= hp.max && mana.current >= mana.max) return HealResult::NotNeeded;
+    if (gold < fee) return HealResult::NotEnoughGold;
+    gold -= fee;
+    restore_all(data);
+    return HealResult::Healed;
+}
+
 bool Character::gain_experience(const RpgData& data, int amount) {
     const std::size_t before = rank_index(data);
     experience += std::max(0, amount);
