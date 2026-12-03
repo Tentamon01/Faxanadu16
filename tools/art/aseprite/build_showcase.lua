@@ -336,26 +336,26 @@ local function build_hero()
         "........deeennnnnnolmml",
         ".......ghdolmmmmmlolmmml",
         "......ghdeolmmmmlloolmmll",
-        "....kkghdeolmmllllodollllo",
-        "...kkghgdeoollllllodoooo",
-        "...kkhgodeeoolllleodfeeo",
-        "..kkjhgodedeoolleeodfeeo",
-        "..kkhgo.odddeeoeedodeeeo",
-        "..kkhgo..odddddddooiiihhoo",
-        "..kkbco..ohhhhhhhoohhhhhicc",
-        ".kkabbo..oggnnnggo.oggghnccb",
-        ".kkaab..odeeoooddo.......abb",
-        ".kkja...odeeedddeeo",
-        ".kk....odeeedoddeeeo",
-        ".kkj...odeedoooddeeo",
-        "kkkj....odde...odee",
-        "kkjj....odde...odee",
-        "kkjj....odde....dee",
-        "kkjj....odde....dee",
-        "kjjj....ohii....hiii",
-        "kjj.....ogh.....ghi",
-        "kj......ghhh....hiiii",
-        "j.......oggg....ohhh",
+        "......ghdeolmmllllodollllo",
+        ".....ghgdeoollllllodoooo",
+        ".....hgodeeoolllleodfeeo",
+        ".....hgodedeoolleeodfeeo",
+        "....hgo.odddeeoeedodeeeo",
+        "....hgo..odddddddooiiihhoo",
+        "....bco..ohhhhhhhoohhhhhicc",
+        "...abbo..oggnnnggo.oggghnccb",
+        "...aab..odeeoooddo.......abb",
+        "....a...odeeedddeeo",
+        ".......odeeedoddeeeo",
+        ".......odeedoooddeeo",
+        "........odde...odee",
+        "........odde...odee",
+        "........odde....dee",
+        "........odde....dee",
+        "........ohii....hiii",
+        "........ogh.....ghi",
+        "........ghhh....hiiii",
+        "........oggg....ohhh",
         "........ogh......hhi",
         "........ogh......hhi",
         "........ogh......hhi",
@@ -368,7 +368,33 @@ local function build_hero()
     }
     local function study(g)
         local ox, oy = 8, 3
+        -- Cloak: worn from both shoulders, drawn first so the body hangs in front of it.
+        local cape = poly({}, {
+            { ox + 10, oy + 11 }, { ox + 18, oy + 12 }, { ox + 17, oy + 20 }, { ox + 16, oy + 30 },
+            { ox + 15, oy + 37 }, { ox + 12, oy + 35 }, { ox + 9, oy + 38 }, { ox + 6, oy + 36 },
+            { ox + 0, oy + 38 }, { ox + 1, oy + 30 }, { ox + 1, oy + 22 }, { ox + 2, oy + 16 },
+            { ox + 4, oy + 12 }, { ox + 7, oy + 10 } })
+        for y = 0, H - 1 do
+            for x = 0, W - 1 do
+                -- Lit outer face behind the back, shadow where the body covers it.
+                if cape[key(x, y)] then g[key(x, y)] = (x - ox < 9) and "k" or "j" end
+            end
+        end
+        -- Folds fall from the shoulder and spread towards the hem.
+        local function fold(x1, y1, x2, y2, ch)
+            for step = 0, y2 - y1 do
+                local t = step / (y2 - y1)
+                local x = math.floor(ox + x1 + (x2 - x1) * t + 0.5)
+                if cape[key(x, oy + y1 + step)] then set(g, x, oy + y1 + step, ch) end
+            end
+        end
+        fold(8, 16, 4, 36, "j")
+        fold(9, 18, 7, 35, "j")
+        fold(9, 20, 8, 35, "o")
+        fold(13, 28, 12, 35, "o")
         stamp(g, figure, ox, oy)
+        -- clasp where the cloak is fastened
+        set(g, ox + 11, oy + 12, "n"); set(g, ox + 11, oy + 13, "h")
         -- sword: rises from the near hand, two pixels of steel with a gold crossguard and pommel
         for k = 0, 13 do
             local x, y = ox + 26 + math.floor(k * 0.55 + 0.5), oy + 19 - k
