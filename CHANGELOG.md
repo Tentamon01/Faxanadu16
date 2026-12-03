@@ -4,8 +4,10 @@
 
 - `--scene world`: walk the town, nine building interiors, the forest path and the root caves (placeholder maps).
 - The nine town doors have house fronts with picture signs (`tools/art/aseprite/build_houses.lua`).
+- Twelve townsfolk with dialogue: one in each building and three in the street (`build_townsfolk.lua`).
+  What they have already said is remembered until the game closes.
 - Maps can have a name and doors; Up in a doorway fades to the linked map.
-- No enemies, townsfolk, shops or saving in this scene yet.
+- No enemies, buying, healing or saving in this scene yet.
 
 ## Unreleased - Art quality test
 

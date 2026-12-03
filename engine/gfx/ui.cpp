@@ -16,6 +16,8 @@ struct Glyph {
 };
 
 constexpr Glyph kGlyphs[] = {
+    {'!', {4, 4, 4, 4, 4, 0, 4}},         {'?', {14, 17, 1, 2, 4, 0, 4}},
+    {'\'', {4, 4, 8, 0, 0, 0, 0}},
     {'.', {0, 0, 0, 0, 0, 12, 12}},       {',', {0, 0, 0, 0, 12, 4, 8}},
     {':', {0, 12, 12, 0, 12, 12, 0}},     {'-', {0, 0, 0, 31, 0, 0, 0}},
     {'+', {0, 4, 4, 31, 4, 4, 0}},        {'/', {1, 1, 2, 4, 8, 16, 16}},
@@ -72,6 +74,22 @@ void draw_text(Image& target, int x, int y, std::string_view text, Color color) 
         }
         x += kAdvance;
     }
+}
+
+std::vector<std::string> wrap(std::string_view text, int max_characters) {
+    std::vector<std::string> lines;
+    const auto limit = static_cast<std::size_t>(std::max(1, max_characters));
+    while (!text.empty()) {
+        std::size_t cut = text.size();
+        if (cut > limit) {
+            cut = text.rfind(' ', limit);
+            if (cut == std::string_view::npos || cut == 0) cut = limit;
+        }
+        lines.emplace_back(text.substr(0, cut));
+        text.remove_prefix(cut);
+        while (!text.empty() && text.front() == ' ') text.remove_prefix(1);
+    }
+    return lines;
 }
 
 void gradient(Image& target, const math::Rect& rect, Color top, Color bottom) {

@@ -1,5 +1,6 @@
 #include "world/area_walker.h"
 
+#include <cstdlib>
 #include <format>
 #include <utility>
 
@@ -29,6 +30,7 @@ bool AreaWalker::enter(const std::string& map_path, const std::string& door_name
         y = door->area.bottom() - shape.offset_y - shape.height;
     }
 
+    speaker_ = nullptr;
     map_ = std::move(next);
     path_ = map_path;
     arrival_x_ = x;
@@ -54,6 +56,19 @@ const MapDoor* AreaWalker::door_here() const {
     return nullptr;
 }
 
+const MapNpc* AreaWalker::npc_here() const {
+    const math::Rect box = player_.box();
+    for (const MapNpc& npc : map_.npcs) {
+        if (std::abs(box.x + box.w / 2 - npc.x) <= 24 && std::abs(box.bottom() - npc.floor) <= 2) return &npc;
+    }
+    return nullptr;
+}
+
+const std::string& AreaWalker::speech() const {
+    static const std::string kNothing;
+    return speaker_ ? (*pages_)[page_] : kNothing;
+}
+
 bool AreaWalker::update(const InputState& input, std::string& error) {
     if (!next_path_.empty()) {  // fading out
         if (++fade_ < kFadeTicks) return true;
@@ -65,7 +80,24 @@ bool AreaWalker::update(const InputState& input, std::string& error) {
         return true;
     }
 
+    if (speaker_) {
+        if (input.just_pressed(Action::Up) || input.just_pressed(Action::Jump) || input.just_pressed(Action::Attack)) {
+            if (++page_ >= pages_->size()) {
+                spoken_.insert(path_ + "/" + speaker_->name);
+                speaker_ = nullptr;
+            }
+        }
+        return true;
+    }
+
     if (input.just_pressed(Action::Up) && player_.on_ground() && !player_.climbing()) {
+        if (const MapNpc* npc = npc_here()) {
+            speaker_ = npc;
+            page_ = 0;
+            const bool met = spoken_.count(path_ + "/" + npc->name) != 0;
+            pages_ = met && !npc->again.empty() ? &npc->again : &npc->first;
+            return true;
+        }
         if (const MapDoor* door = door_here()) {
             next_path_ = door->target;
             next_door_ = door->target_door;

@@ -37,7 +37,8 @@ caves; the guardian there holds the key to the trunk.
 
 1. Several maps and doors between them (area loading, transitions). **Done**, with placeholder maps:
    `faxanadu.exe --scene world`.
-2. People you can talk to (dialogue with pages and conditions).
+2. People you can talk to (dialogue with pages and conditions). **Pages and first/later visits done**;
+   conditions come with world flags in step 3.
 3. World flags, triggers, chests, switches and locked doors.
 4. One main quest and two small ones.
 5. Save and load.

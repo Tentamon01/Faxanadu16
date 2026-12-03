@@ -545,6 +545,61 @@ bool load_map_asset(const std::string& path, MapAsset& out, std::string& error) 
         }
     }
 
+    if (doc.contains("npcs")) {
+        const json* npcs = nullptr;
+        if (!get_array(doc, "npcs", npcs, root, error)) return false;
+        for (std::size_t i = 0; i < npcs->size(); ++i) {
+            const json& item = (*npcs)[i];
+            const Loc at = root.child("npcs").index(i);
+            if (!item.is_object()) {
+                error = at.error("expected an object");
+                return false;
+            }
+            MapNpc npc;
+            std::string sprite;
+            std::string png_error;
+            if (!get_string(item, "name", npc.name, at, error)) return false;
+            if (!get_string(item, "title", npc.title, at, error)) return false;
+            if (!get_string(item, "sprite", sprite, at, error)) return false;
+            if (!get_int(item, "x", 0, asset.tilemap.pixel_width(), npc.x, at, error)) return false;
+            if (!get_int(item, "floor", 0, asset.tilemap.pixel_height(), npc.floor, at, error)) return false;
+            if (!load_png(resolve_relative(path, sprite), npc.sheet, png_error)) {
+                error = at.child("sprite").error(png_error);
+                return false;
+            }
+            if (npc.sheet.width() % 32 != 0 || npc.sheet.height() != 48) {
+                error = at.child("sprite").error("expected 32x48 frames side by side");
+                return false;
+            }
+            const auto pages = [&](const char* key, std::vector<std::string>& into) {
+                const json* list = nullptr;
+                if (!get_array(item, key, list, at, error)) return false;
+                for (std::size_t p = 0; p < list->size(); ++p) {
+                    const json& page = (*list)[p];
+                    if (!page.is_string() || page.get<std::string>().empty() || page.get<std::string>().size() > 150) {
+                        error = at.child(key).index(p).error("expected text of 1 to 150 characters");
+                        return false;
+                    }
+                    into.push_back(page.get<std::string>());
+                }
+                return true;
+            };
+            if (!pages("dialogue", npc.first)) return false;
+            if (item.contains("again") && !pages("again", npc.again)) return false;
+            if (npc.first.empty()) {
+                error = at.child("dialogue").error("needs at least one page");
+                return false;
+            }
+            for (const MapNpc& other : asset.npcs) {
+                if (other.name == npc.name) {
+                    error = at.child("name").error(std::format("another person is already named \"{}\"", npc.name));
+                    return false;
+                }
+            }
+            asset.npcs.push_back(std::move(npc));
+        }
+    }
+
     out = std::move(asset);
     return true;
 }

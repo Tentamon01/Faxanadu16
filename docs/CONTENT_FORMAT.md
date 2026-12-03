@@ -104,6 +104,17 @@ Up while standing in a doorway goes through. A door may have `facade`, a PNG of 
 centred on the door with its bottom on the floor. The maps of the first section are in `content/world/maps/`
 (written by `tools/content/gen_world_maps.py`).
 
+Maps may have `npcs`:
+
+```json
+"npcs": [ { "name": "elder", "title": "ELDER", "sprite": "../assets/npc_elder.png", "x": 256, "floor": 192,
+            "dialogue": ["First page.", "Second page."], "again": ["Said on later visits."] } ]
+```
+
+`x` is the middle of the figure and `floor` the row its feet stand on, in pixels. `sprite` holds 32x48 frames side
+by side. Each page is 1 to 150 characters and must wrap into three lines of the dialogue box (a test checks this).
+The font has A-Z, 0-9 and `: . , - / + ! ? '`. `again` is optional.
+
 ## Player tuning: `faxanadu.player_tuning`
 
 Movement values for the player controller. Lives in `content/test/player/tuning.json`. Every field is required

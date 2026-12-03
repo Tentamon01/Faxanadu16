@@ -63,7 +63,19 @@ struct MapDoor {
     Image facade;  // optional picture of the building: centred on the door, standing on its bottom edge
 };
 
+// A person in a map: faxanadu.map "npcs". `first` is said the first time, `again` afterwards.
+struct MapNpc {
+    std::string name;   // unique in the map
+    std::string title;  // shown above the words
+    int x = 0;          // pixel at the middle of the figure
+    int floor = 0;      // pixel row the feet stand on
+    Image sheet;        // 32x48 idle frames side by side, facing the viewer
+    std::vector<std::string> first;
+    std::vector<std::string> again;  // empty: repeats `first`
+};
+
 struct MapAsset {
+    std::vector<MapNpc> npcs;
     std::string name;  // shown to the player, may be empty
     std::vector<MapDoor> doors;
     const MapDoor* find_door(const std::string& door) const;

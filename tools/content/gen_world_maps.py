@@ -23,6 +23,7 @@ class Map:
         self.collision = [0] * (width * height)
         self.backgrounds = OUTDOOR if outdoor else []
         self.doors = []
+        self.npcs = []
         self.fill(0, FLOOR, width, 1, GRASS if outdoor else EARTH)
         self.fill(0, FLOOR + 1, width, height - FLOOR - 1, EARTH)
         self.fill(0, 0, 1, FLOOR, EARTH)                  # side walls, so nobody walks off the map
@@ -40,13 +41,68 @@ class Map:
                            "height": 3 * TILE, "label": label, "target": target + ".json", "target_door": target_door,
                            **({"facade": "../assets/" + facade + ".png"} if facade else {})})
 
+    def person(self, who, column):
+        title, lines, again = PEOPLE[who]
+        self.npcs.append({"name": who, "title": title, "sprite": "../assets/npc_" + who + ".png",
+                          "x": column * TILE, "floor": FLOOR * TILE, "dialogue": lines, "again": again})
+
     def save(self, file, spawn_column=3):
         doc = {"schema": "faxanadu.map", "version": 1, "name": self.name, "tileset": "../../test/tilesets/field.json",
                "width": self.w, "height": self.h, "tiles": self.tiles, "collision": self.collision,
                "backgrounds": self.backgrounds, "spawn": {"x": spawn_column * TILE, "y": (FLOOR - 2) * TILE},
-               "doors": self.doors}
+               "doors": self.doors, "npcs": self.npcs}
         (OUT / (file + ".json")).write_text(json.dumps(doc, separators=(",", ":")) + "\n", encoding="utf-8")
 
+
+# who -> title, first conversation, what they say afterwards
+PEOPLE = {
+    "storekeeper": ("STOREKEEPER", [
+        "Welcome in! Mind the crates, I'm still unpacking.",
+        "Since the well turned foul, the carts come half as often. Come back soon and I'll have goods to sell."],
+        ["Still unpacking. Soon, I promise."]),
+    "smith": ("WEAPON SMITH", [
+        "That blade of yours has seen better days.",
+        "The forge is cold until the ore arrives. When it does, I'll make you something worth swinging."],
+        ["No ore yet. Keep your edge dry."]),
+    "armorer": ("ARMORER", [
+        "Leather or plate, a good fit keeps you alive.",
+        "I'm taking measure of my stock. Visit again before you go too deep into the caves."],
+        ["Don't go into the roots without armor."]),
+    "mage": ("MAGE", [
+        "You can feel it too, can't you? The tree is tired.",
+        "My charms are not ready. Words of power can't be hurried."],
+        ["Patience. The ink is still drying."]),
+    "innkeeper": ("INNKEEPER", [
+        "A bed and a bowl of something hot, that's what you need.",
+        "The rooms are being aired. Sit by the fire a while."],
+        ["Rooms are nearly ready, dear."]),
+    "barkeep": ("BARKEEP", [
+        "Ale's fine. It's the water I won't serve.",
+        "Folk say something stirs under the root caves. Folk say a lot after the third mug."],
+        ["Watch yourself out there, friend."]),
+    "elder": ("ELDER", [
+        "So you've come. Our well has turned foul, and the sickness rises from below.",
+        "Take the forest path to the root caves. Find what fouls the water.",
+        "A guardian waits there. It keeps the key to the trunk, and we will need it."],
+        ["The root caves lie past the forest. Go carefully."]),
+    "priest": ("PRIEST", [
+        "Peace under the boughs, traveller.",
+        "Soon I will write your journey in the great book, so that it is never lost."],
+        ["The book is not yet open. May the tree keep you."]),
+    "herbalist": ("HERBALIST", [
+        "Sit, sit. You look like you've been walking since the tree was a sapling.",
+        "My herbs are still drying. When they're ready I'll mend you properly, for a small fee."],
+        ["Not dry yet. Try not to bleed until then."]),
+    "woman": ("TOWNSWOMAN", [
+        "I walk to the spring now. Half the morning, for two buckets."],
+        ["The elder lives past the tavern, if you're looking."]),
+    "man": ("TOWNSMAN", [
+        "The forest gate is at the far end of the street. I wouldn't go through it, myself."],
+        ["Still set on the forest? Rather you than me."]),
+    "child": ("YOUNG LAD", [
+        "Is that a real sword? When I'm bigger I'll climb all the way to the crown!"],
+        ["Did you find any monsters yet?"]),
+}
 
 # file, sign over the door in town, name of the interior
 BUILDINGS = [
@@ -70,7 +126,14 @@ for i, (file, sign, title) in enumerate(BUILDINGS):
     town.door(file, column, sign, file, "exit", facade=file)
     room = Map(title, 24)
     room.door("exit", 3, "OUT", "town", file)
+    keeper = {"general_store": "storekeeper", "weapon_smith": "smith", "armorer": "armorer", "magic_shop": "mage",
+              "inn": "innkeeper", "tavern": "barkeep", "elder_house": "elder", "church": "priest",
+              "healer": "herbalist"}[file]
+    room.person(keeper, 16)
     room.save(file, spawn_column=6)
+# Out in the street, between houses.
+for who, column in (("woman", 15), ("child", 71), ("man", 127)):
+    town.person(who, column)
 town.door("forest_gate", 133, "FOREST", "forest", "town_gate")
 town.save("town")
 

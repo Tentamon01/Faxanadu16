@@ -1,6 +1,8 @@
 #pragma once
 
+#include <set>
 #include <string>
+#include <vector>
 
 #include "gameplay/player_controller.h"
 #include "input/input_state.h"
@@ -11,6 +13,8 @@ namespace fax {
 // The player moving between maps through doors. Logic only: no drawing.
 // Standing in a doorway and pressing Up fades out, loads the target map, puts the player
 // at the target door and fades back in. The player does not move during a fade.
+// Pressing Up beside a person starts a conversation; Up, Jump or Attack turns the page. The player stands still
+// until it ends. Who has been spoken to is remembered, so they can say something else next time.
 class AreaWalker {
 public:
     static constexpr int kFadeTicks = 14;
@@ -28,6 +32,11 @@ public:
     const PlayerController& player() const { return player_; }
     // The door the player could use right now, or nullptr.
     const MapDoor* door_here() const;
+    // The person the player could talk to right now, or nullptr.
+    const MapNpc* npc_here() const;
+    // The person being talked to and the current page, or nullptr.
+    const MapNpc* speaker() const { return speaker_; }
+    const std::string& speech() const;
     // 0 = clear view, kFadeTicks = black.
     int fade() const { return fade_; }
     // Counts map loads, so a view knows when to reset its camera.
@@ -46,6 +55,10 @@ private:
     int arrival_y_ = 0;
     int fade_ = 0;
     int changes_ = 0;
+    const MapNpc* speaker_ = nullptr;  // points into map_
+    const std::vector<std::string>* pages_ = nullptr;
+    std::size_t page_ = 0;
+    std::set<std::string> spoken_;  // "<map path>/<name>"
 };
 
 }  // namespace fax

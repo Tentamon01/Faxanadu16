@@ -75,7 +75,8 @@ void WorldScene::update(const InputState& input, SceneCommands& commands) {
     if (!walker_.update(input, error)) throw std::runtime_error(error);
     if (walker_.map_changes() != seen_changes_) reset_camera();
 
-    anim_.play(look_.base.animations.find(clip_name(walker_.player().state())));
+    const PlayerState pose = walker_.speaker() ? PlayerState::Idle : walker_.player().state();
+    anim_.play(look_.base.animations.find(clip_name(pose)));
     anim_.update();
     follow_player();
 }
@@ -109,6 +110,19 @@ void WorldScene::render(Image& target, const FrameInfo&) {
         ui::draw_text(target, r.x + r.w / 2 - ui::text_width(door.label) / 2, r.y - 10, door.label, sign);
     }
 
+    for (const MapNpc& npc : map.npcs) {
+        const int frames = npc.sheet.width() / 32;
+        const int frame = static_cast<int>((ticks_ / 36 + npc.x / 16) % frames);
+        const int left = npc.x - 16 - cam_x;
+        const int top = npc.floor - 48 - cam_y;
+        for (int y = 0; y < 48; ++y) {
+            for (int x = 0; x < 32; ++x) {
+                const Color pixel = npc.sheet.get(frame * 32 + x, y);
+                if (pixel.a >= 128) target.set(left + x, top + y, pixel);
+            }
+        }
+    }
+
     const math::Rect body = walker_.player().box();
     const bool left = walker_.player().facing_left();
     const SpriteSheet& sheet = look_.base.sheet;
@@ -117,8 +131,19 @@ void WorldScene::render(Image& target, const FrameInfo&) {
                     body.bottom() - look_.anchor_y - cam_y, left);
 
     ui::draw_text(target, 6, 6, map.name, sign);
-    if (const MapDoor* door = walker_.door_here()) {
-        const std::string hint = "UP: " + door->label;
+    const MapNpc* near = walker_.npc_here();
+    const MapDoor* door = walker_.door_here();
+    if (const MapNpc* speaker = walker_.speaker()) {
+        const math::Rect box{8, view_height_ - 60, view_width_ - 16, 54};
+        ui::window(target, box);
+        ui::draw_text(target, box.x + 10, box.y + 8, speaker->title, sign);
+        int line_y = box.y + 20;
+        for (const std::string& line : ui::wrap(walker_.speech(), (box.w - 20) / ui::kAdvance)) {
+            ui::draw_text(target, box.x + 10, line_y, line, Color{236, 236, 244, 255});
+            line_y += 10;
+        }
+    } else if (near || door) {
+        const std::string hint = near ? "UP: TALK" : "UP: " + door->label;
         ui::draw_text(target, view_width_ / 2 - ui::text_width(hint) / 2, view_height_ - 14, hint, sign);
     }
 

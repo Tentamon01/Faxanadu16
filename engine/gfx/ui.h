@@ -1,6 +1,8 @@
 #pragma once
 
+#include <string>
 #include <string_view>
+#include <vector>
 
 #include "gfx/image.h"
 #include "math/rect.h"
@@ -14,9 +16,12 @@ constexpr int kTextHeight = 7;
 
 int text_width(std::string_view text);
 
-// Supports A-Z (lower case draws as upper), 0-9, space and : . , - / +.
+// Supports A-Z (lower case draws as upper), 0-9, space and : . , - / + ! ? '.
 // The top of each letter takes `color`; the lower rows are slightly darker.
 void draw_text(Image& target, int x, int y, std::string_view text, Color color);
+
+// Splits text at spaces into lines of at most `max_characters`; a longer word is cut.
+std::vector<std::string> wrap(std::string_view text, int max_characters);
 
 // Vertical blend from `top` to `bottom`.
 void gradient(Image& target, const math::Rect& rect, Color top, Color bottom);
