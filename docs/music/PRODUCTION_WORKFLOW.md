@@ -9,10 +9,14 @@
 | **Terrific Audio Driver** (TAD) | Recommended SNES delivery: a homebrew driver that plays songs written in MML, with its own editor and sound-effect support | Importing Furnace or Renoise files |
 | **SNES Tracker** | Optional experiment only | Its current release state could not be confirmed |
 
-**Important, and not verified:** I found no confirmation that Furnace can export `.spc` files or a SNES ROM.
-Its SNES documentation mentions ROM export in general without naming SNES as a target. Check the export menu
-of the version you install. Until proven otherwise, assume each SNES song is **re-entered by hand** in the
-SNES driver's format. TAD is a recommendation from its published description; we have not tried it.
+**Tested on the installed copy** (Furnace 0.6.8.3, `G:\GitHub\Furnace Tracker`) with a bundled SNES demo:
+
+- Command-line rendering to WAV works (`furnace -loops 0 -output out.wav song.fur`).
+- Text export works (`-txtout`), useful for transcribing a song.
+- ROM export (`-romout`) fails with "no matching ROM export target is available", shown in a dialog box.
+  So this copy does not produce a SNES-playable file from the command line. Each SNES song must be
+  **re-entered by hand** in the SNES driver's format. TAD is a recommendation from its published
+  description; we have not tried it.
 
 Sources: [Furnace SNES notes](https://tildearrow.org/furnace/doc/latest/7-systems/snes.html),
 [Furnace releases](https://github.com/tildearrow/furnace/releases),
