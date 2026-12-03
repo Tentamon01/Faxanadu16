@@ -51,7 +51,7 @@ FAX_TEST(real_test_map_loads_with_expected_shape) {
     FAX_CHECK(map.tilemap.width() == 96 && map.tilemap.height() == 16);
     FAX_CHECK(map.tileset.tile_size() == 16);
     FAX_CHECK(map.tileset.tile_count() == 32);
-    FAX_CHECK(map.backgrounds.size() == 3);
+    FAX_CHECK(map.backgrounds.size() == 4);
     FAX_CHECK(map.spawn_x == 32 && map.spawn_y == 160);
     // Ground is solid at the start and the pit is hazard.
     FAX_CHECK(map.tilemap.collision_at(5, 12) == CollisionType::Solid);

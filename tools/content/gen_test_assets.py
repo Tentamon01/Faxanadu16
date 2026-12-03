@@ -91,8 +91,10 @@ def build_field():
         "backgrounds": [
             {"image": "../assets/sky.png", "parallax_num": 0, "parallax_den": 1,
              "repeat_x": True, "y": 0},
-            {"image": "../assets/mountains.png", "parallax_num": 1, "parallax_den": 6,
+            {"image": "../assets/mountains.png", "parallax_num": 1, "parallax_den": 8,
              "repeat_x": True, "y": 40},
+            {"image": "../assets/forest.png", "parallax_num": 1, "parallax_den": 5,
+             "repeat_x": True, "y": 88},
             {"image": "../assets/hills.png", "parallax_num": 1, "parallax_den": 3,
              "repeat_x": True, "y": 24},
         ],

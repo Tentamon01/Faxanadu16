@@ -22,6 +22,10 @@ constexpr const char* kHeroPath = "content/test/spritesheets/hero.json";
 constexpr const char* kRpgPath = "content/test/rpg/rpg.json";
 constexpr math::Rect kShopDoor{96, 160, 20, 32};  // on the floor near the start
 constexpr const char* kShopPath = "content/test/assets/shop.png";
+constexpr const char* kCampfirePath = "content/test/assets/campfire.png";
+constexpr int kCampfireFrame = 24;      // width of one frame
+constexpr int kCampfireX = 200;         // world pixels, centre
+constexpr int kCampfireFloor = 192;
 constexpr const char* kSwordPath = "content/test/spritesheets/sword.json";
 constexpr const char* kTuningPath = "content/test/player/tuning.json";
 
@@ -39,6 +43,35 @@ PlayerTuning load_tuning_or_throw() {
     return tuning;
 }
 
+// Draws part of an image, skipping transparent pixels.
+void draw_cutout(Image& target, const Image& image, const math::Rect& source, int x, int y) {
+    for (int row = 0; row < source.h; ++row) {
+        for (int col = 0; col < source.w; ++col) {
+            const Color c = image.get(source.x + col, source.y + row);
+            const int tx = x + col;
+            const int ty = y + row;
+            if (c.a != 0 && tx >= 0 && tx < target.width() && ty >= 0 && ty < target.height()) target.set(tx, ty, c);
+        }
+    }
+}
+
+// Warms the pixels around a light, in three flat rings so it stays pixel art.
+void warm_glow(Image& target, int cx, int cy, int radius) {
+    for (int y = std::max(0, cy - radius); y < std::min(target.height(), cy + radius); ++y) {
+        for (int x = std::max(0, cx - radius); x < std::min(target.width(), cx + radius); ++x) {
+            const int dx = x - cx;
+            const int dy = (y - cy) * 3 / 2;  // flattened: the light pools along the ground
+            const int d = dx * dx + dy * dy;
+            if (d >= radius * radius) continue;
+            const int step = d < radius * radius / 6 ? 3 : (d < radius * radius / 2 ? 2 : 1);
+            Color c = target.get(x, y);
+            c.r = static_cast<unsigned char>(std::min(255, c.r + step * 18));
+            c.g = static_cast<unsigned char>(std::min(255, c.g + step * 7));
+            target.set(x, y, c);
+        }
+    }
+}
+
 }  // namespace
 
 CombatScene::CombatScene(int view_width, int view_height, bool start_with_debug)
@@ -53,6 +86,7 @@ CombatScene::CombatScene(int view_width, int view_height, bool start_with_debug)
 
     if (!load_spritesheet_asset(kSwordPath, sword_, error)) throw std::runtime_error(error);
     if (!load_png(kShopPath, shop_, error)) throw std::runtime_error(error);
+    if (!load_png(kCampfirePath, campfire_, error)) throw std::runtime_error(error);
     if (!hero_.animations.find("attack")) {
         throw std::runtime_error(std::format("{}: animations must include \"attack\"", kHeroPath));
     }
@@ -377,15 +411,16 @@ void CombatScene::render(Image& target, const FrameInfo& info) {
     // The shop building: its door is centred on the interaction area and it stands on the floor.
     const int shop_x = kShopDoor.x + kShopDoor.w / 2 - shop_.width() / 2 - cam_x;
     const int shop_y = kShopDoor.bottom() - shop_.height() - cam_y;
-    for (int y = 0; y < shop_.height(); ++y) {
-        for (int x = 0; x < shop_.width(); ++x) {
-            const Color c = shop_.get(x, y);
-            const int sx = shop_x + x;
-            const int sy = shop_y + y;
-            if (c.a != 0 && sx >= 0 && sx < target.width() && sy >= 0 && sy < target.height()) target.set(sx, sy, c);
-        }
-    }
+    draw_cutout(target, shop_, math::Rect{0, 0, shop_.width(), shop_.height()}, shop_x, shop_y);
     map_.tilemap.draw(target, map_.tileset, cam_x, cam_y, ticks_);
+
+    // Campfire: its light flickers between two sizes.
+    const int fire_x = kCampfireX - cam_x;
+    const int fire_y = kCampfireFloor - cam_y;
+    warm_glow(target, fire_x, fire_y - 6, (ticks_ / 9) % 2 == 0 ? 46 : 43);
+    const int frame = static_cast<int>((ticks_ / 7) % (campfire_.width() / kCampfireFrame));
+    draw_cutout(target, campfire_, math::Rect{frame * kCampfireFrame, 0, kCampfireFrame, campfire_.height()},
+                fire_x - kCampfireFrame / 2, fire_y - campfire_.height());
 
     // Potions: a round flask with a cork and a glint.
     for (const Pickup& p : pickups_) {

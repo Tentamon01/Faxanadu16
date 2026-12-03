@@ -3,7 +3,7 @@
 --   Aseprite.exe -b --script-param out="<project>\content\test\assets" --script tools\art\aseprite\build_test_art.lua
 --
 -- Writes hero.png, sword.png, grunt.png, brute.png, bat.png, boss.png, tiles.png, sky.png,
--- shop.png, mountains.png and hills.png (the town skyline layer).
+-- shop.png, campfire.png, forest.png, mountains.png and hills.png (the town skyline layer).
 -- The look is 16-bit: volumes lit from the top left in colour ramps, soft gradients, depth layers.
 -- Sprites face right. Cell order must match content/test/spritesheets/*.json.
 -- Every image stays under the engine's limit of 15 opaque colours. All art is original.
@@ -403,10 +403,10 @@ end
 -- 3 brick, 4 dark brick, 5-7 water, 8 weeds, 9 ladder, 10 rock, 11 one-way ledge.
 -- ---------------------------------------------------------------------------
 local function build_tiles()
-    local ink = rgb(8, 7, 14)
-    local s1, s2, s3, s4, s5 = rgb(18, 20, 30), rgb(30, 34, 46), rgb(46, 54, 66), rgb(68, 80, 86),
-        rgb(106, 120, 112)
-    local m1, m2, m3 = rgb(22, 46, 36), rgb(42, 76, 42), rgb(94, 122, 58)
+    local ink = rgb(8, 10, 20)
+    local s1, s2, s3, s4, s5 = rgb(18, 26, 42), rgb(32, 44, 64), rgb(50, 66, 88), rgb(74, 94, 114),
+        rgb(112, 136, 150)
+    local m1, m2, m3 = rgb(20, 48, 46), rgb(36, 76, 58), rgb(76, 116, 76)
     local b1, b2, b3, b4 = rgb(40, 22, 28), rgb(70, 40, 34), rgb(104, 64, 42), rgb(142, 100, 62)
     local w1, w2 = rgb(14, 30, 66), rgb(34, 70, 112)
     local spr, img = canvas(128, 64)
@@ -423,7 +423,7 @@ local function build_tiles()
     local function noise(x, y) return (x * 37 + y * 91 + x * y * 13) % 17 end
 
     -- Rounded cobbles that wrap at the tile edges. ramp = { shadow, body, lit, highlight }.
-    local seeds = { { 3, 3 }, { 11, 2 }, { 7, 8 }, { 15, 9 }, { 2, 12 }, { 11, 13 } }
+    local seeds = { { 3, 4 }, { 12, 3 }, { 8, 11 }, { 0, 12 } }
     local function cobble(x, y, ramp, gap)
         local best, second, bx, by = 1e9, 1e9, 0, 0
         for _, s in ipairs(seeds) do
@@ -447,14 +447,19 @@ local function build_tiles()
         return ramp[2]
     end
 
-    tile(1, function(x, y)
-        local fringe = ({ 5, 4, 4, 6, 5, 3, 4, 5, 7, 5, 4, 4, 6, 4, 3, 4 })[x + 1]
-        if y == 0 then return m3 end
-        if y == 1 then return noise(x, y) < 11 and m3 or m2 end
-        if y < fringe then return noise(x, y) < 4 and m1 or m2 end
-        if y == fringe then return m1 end
-        if y == fringe + 1 then return ink end
-        return cobble(x, y, { s2, s3, s4, s5 }, s1)
+    tile(1, function(x, y) -- a row of capstones over the rubble
+        if y < 9 then
+            local bx = (x + 3) % 16
+            local nx, ny = (bx - 7.5) / 8, (y - 4.5) / 4.8
+            local d = nx * nx * nx * nx + ny * ny
+            if d > 1 then return ink end
+            local light = -0.5 * nx - 0.85 * ny
+            if light > 0.55 then return s5 end
+            if light > 0.15 then return s4 end
+            if light < -0.45 then return s2 end
+            return noise(x, y) < 3 and s4 or s3
+        end
+        return cobble(x, y, { s1, s2, s3, s4 }, ink)
     end)
     tile(2, function(x, y) return cobble(x, y, { s1, s1, s2, s3 }, ink) end)
 
@@ -528,159 +533,214 @@ end
 -- ---------------------------------------------------------------------------
 local BAYER = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 }
 
-local function build_sky()
-    local ramp = {
-        rgb(5, 5, 14), rgb(8, 8, 22), rgb(12, 11, 30), rgb(18, 14, 38), rgb(26, 17, 44),
-        rgb(36, 20, 48), rgb(48, 22, 50), rgb(62, 26, 50), rgb(78, 32, 48),
-    }
-    local star, moon, shade, haze = rgb(150, 156, 190), rgb(226, 208, 190), rgb(178, 142, 140), rgb(84, 44, 66)
-    local spr, img = canvas(256, 216)
-    for y = 0, 215 do
-        for x = 0, 255 do
-            local level = math.min(1, y / 150) * (#ramp - 1)
-            local low = math.floor(level)
-            local up = (level - low) * 16 > BAYER[(y % 4) * 4 + x % 4 + 1] + 0.5
-            img:putPixel(x, y, ramp[math.min(#ramp, low + (up and 2 or 1))])
-            if y < 80 and ((x * 1103 + y * 2741 + (x * y) % 97 * 31 + (x * x) % 53 * 71) % 701) == 0 then
-                img:putPixel(x, y, star)
-            end
-        end
-    end
-    for dy = -14, 14 do
-        for dx = -14, 14 do
-            local d = dx * dx + dy * dy
-            if d <= 100 then
-                local crater = (dx + 3) ^ 2 + (dy - 2) ^ 2 <= 6 or (dx - 4) ^ 2 + (dy + 4) ^ 2 <= 3
-                img:putPixel(206 + dx, 46 + dy, (crater or dx + dy > 6) and shade or moon)
-            elseif d <= 196 and (dx + dy) % 2 == 0 then
-                img:putPixel(206 + dx, 46 + dy, haze)
-            end
-        end
-    end
-    -- Long ragged clouds, one crossing the moon.
-    for _, c in ipairs({ { 214, 51, 34 }, { 60, 38, 46 }, { 130, 70, 38 }, { 20, 90, 30 } }) do
-        for x = -c[3], c[3] do
-            local thick = math.floor((1 - (x / c[3]) ^ 2) * 3 + math.sin(x * 0.7) * 0.8 + 0.5)
-            for y = 0, thick - 1 do img:putPixel((c[1] + x) % 256, c[2] + y, y == 0 and haze or ramp[4]) end
-        end
-    end
-    export(spr, "sky.png")
-end
-
--- Two mountain ridges (256x128, wraps horizontally).
-local function build_mountains()
-    local far_lit, far = rgb(52, 32, 58), rgb(36, 24, 48)
-    local near_lit, near, near_dark = rgb(30, 24, 44), rgb(20, 17, 34), rgb(13, 11, 24)
-    local spr, img = canvas(256, 128)
-    local function ridge(x, a, b, c)
-        local t = x * 2 * math.pi / 256
-        return math.sin(t * a) * b + math.sin(t * c + 1.7) * b * 0.5 + math.sin(t * 11) * 2
-    end
-    for x = 0, 255 do
-        local f = math.floor(34 + ridge(x, 3, 13, 7))
-        local n = math.floor(62 + ridge(x + 70, 2, 11, 5))
-        local f_slope = ridge(x + 1, 3, 13, 7) - ridge(x - 1, 3, 13, 7)
-        local n_slope = ridge(x + 71, 2, 11, 5) - ridge(x + 69, 2, 11, 5)
-        for y = math.max(0, f), 127 do
-            img:putPixel(x, y, (f_slope < 0 and y - f < 12 + (x % 5)) and far_lit or far)
-        end
-        for y = math.max(0, n), 127 do
-            local c = near
-            if n_slope < 0 and y - n < 8 + (x % 3) then c = near_lit end
-            if y - n > 24 + (x % 2) * 2 then c = near_dark end
-            img:putPixel(x, y, c)
-        end
-    end
-    export(spr, "mountains.png")
-end
-
--- ---------------------------------------------------------------------------
--- Buildings. A house is a stone ground floor, jettied timber upper floors and a steep roof.
--- Scale: the hero is about 30 pixels tall, so a floor is about 40 and a door about 38.
--- ---------------------------------------------------------------------------
 local function painter(img, w, h, wrap)
     return function(x, y, c)
+        x, y = math.floor(x), math.floor(y)
         if wrap then x = x % w end
         if x >= 0 and x < w and y >= 0 and y < h then img:putPixel(x, y, c) end
     end
 end
 
-local function house(put, pal, x0, w, base, floors, roof_h, lit, slots)
-    local function stone(x, y, edge)
-        local row = y // 6
-        if y % 6 == 5 or (x + row * 5) % 11 == 0 then return pal.stone1 end
-        if y % 6 == 0 then return pal.stone3 end
-        return edge and pal.stone1 or pal.stone2
+local function dither(x, y, amount)
+    return amount * 16 > BAYER[(y % 4) * 4 + x % 4 + 1] + 0.5
+end
+
+-- Deep blue night with slow, curling cloud banks.
+local function build_sky()
+    local night, deep = rgb(8, 14, 30), rgb(14, 20, 44)
+    local c1, c2, c3 = rgb(24, 24, 60), rgb(36, 32, 76), rgb(52, 46, 96)
+    local star = rgb(110, 134, 176)
+    local spr, img = canvas(256, 216)
+    local put = painter(img, 256, 216, true)
+    local tau = 2 * math.pi / 256
+    for y = 0, 215 do
+        for x = 0, 255 do
+            put(x, y, dither(x, y, math.min(1, math.max(0, (y - 20) / 110))) and deep or night)
+            if y < 70 and (x * 1103 + y * 2741 + (x * y) % 97 * 31 + (x * x) % 53 * 71) % 997 == 0 then
+                put(x, y, star)
+            end
+        end
     end
-    -- Ground floor.
+    -- Each bank: rounded lobes with a lighter upper rim and a curl inside.
+    local function lobe(cx, cy, rx, ry)
+        for dy = -ry, ry do
+            for dx = -rx, rx do
+                local d = (dx / rx) ^ 2 + (dy / ry) ^ 2
+                if d <= 1 then
+                    local c = c1
+                    local ring = math.sqrt(d) * 3 + math.atan(dy, dx) * 0.5
+                    if d > 0.72 and dy < 0 then c = c3
+                    elseif ring % 1 < 0.22 then c = c2 end
+                    put(cx + dx, cy + dy, c)
+                end
+            end
+        end
+    end
+    for _, b in ipairs({ { 10, 44, 34, 11 }, { 40, 52, 26, 10 }, { 70, 46, 18, 8 }, { 128, 70, 30, 9 },
+        { 160, 64, 24, 12 }, { 186, 74, 32, 8 }, { 214, 36, 28, 9 }, { 240, 42, 20, 10 } }) do
+        lobe(b[1], b[2], b[3], b[4])
+    end
+    export(spr, "sky.png")
+end
+
+-- Snow peaks (256x128, wraps). Left flanks catch the moonlight.
+local function build_mountains()
+    local dark, body, mid = rgb(16, 28, 58), rgb(26, 46, 84), rgb(40, 70, 114)
+    local snow1, snow2, snow3 = rgb(62, 104, 156), rgb(102, 150, 196), rgb(164, 204, 232)
+    local spr, img = canvas(256, 128)
+    local put = painter(img, 256, 128, true)
+    local peaks = { { 40, 8, 1.05 }, { 124, 30, 0.8 }, { 196, 18, 0.95 }, { 244, 46, 0.7 } }
+    for x = 0, 255 do
+        local top, who, side = 200, 1, 0
+        for i, p in ipairs(peaks) do
+            local dx = (x - p[1] + 128) % 256 - 128
+            local h = p[2] + math.abs(dx) * p[3] + math.sin(x * 0.55 + i) * 1.6 + math.sin(x * 0.23) * 2
+            if h < top then top, who, side = h, i, dx end
+        end
+        top = math.floor(math.min(top, 80))
+        local cap = peaks[who][2] + 30
+        for y = top, 127 do
+            local depth = y - top
+            -- Ridges run down and away from each summit.
+            local streak = (x * (side < 0 and 1 or -1) + y + who * 7) % 13
+            local lit = side < 0
+            local c = lit and mid or body
+            if streak < 3 then c = lit and body or dark end
+            if y < cap + (streak * 2) % 11 and depth < 26 then
+                c = lit and snow2 or snow1
+                if streak < 3 then c = lit and snow1 or mid end
+                if lit and depth < 3 then c = snow3 end
+            end
+            if y > 66 and dither(x, y, math.min(1, (y - 66) / 30)) then c = dark end
+            put(x, y, c)
+        end
+    end
+    export(spr, "mountains.png")
+end
+
+-- Pine forest with ground mist (256x80, wraps). The mist lies around row 56.
+local function build_forest()
+    local p1, p2, p3 = rgb(8, 22, 32), rgb(14, 40, 46), rgb(28, 66, 62)
+    local far = rgb(18, 40, 62)
+    local m1, m2 = rgb(44, 84, 128), rgb(92, 140, 178)
+    local spr, img = canvas(256, 80)
+    local put = painter(img, 256, 80, true)
+    local function pine(cx, top, half, body, lit)
+        for y = top, 79 do
+            local row = y - top
+            local w = math.floor(math.min(half, row * 0.34 + (row % 6) * 0.9))
+            for dx = -w, w do
+                local c = body
+                if lit and dx < -w // 3 and row % 6 > 2 then c = lit end
+                put(cx + dx, y, c)
+            end
+        end
+    end
+    for i = 0, 31 do pine(i * 8 + 3, 18 + (i * 13) % 17, 8, far) end
+    for i = 0, 21 do
+        local top = 22 + (i * 29) % 23
+        pine(math.floor(i * 11.7) + (i * 7) % 5, top, 10, (i % 3 == 0) and p1 or p2, (i % 3 == 0) and p2 or p3)
+    end
+    for y = 58, 79 do
+        for x = 0, 255 do put(x, y, p1) end
+    end
+    -- Mist: thin drifting streaks, densest low down.
+    for y = 50, 66 do
+        for x = 0, 255 do
+            local wave = math.sin(x * 2 * math.pi / 64 + y * 1.9) + math.sin(x * 2 * math.pi / 32 - y * 0.8)
+            local strength = 1 - math.abs(y - 59) / 9
+            if wave * 0.35 + strength > 0.85 and dither(x, y, strength) then
+                put(x, y, (wave > 1.1 and y % 2 == 0) and m2 or m1)
+            end
+        end
+    end
+    export(spr, "forest.png")
+end
+
+-- ---------------------------------------------------------------------------
+-- Buildings. A house is a stone ground floor, jettied timber upper floors and a roof of
+-- thatch or tiles. The hero is about 30 pixels tall, so a floor is about 40 and a door 38.
+-- ---------------------------------------------------------------------------
+local function house(put, pal, x0, w, base, roof_h, style, slots)
+    local function stone(x, y, shade)
+        local row = y // 7
+        local bx = (x + row * 5) % 10
+        if y % 7 == 6 or bx == 9 then return pal.stone1 end
+        if (y % 7 == 0 or bx == 0) and not shade then return pal.stone3 end
+        return shade and pal.stone1 or pal.stone2
+    end
     local ground = base - 40
     for y = ground, base - 1 do
         for dx = 0, w - 1 do
-            put(x0 + dx, y, (dx == 0 or dx == w - 1) and pal.ink or stone(dx, y, dx > w - 10))
+            local c = stone(dx, y, dx > w - 14)
+            if dx < 3 or dx > w - 4 then c = pal.wood2 end
+            if dx == 0 or dx == w - 1 then c = pal.ink end
+            put(x0 + dx, y, c)
         end
     end
     local function window(x, y, on)
-        for dy = -2, 17 do
+        for dy = -2, 15 do
             for dx = -2, 11 do
                 local c
-                if dx < 0 or dx > 9 or dy < 0 or dy > 15 then
-                    c = pal.wood1
-                elseif dx == 4 or dx == 5 or dy == 7 then
-                    c = pal.wood1
-                elseif on then
-                    c = dy < 7 and pal.lamp or pal.glow
-                else
-                    c = (dx + dy) % 9 == 0 and pal.stone1 or pal.ink
-                end
+                if dx < 0 or dx > 9 or dy < 0 or dy > 13 or dx == 4 or dx == 5 or dy == 6 then c = pal.wood2
+                elseif on then c = dy < 6 and pal.lamp or pal.glow
+                else c = (dx + dy) % 8 < 2 and pal.stone2 or pal.ink end
                 put(x + dx, y + dy, c)
             end
         end
-        for dx = -3, 12 do put(x + dx, y + 18, pal.wood3) end
+        for dx = -3, 12 do put(x + dx, y + 16, pal.wood3) end
     end
-    -- Upper floors overhang by 4 pixels on each side.
-    local top = ground
-    for floor = 1, floors do
-        local y0 = top - 34
-        for y = y0, top - 1 do
-            for dx = -4, w + 3 do
-                local c = dx > w - 12 and pal.plaster1 or pal.plaster2
-                if (dx * 7 + y * 13) % 31 == 0 then c = pal.plaster1 end
-                local bay = (dx + 4) % 20
-                local diagonal = (dx < 16 or dx > w - 17) and math.abs((y - y0) // 2 - bay) < 2
-                if bay < 3 or diagonal then c = bay == 0 and pal.wood3 or pal.wood2 end
-                if y < y0 + 3 or y > top - 5 then c = (y == y0 or y == top - 4) and pal.wood3 or pal.wood2 end
-                if y > top - 2 then c = pal.wood1 end
-                if dx == -4 or dx == w + 3 then c = pal.ink end
-                put(x0 + dx, y, c)
+    local y0 = ground - 34
+    for y = y0, ground - 1 do
+        for dx = -4, w + 3 do
+            local c = dx > w - 14 and pal.plaster1 or pal.plaster2
+            if (dx * 5 + y * 11) % 23 == 0 then c = pal.plaster1 end
+            local bay = (dx + 4) % 22
+            local brace = (dx < 18 or dx > w - 19) and math.abs((y - y0) * 0.6 - bay) < 2
+            if bay < 3 or brace then c = bay == 0 and pal.wood3 or pal.wood2 end
+            if y < y0 + 3 or y > ground - 5 then c = (y == y0 or y == ground - 4) and pal.wood3 or pal.wood2 end
+            if y > ground - 2 or dx == -4 or dx == w + 3 then c = pal.ink end
+            put(x0 + dx, y, c)
+        end
+    end
+    for i, at in ipairs(slots) do window(x0 + at, y0 + 9, i % 2 == 0) end
+
+    local top = y0 - roof_h
+    if style == "thatch" then
+        for row = 0, roof_h + 3 do
+            local half = math.floor(w / 2 - 8 + row * 20 / roof_h)
+            local band = row % 11
+            for dx = -half, half do
+                local strand = (dx + (row // 11) * 3) % 4
+                local c = strand == 0 and pal.roof1 or (strand == 1 and pal.roof3 or pal.roof2)
+                if dx > half // 2 then c = strand == 1 and pal.roof2 or pal.roof1 end
+                if band == 10 then c = pal.ink elseif band == 9 and strand ~= 1 then c = pal.roof1 end
+                local ragged = band == 10 and strand > 1
+                if not (ragged and row > roof_h) then put(x0 + w // 2 + dx, top + row, c) end
             end
         end
-        local count = math.max(1, w // 28)
-        for i = 1, slots and #slots or count do
-            local at = slots and slots[i] or math.floor(w * i / (count + 1)) - 5
-            window(x0 + at, y0 + 8, (i + floor + lit) % 3 == 0)
+        for dx = -(w // 2 - 8), w // 2 - 8, 5 do
+            for y = top - 4, top - 1 do
+                put(x0 + w // 2 + dx, y, pal.wood3); put(x0 + w // 2 + dx + 1, y, pal.wood2)
+            end
         end
-        top = y0
-    end
-    -- Steep shingled roof.
-    for row = 0, roof_h do
-        local half = math.floor((w / 2 + 9) * row / roof_h)
-        local y = top - roof_h + row
-        for dx = -half, half do
-            local left = dx < 0
-            local c = left and pal.roof2 or pal.roof1
-            if row % 5 == 4 or (dx + (row // 5) * 4) % 8 == 0 then c = left and pal.roof1 or pal.ink end
-            if row % 5 == 0 and left and (dx + row) % 3 ~= 0 then c = pal.roof3 end
-            if math.abs(dx) >= half - 2 or row >= roof_h - 2 then c = left and pal.wood3 or pal.wood1 end
-            put(x0 + w // 2 + dx, y, c)
+    else
+        for row = 0, roof_h + 2 do
+            local half = math.floor(w / 2 - 12 + row * 22 / roof_h)
+            for dx = -half, half do
+                local r, col = row % 8, (dx + (row // 8) * 6) % 12
+                local c = pal.tile2
+                if r < 2 then c = pal.tile3 end
+                if r == 6 then c = pal.tile1 end
+                if r == 7 or col == 11 then c = pal.ink elseif col > 8 then c = pal.tile1 end
+                put(x0 + w // 2 + dx, top + row, c)
+            end
         end
-        put(x0 + w // 2 - half - 1, y, pal.ink)
-        put(x0 + w // 2 + half + 1, y, pal.ink)
+        for dx = -(w // 2 - 12), w // 2 - 12 do
+            put(x0 + w // 2 + dx, top - 1, pal.tile3); put(x0 + w // 2 + dx, top - 2, pal.ink)
+        end
     end
-    -- Chimney.
-    local cx = x0 + w * 3 // 4
-    for y = top - roof_h + 4, top - roof_h // 2 + 2 do
-        for dx = 0, 8 do put(cx + dx, y, (dx == 0 or dx == 8) and pal.ink or stone(dx, y, dx > 5)) end
-    end
+    for dx = -(w // 2 + 8), w // 2 + 8 do put(x0 + w // 2 + dx, y0 - 1 + 4, pal.ink) end
 end
 
 local function door(put, pal, cx, base, half, height)
@@ -703,43 +763,62 @@ local function door(put, pal, cx, base, half, height)
     put(cx + half - 4, base - 17, pal.lamp); put(cx + half - 4, base - 16, pal.glow)
 end
 
--- A bare tree: forked branches.
-local function tree(put, ink, x, y, angle, length, width)
-    local ex, ey = x + math.sin(angle) * length, y - math.cos(angle) * length
-    for i = 0, math.floor(length) do
-        local t = i / length
-        for dx = 0, math.max(0, math.floor(width) - 1) do
-            put(math.floor(x + (ex - x) * t) + dx, math.floor(y + (ey - y) * t), ink)
+-- A gnarled old tree: a twisting trunk, curling branches and clumps of leaves.
+local function old_tree(put, bark1, bark2, leaf1, leaf2, x, base)
+    local function stroke(x1, y1, x2, y2, bend, r1, r2)
+        for i = 0, 48 do
+            local t = i / 48
+            local cx = x1 + (x2 - x1) * t + math.sin(t * math.pi * 2) * bend
+            local cy = y1 + (y2 - y1) * t
+            local r = r1 + (r2 - r1) * t
+            for dx = math.floor(-r), math.ceil(r) do
+                for dy = -1, 1 do put(cx + dx, cy + dy, dx < -r * 0.3 and bark2 or bark1) end
+            end
         end
     end
-    if length > 7 then
-        tree(put, ink, ex, ey, angle - 0.6, length * 0.7, width * 0.65)
-        tree(put, ink, ex, ey, angle + 0.5, length * 0.66, width * 0.65)
+    local function leaves(cx, cy, rad)
+        for dy = -rad, rad do
+            for dx = -rad - 3, rad + 3 do
+                local d = (dx / (rad + 3)) ^ 2 + (dy / rad) ^ 2
+                local grain = (dx * 7 + dy * 13 + dx * dy * 3) % 11
+                if d <= 1 and (d < 0.5 or grain < 6) then
+                    put(cx + dx, cy + dy, (dy - dx * 0.3 < -rad * 0.2 and grain < 5) and leaf2 or leaf1)
+                end
+            end
+        end
     end
+    stroke(x, base, x - 4, base - 62, 6, 7, 4)
+    stroke(x + 5, base, x + 12, base - 54, -5, 4, 2)
+    stroke(x - 3, base - 46, x - 34, base - 82, 5, 3, 1)
+    stroke(x - 4, base - 60, x + 4, base - 108, -7, 3, 1)
+    stroke(x + 8, base - 40, x + 40, base - 74, -4, 3, 1)
+    stroke(x - 2, base - 30, x - 30, base - 40, 3, 2, 1)
+    for _, c in ipairs({ { -34, -86, 11 }, { -20, -96, 9 }, { 4, -112, 13 }, { 20, -102, 9 }, { 42, -78, 11 },
+        { 30, -88, 8 }, { -32, -42, 6 } }) do
+        leaves(x + c[1], base + c[2], c[3])
+    end
+    stroke(x - 6, base - 4, x - 18, base, 0, 3, 1)
+    stroke(x + 6, base - 4, x + 20, base, 0, 3, 1)
 end
 
--- Distant street (512x160, wraps horizontally): dim and hazy. Houses stand on row 128.
+-- The village layer (512x160, wraps). Houses stand on row 128; the gaps show the forest.
 local function build_town()
     local pal = {
-        ink = rgb(9, 8, 16),
-        stone1 = rgb(22, 20, 34), stone2 = rgb(34, 30, 46), stone3 = rgb(48, 42, 58),
-        plaster1 = rgb(40, 34, 48), plaster2 = rgb(56, 46, 58),
-        wood1 = rgb(18, 13, 22), wood2 = rgb(30, 21, 30), wood3 = rgb(50, 34, 40),
-        roof1 = rgb(30, 16, 32), roof2 = rgb(48, 22, 40), roof3 = rgb(68, 32, 48),
-        lamp = rgb(232, 176, 82), glow = rgb(156, 86, 46),
+        ink = rgb(8, 9, 18),
+        stone1 = rgb(24, 28, 52), stone2 = rgb(40, 46, 74), stone3 = rgb(60, 70, 102),
+        plaster1 = rgb(44, 30, 50), plaster2 = rgb(66, 42, 62),
+        wood1 = rgb(8, 9, 18), wood2 = rgb(34, 22, 30), wood3 = rgb(66, 44, 40),
+        tile1 = rgb(66, 22, 44), tile2 = rgb(102, 34, 56), tile3 = rgb(146, 56, 70),
+        lamp = rgb(228, 170, 76), glow = rgb(146, 84, 44),
     }
+    pal.roof1, pal.roof2, pal.roof3 = pal.wood2, pal.wood3, rgb(102, 72, 46)
     local spr, img = canvas(512, 160)
     local put = painter(img, 512, 160, true)
-    tree(put, pal.ink, 100, 128, -0.1, 30, 4)
-    house(put, pal, 12, 64, 128, 1, 40, 0)
-    house(put, pal, 128, 52, 128, 1, 52, 1)
-    tree(put, pal.ink, 222, 128, 0.15, 34, 5)
-    house(put, pal, 254, 76, 128, 1, 46, 2)
-    house(put, pal, 354, 46, 128, 1, 30, 1)
-    tree(put, pal.ink, 432, 128, -0.2, 28, 4)
-    house(put, pal, 452, 44, 128, 1, 34, 0)
-    door(put, pal, 44, 128, 9, 32)
-    door(put, pal, 292, 128, 9, 32)
+    old_tree(put, pal.wood2, pal.wood3, rgb(14, 46, 48), rgb(34, 82, 66), 244, 130)
+    house(put, pal, 306, 66, 128, 34, "tile", { 10, 44 })
+    house(put, pal, 436, 64, 128, 40, "thatch", { 10, 42 })
+    door(put, pal, 352, 128, 9, 32)
+    door(put, pal, 468, 128, 9, 32)
     for y = 128, 159 do
         for x = 0, 511 do put(x, y, pal.ink) end
     end
@@ -749,23 +828,22 @@ end
 -- The shop (144x144), placed in the world. Its door is centred and its base is the bottom row.
 local function build_shop()
     local pal = {
-        ink = rgb(10, 8, 14),
-        stone1 = rgb(42, 40, 52), stone2 = rgb(72, 66, 74), stone3 = rgb(108, 98, 98),
-        plaster1 = rgb(98, 82, 72), plaster2 = rgb(134, 112, 90),
-        wood1 = rgb(36, 22, 24), wood2 = rgb(66, 40, 32), wood3 = rgb(108, 68, 44),
-        roof1 = rgb(60, 24, 34), roof2 = rgb(94, 32, 38), roof3 = rgb(132, 54, 44),
+        ink = rgb(10, 9, 16),
+        stone1 = rgb(34, 40, 62), stone2 = rgb(60, 70, 96), stone3 = rgb(96, 110, 134),
+        plaster1 = rgb(66, 72, 94), plaster2 = rgb(94, 100, 118),
+        wood1 = rgb(30, 20, 26), wood2 = rgb(62, 40, 34), wood3 = rgb(114, 74, 44),
+        roof1 = rgb(80, 48, 36), roof2 = rgb(128, 82, 40), roof3 = rgb(180, 126, 56),
         lamp = rgb(255, 208, 104), glow = rgb(204, 118, 48),
     }
     local spr, img = canvas(144, 144)
     local put = painter(img, 144, 144, false)
-    house(put, pal, 14, 116, 144, 1, 48, 2, { 12, 94 })
+    house(put, pal, 14, 116, 144, 46, "thatch", { 12, 94 })
     door(put, pal, 72, 144, 13, 40)
-    -- Lit ground-floor windows either side of the door.
     for _, x in ipairs({ 28, 100 }) do
         for dy = -3, 19 do
             for dx = -3, 18 do
                 local frame = dx < 0 or dx > 15 or dy < 0 or dy > 16 or dx % 8 == 7 or dy == 8
-                put(x + dx, 115 + dy, frame and pal.wood1 or (dy < 8 and pal.lamp or pal.glow))
+                put(x + dx, 115 + dy, frame and pal.wood2 or (dy < 8 and pal.lamp or pal.glow))
             end
         end
     end
@@ -804,7 +882,7 @@ local function build_shop()
         "..oDDDDDDDo..",
         "...ooooooo...",
     }
-    local colours = { o = pal.ink, L = pal.plaster2, M = pal.plaster1, D = pal.wood3, R = pal.roof3, G = pal.lamp }
+    local colours = { o = pal.ink, L = pal.plaster2, M = pal.plaster1, D = pal.wood3, R = pal.roof2, G = pal.lamp }
     for row, line in ipairs(pouch) do
         for col = 1, #line do
             local c = colours[line:sub(col, col)]
@@ -812,6 +890,45 @@ local function build_shop()
         end
     end
     export(spr, "shop.png")
+end
+
+-- Campfire: four 24x28 frames side by side, standing on the bottom row.
+local function build_campfire()
+    local red, orange, yellow, white = rgb(188, 52, 28), rgb(240, 120, 28), rgb(255, 204, 64), rgb(255, 244, 190)
+    local log1, log2 = rgb(52, 30, 26), rgb(106, 64, 40)
+    local rock1, rock2 = rgb(34, 40, 62), rgb(82, 94, 120)
+    local spr, img = canvas(96, 28)
+    local put = painter(img, 96, 28, false)
+    for f = 0, 3 do
+        local ox = f * 24
+        for y = 4, 23 do
+            local t = (y - 4) / 19 -- 0 at the tip, 1 at the base
+            local half = math.sin(t * 2.5) * 5.5 + t
+            local sway = math.sin(y * 0.55 + f * math.pi / 2) * (1 - t) * 3.2
+            for dx = -8, 8 do
+                local d = math.abs(dx - sway) / math.max(0.6, half)
+                if d <= 1 then
+                    local c = red
+                    if d < 0.75 and t > 0.2 then c = orange end
+                    if d < 0.48 and t > 0.45 then c = yellow end
+                    if d < 0.25 and t > 0.68 then c = white end
+                    put(ox + 12 + dx, y, c)
+                end
+            end
+        end
+        put(ox + 8 + f * 2, 3 + (f * 3) % 5, yellow)
+        for i = -8, 8 do
+            put(ox + 12 + i, 23 + i // 4, log2); put(ox + 12 + i, 24 + i // 4, log1)
+            put(ox + 12 + i, 23 - i // 4, log2); put(ox + 12 + i, 24 - i // 4, log1)
+        end
+        for _, r in ipairs({ 2, 7, 12, 17, 22 }) do
+            for dx = -2, 2 do
+                if math.abs(dx) < 2 then put(ox + r + dx, 25, rock2) end
+                put(ox + r + dx, 26, rock1); put(ox + r + dx, 27, rock1)
+            end
+        end
+    end
+    export(spr, "campfire.png")
 end
 
 build_hero()
@@ -823,5 +940,7 @@ build_sword()
 build_tiles()
 build_sky()
 build_mountains()
+build_forest()
 build_town()
 build_shop()
+build_campfire()

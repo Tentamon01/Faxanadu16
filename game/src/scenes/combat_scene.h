@@ -89,6 +89,7 @@ private:
     SpriteSheetAsset hero_;
     SpriteSheetAsset sword_;
     Image shop_;  // the building around the shop door
+    Image campfire_;  // frames side by side
     PlayerController player_;
     std::array<const AnimationClip*, 6> clips_{};
     AnimationPlayer anim_;

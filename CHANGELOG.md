@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased - Blue night ambience
+
+The director supplied a mood reference (another artist's work). It was used for atmosphere only; all art is original.
+
+- Deep blue sky with curling cloud banks, snow peaks, a new pine forest layer with ground mist, an old twisted tree.
+- Thatched and tiled houses with gaps between them, large blue-grey stonework, an animated campfire with a flickering warm glow.
+- Verified: 153 tests, 0 failed. Headless screenshot `docs/screenshots/ambience_combat_384x216.png`.
+
 ## Unreleased - Darker town at a believable scale
 
 Feedback: push the art further and darker; the houses were far too small for their doors.
