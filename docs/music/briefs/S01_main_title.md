@@ -27,12 +27,12 @@ Chords (one per bar):
 
 | Item | Used |
 |---|---|
-| Voices | 8: bass, strings, third part, harp, horn/oboe, timpani, bell/counter-melody |
+| Voices | 7 of 8: bass, strings, third part, harp, horn/oboe, timpani, bell/counter-melody |
 | Samples | 8 instruments, about 16 KB (budget 34 KB) |
 | Song data | about 4 KB |
 | Echo | 128 ms, 16 KB (default plan is 64 ms) |
 
-Voice 3 (the harp, index 4) and voice 7 (counter-melody) are the ones to give up to sound effects.
+One voice is unused. The harp and the counter-melody are the parts to give up to sound effects.
 No sound-effect space is reserved in this sketch, so the budget must be rechecked with effects added.
 
 ## Not verified
