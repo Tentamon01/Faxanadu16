@@ -149,15 +149,15 @@ for i, (file, sign, title) in enumerate(BUILDINGS):
 # Out in the street, between houses.
 for who, column in (("woman", 15), ("child", 71), ("man", 127)):
     town.person(who, column)
-town.door("forest_gate", 133, "FOREST", "forest", "town_gate")
+town.door("forest_gate", 133, "FOREST", "forest", "town_gate", facade="gate_to_forest")
 town.save("town")
 
 forest = Map("FOREST PATH", 128, outdoor=True)
-forest.door("town_gate", 3, "TOWN", "town", "forest_gate")
+forest.door("town_gate", 3, "TOWN", "town", "forest_gate", facade="gate_to_town")
 for x in (24, 50, 78):
     forest.fill(x, 9, 6, 1, LEDGE, collision=2)
 forest.fill(64, 10, 3, 2, EARTH)
-forest.door("cave_mouth", 122, "CAVES", "root_caves", "entrance")
+forest.door("cave_mouth", 122, "CAVES", "root_caves", "entrance", facade="cave_mouth")
 for kind, x, lift in (("grunt", 400, 0), ("bat", 680, 30), ("grunt", 900, 0), ("brute", 1200, 0),
                       ("bat", 1420, 30), ("grunt", 1680, 0)):
     forest.enemy(kind, x, lift=lift)
@@ -175,7 +175,7 @@ for y, ladder_x in ((20, 38), (12, 8)):
     caves.fill(1, y, 46, 1, EARTH)
     caves.fill(ladder_x, y, 1, 1, LADDER, collision=3)      # hole in the floor, filled by the ladder
     caves.fill(ladder_x, y + 1, 1, 7, LADDER, collision=3)
-caves.door("entrance", 3, "FOREST", "forest", "cave_mouth", floor=floor)
+caves.door("entrance", 3, "FOREST", "forest", "cave_mouth", floor=floor, facade="cave_exit")
 for kind, x, level, lift in (("grunt", 360, floor, 0), ("bat", 520, floor, 30), ("brute", 330, 20, 0),
                              ("bat", 180, 20, 30), ("grunt", 520, 20, 0), ("boss", 620, 12, 0)):
     caves.enemy(kind, x, floor=level, lift=lift)
