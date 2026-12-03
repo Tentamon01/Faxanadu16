@@ -10,6 +10,12 @@ namespace fax {
 class Image;
 class Scene;
 
+// Per-frame information passed to render().
+struct FrameInfo {
+    double fps = 0.0;          // displayed frames per second, averaged over about half a second
+    long long logic_ticks = 0; // fixed logic updates run so far
+};
+
 // Scene changes requested during an update. They are applied by SceneStack
 // after the update returns, never in the middle of it.
 class SceneCommands {
@@ -49,7 +55,7 @@ public:
     virtual void update(const InputState& input, SceneCommands& commands) = 0;
 
     // Draws into the internal framebuffer. Called once per displayed frame.
-    virtual void render(Image& target) = 0;
+    virtual void render(Image& target, const FrameInfo& info) = 0;
 };
 
 }  // namespace fax

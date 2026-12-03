@@ -18,17 +18,26 @@ set(FAX_SDL3_DIR ${FAX_THIRD_PARTY}/SDL3)
 # Engine core: platform-independent. Must not include SDL headers.
 # ---------------------------------------------------------------------------
 add_library(faxanadu_engine STATIC
+    engine/anim/animation.cpp
     engine/core/application.cpp
     engine/core/config.cpp
     engine/core/log.cpp
     engine/core/scene_stack.cpp
     engine/core/timing.cpp
+    engine/debug/debug_text.cpp
+    engine/gfx/camera.cpp
     engine/gfx/draw.cpp
     engine/gfx/image.cpp
     engine/gfx/integer_scale.cpp
+    engine/gfx/palette.cpp
+    engine/gfx/spritesheet.cpp
+    engine/gfx/tileset.cpp
+    engine/resources/content_loader.cpp
     engine/resources/image_cache.cpp
     engine/resources/image_io.cpp
     engine/resources/stb_impl.cpp
+    engine/world/background.cpp
+    engine/world/tilemap.cpp
 )
 target_include_directories(faxanadu_engine
     PUBLIC
@@ -62,16 +71,19 @@ add_executable(faxanadu
     game/src/main.cpp
     game/src/scenes/box_scene.cpp
     game/src/scenes/pattern_scene.cpp
+    game/src/scenes/scroll_scene.cpp
 )
 target_include_directories(faxanadu PRIVATE game/src)
 target_link_libraries(faxanadu PRIVATE faxanadu_platform_pc)
 
-# Runtime files next to the executable: SDL3.dll and the engine configuration.
+# Runtime files next to the executable: SDL3.dll, engine configuration and test content.
 add_custom_command(TARGET faxanadu POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         ${FAX_SDL3_DIR}/lib/x64/SDL3.dll $<TARGET_FILE_DIR:faxanadu>/SDL3.dll
     COMMAND ${CMAKE_COMMAND} -E copy_directory
         ${CMAKE_CURRENT_SOURCE_DIR}/config $<TARGET_FILE_DIR:faxanadu>/config
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        ${CMAKE_CURRENT_SOURCE_DIR}/content $<TARGET_FILE_DIR:faxanadu>/content
     VERBATIM
 )
 
@@ -81,12 +93,21 @@ add_custom_command(TARGET faxanadu POST_BUILD
 add_executable(faxanadu_tests
     tests/unit/test_main.cpp
     tests/unit/core_tests.cpp
+    tests/unit/content_tests.cpp
     tests/unit/gfx_tests.cpp
+    tests/unit/graphics2_tests.cpp
     tests/unit/math_tests.cpp
     tests/unit/resource_tests.cpp
 )
 target_include_directories(faxanadu_tests PRIVATE tests/unit)
 target_link_libraries(faxanadu_tests PRIVATE faxanadu_engine)
+
+# Content-loading tests read content/test, so the content folder sits next to the test executable.
+add_custom_command(TARGET faxanadu_tests POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        ${CMAKE_CURRENT_SOURCE_DIR}/content $<TARGET_FILE_DIR:faxanadu_tests>/content
+    VERBATIM
+)
 
 enable_testing()
 add_test(NAME faxanadu_unit_tests COMMAND faxanadu_tests)

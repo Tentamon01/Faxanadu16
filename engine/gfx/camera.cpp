@@ -1,0 +1,56 @@
+#include "gfx/camera.h"
+
+#include <algorithm>
+
+namespace fax {
+
+void Camera::set_view_size(int width, int height) {
+    view_width_ = std::max(width, 0);
+    view_height_ = std::max(height, 0);
+    clamp();
+}
+
+void Camera::set_world_size(int width, int height) {
+    world_width_ = std::max(width, 0);
+    world_height_ = std::max(height, 0);
+    clamp();
+}
+
+void Camera::set_dead_zone(const math::Rect& zone) {
+    dead_zone_ = zone;
+}
+
+void Camera::snap_to(int target_x, int target_y) {
+    x_ = target_x - view_width_ / 2;
+    y_ = target_y - view_height_ / 2;
+    clamp();
+}
+
+void Camera::follow(int target_x, int target_y) {
+    // Target position relative to the view.
+    const int rel_x = target_x - x_;
+    const int rel_y = target_y - y_;
+
+    if (rel_x < dead_zone_.x) {
+        x_ -= dead_zone_.x - rel_x;
+    } else if (rel_x >= dead_zone_.right()) {
+        x_ += rel_x - (dead_zone_.right() - 1);
+    }
+
+    if (rel_y < dead_zone_.y) {
+        y_ -= dead_zone_.y - rel_y;
+    } else if (rel_y >= dead_zone_.bottom()) {
+        y_ += rel_y - (dead_zone_.bottom() - 1);
+    }
+
+    clamp();
+}
+
+void Camera::clamp() {
+    const int max_x = std::max(0, world_width_ - view_width_);
+    const int max_y = std::max(0, world_height_ - view_height_);
+    x_ = std::clamp(x_, 0, max_x);
+    y_ = std::clamp(y_, 0, max_y);
+}
+
+}  // namespace fax

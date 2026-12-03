@@ -14,7 +14,7 @@ public:
 
     const char* name() const override { return "box"; }
     void update(const InputState& input, SceneCommands& commands) override;
-    void render(Image& target) override;
+    void render(Image& target, const FrameInfo& info) override;
 
     // Position of the box's top-left corner in 1/16 px units.
     math::Coord x() const { return x_; }

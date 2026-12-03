@@ -7,12 +7,13 @@ This project is not affiliated with or endorsed by Hudson Soft, Nihon Falcom, Ko
 
 ## Status
 
-**Milestone 1 – Core engine: implemented and tested on Windows (Debug).** Window, fixed-step loop, scene stack, integer-scaled presentation, PNG loading and the unit test suite are in place.
+**Milestone 2 – Graphics engine: implemented and tested on Windows (Debug).** Sprites, tilesets with animated tiles, tilemaps with collision layers, parallax backgrounds, a dead-zone camera, data-driven animation, validated JSON content and a debug overlay are in place. The test scene scrolls a map with the hero on it. The hero has no gravity yet (Milestone 3).
 
 - Build and run: [BUILD_INSTRUCTIONS.md](BUILD_INSTRUCTIONS.md)
 - Known issues: [KNOWN_ISSUES.md](KNOWN_ISSUES.md)
 - Changes: [CHANGELOG.md](CHANGELOG.md)
-- Verification screenshot (384x216 internal framebuffer): [docs/screenshots/milestone1_pattern_384x216.png](docs/screenshots/milestone1_pattern_384x216.png)
+- Content formats: [docs/CONTENT_FORMAT.md](docs/CONTENT_FORMAT.md)
+- Screenshots (384x216 internal framebuffer): [Milestone 2 scroll scene](docs/screenshots/milestone2_scroll_debug_384x216.png), [Milestone 1 pattern](docs/screenshots/milestone1_pattern_384x216.png)
 
 Design documents:
 

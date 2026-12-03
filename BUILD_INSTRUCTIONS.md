@@ -35,11 +35,15 @@ If `cmake` is not on PATH, use the full path to the executable.
 
 ## Run the unit tests
 
+The content tests read `content/test/`, which the build copies next to the test executable.
+Run the tests from that folder:
+
 ```powershell
-.\build\windows-msvc\Debug\faxanadu_tests.exe
+Set-Location .\build\windows-msvc\Debug
+.\faxanadu_tests.exe
 ```
 
-Expected output ends with `37 tests, 0 failed` and exit code 0.
+Expected output ends with `70 tests, 0 failed` and exit code 0.
 
 ## Run the game
 
@@ -47,32 +51,48 @@ Expected output ends with `37 tests, 0 failed` and exit code 0.
 .\build\windows-msvc\Debug\faxanadu.exe
 ```
 
-The post-build step copies `SDL3.dll` and `config/` next to the executable.
+The game starts in the scroll test scene (Milestone 2). The post-build step copies `SDL3.dll`,
+`config/` and `content/` next to the executable. If you change the content files, copy the
+`content` folder again or relink the game.
 
-Controls (Milestone 1 test scenes):
+Controls:
 
 | Action | Keys |
 |---|---|
-| Move (box scene) | Arrow keys or W A S D |
-| Jump / Attack / Magic / Item | Z / X / C / V (alternatives: Space, J, K, L) |
-| Start | Enter (pattern scene: quit; box scene: quit) |
-| Select | Tab: switch between the pattern and box scenes |
+| Move | Arrow keys or W A S D (scroll scene: free movement; blocked by solid tiles) |
+| Jump / Attack / Magic / Item | Z / X / C / V (alternatives: Space, J, K, L). Not used yet. |
+| Debug overlay | F1 (or the ` key) |
+| Scene switch | Tab (scroll -> pattern -> box -> pattern) |
+| Start | Enter: quit (in the scroll scene) |
 | Fullscreen | F11 |
 | Quit | Escape, or close the window |
+
+Scenes: `scroll` (default: map, parallax, animated water, camera, hero), `pattern` (colour bars), `box` (box movement).
 
 ## Command-line options
 
 | Option | Meaning |
 |---|---|
 | `--config <path>` | Engine config file. Default `config/engine.json` (relative to the working directory). |
+| `--scene <name>` | Start scene: `scroll` (default), `pattern` or `box`. |
+| `--debug` | Start with the debug overlay on. |
 | `--screenshot <file.png>` | Save the internal framebuffer as a PNG when the run ends. |
 | `--frames <n>` | Stop after `n` displayed frames. Use with `--screenshot` to run without watching the window. |
 
-Example, headless render check:
+Example, headless render check of the scroll scene with the overlay:
 
 ```powershell
-.\build\windows-msvc\Debug\faxanadu.exe --frames 120 --screenshot out.png
+.\build\windows-msvc\Debug\faxanadu.exe --debug --frames 150 --screenshot out.png
 ```
+
+## Regenerate the test content
+
+```powershell
+python tools/content/gen_test_assets.py
+```
+
+Needs Pillow (`pip install pillow`). After regenerating, copy `content` into the build folder or relink.
+The content format is described in [docs/CONTENT_FORMAT.md](docs/CONTENT_FORMAT.md).
 
 ## Configuration
 

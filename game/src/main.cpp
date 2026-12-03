@@ -17,12 +17,16 @@
 #include "core/config.h"
 #include "core/log.h"
 #include "platform/pc/sdl_platform.h"
+#include "scenes/box_scene.h"
 #include "scenes/pattern_scene.h"
+#include "scenes/scroll_scene.h"
 
 namespace {
 
 struct CommandLine {
     std::string config_path = "config/engine.json";
+    std::string start_scene = "scroll";  // scroll | pattern | box
+    bool debug_overlay = false;          // --debug: start with the F1 overlay on
     fax::RunOptions run;
 };
 
@@ -32,6 +36,10 @@ bool parse_arguments(int argc, char** argv, CommandLine& out) {
         const bool has_value = i + 1 < argc;
         if (arg == "--config" && has_value) {
             out.config_path = argv[++i];
+        } else if (arg == "--scene" && has_value) {
+            out.start_scene = argv[++i];
+        } else if (arg == "--debug") {
+            out.debug_overlay = true;
         } else if (arg == "--screenshot" && has_value) {
             out.run.screenshot_path = argv[++i];
         } else if (arg == "--frames" && has_value) {
@@ -69,9 +77,23 @@ int main(int argc, char** argv) {
         platform_options.source_width = config.render.internal_width;
         platform_options.source_height = config.render.internal_height;
 
+        std::unique_ptr<fax::Scene> scene;
+        if (cli.start_scene == "scroll") {
+            scene = std::make_unique<fax::game::ScrollScene>(config.render.internal_width,
+                                                             config.render.internal_height,
+                                                             cli.debug_overlay);
+        } else if (cli.start_scene == "pattern") {
+            scene = std::make_unique<fax::game::PatternScene>();
+        } else if (cli.start_scene == "box") {
+            scene = std::make_unique<fax::game::BoxScene>();
+        } else {
+            fax::log::error(std::format("unknown scene '{}' (use scroll, pattern or box)", cli.start_scene));
+            return 2;
+        }
+
         fax::SdlPlatform platform(platform_options);
         fax::Application app(config, platform);
-        return app.run(std::make_unique<fax::game::PatternScene>(), cli.run);
+        return app.run(std::move(scene), cli.run);
     } catch (const std::exception& e) {
         fax::log::error(e.what());
         return 1;

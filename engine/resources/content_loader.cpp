@@ -1,0 +1,422 @@
+#include "resources/content_loader.h"
+
+#include <filesystem>
+#include <format>
+#include <fstream>
+#include <iterator>
+
+#include <nlohmann/json.hpp>
+
+#include "resources/image_io.h"
+
+namespace fax {
+
+namespace {
+
+using nlohmann::json;
+namespace fs = std::filesystem;
+
+// Where we are in a document, for error messages.
+struct Loc {
+    std::string file;
+    std::string path;  // e.g. "animations[0].frames[2].ticks"; empty at the root
+
+    Loc child(const std::string& key) const {
+        return Loc{file, path.empty() ? key : path + "." + key};
+    }
+    Loc index(std::size_t i) const {
+        return Loc{file, path + "[" + std::to_string(i) + "]"};
+    }
+    std::string error(const std::string& message) const {
+        return path.empty() ? std::format("{}: {}", file, message)
+                            : std::format("{}: {}: {}", file, path, message);
+    }
+};
+
+std::string resolve_relative(const std::string& base_file, const std::string& relative) {
+    return (fs::path(base_file).parent_path() / relative).lexically_normal().generic_string();
+}
+
+// Reads a JSON document and checks its "schema" and "version" header.
+bool read_document(const std::string& path, const char* expected_schema, json& doc, std::string& error) {
+    std::ifstream file{fs::path(path), std::ios::binary};
+    if (!file) {
+        error = std::format("{}: cannot open file", path);
+        return false;
+    }
+    const std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+
+    try {
+        doc = json::parse(text);
+    } catch (const json::exception& e) {
+        error = std::format("{}: invalid JSON: {}", path, e.what());
+        return false;
+    }
+    const Loc root{path, ""};
+    if (!doc.is_object()) {
+        error = root.error("top level must be a JSON object");
+        return false;
+    }
+    if (doc.value("schema", std::string()) != expected_schema) {
+        error = root.error(std::format("schema must be \"{}\"", expected_schema));
+        return false;
+    }
+    if (!doc.contains("version") || doc["version"] != 1) {
+        error = root.error("unsupported or missing version (this engine reads version 1)");
+        return false;
+    }
+    return true;
+}
+
+bool get_int(const json& obj, const char* key, int min, int max, int& out, const Loc& at, std::string& error) {
+    const Loc field = at.child(key);
+    const auto it = obj.find(key);
+    if (it == obj.end()) {
+        error = field.error("missing required field");
+        return false;
+    }
+    if (!it->is_number_integer()) {
+        error = field.error("expected an integer");
+        return false;
+    }
+    const long long value = it->get<long long>();
+    if (value < min || value > max) {
+        error = field.error(std::format("{} is outside the allowed range {}..{}", value, min, max));
+        return false;
+    }
+    out = static_cast<int>(value);
+    return true;
+}
+
+bool get_int_or(const json& obj, const char* key, int min, int max, int fallback, int& out,
+                const Loc& at, std::string& error) {
+    if (!obj.contains(key)) {
+        out = fallback;
+        return true;
+    }
+    return get_int(obj, key, min, max, out, at, error);
+}
+
+bool get_bool_or(const json& obj, const char* key, bool fallback, bool& out, const Loc& at, std::string& error) {
+    const auto it = obj.find(key);
+    if (it == obj.end()) {
+        out = fallback;
+        return true;
+    }
+    if (!it->is_boolean()) {
+        error = at.child(key).error("expected true or false");
+        return false;
+    }
+    out = it->get<bool>();
+    return true;
+}
+
+bool get_string(const json& obj, const char* key, std::string& out, const Loc& at, std::string& error) {
+    const auto it = obj.find(key);
+    if (it == obj.end()) {
+        error = at.child(key).error("missing required field");
+        return false;
+    }
+    if (!it->is_string() || it->get<std::string>().empty()) {
+        error = at.child(key).error("expected a non-empty string");
+        return false;
+    }
+    out = it->get<std::string>();
+    return true;
+}
+
+bool get_array(const json& obj, const char* key, const json*& out, const Loc& at, std::string& error) {
+    const auto it = obj.find(key);
+    if (it == obj.end()) {
+        error = at.child(key).error("missing required field");
+        return false;
+    }
+    if (!it->is_array()) {
+        error = at.child(key).error("expected an array");
+        return false;
+    }
+    out = &*it;
+    return true;
+}
+
+bool get_object(const json& obj, const char* key, const json*& out, const Loc& at, std::string& error) {
+    const auto it = obj.find(key);
+    if (it == obj.end()) {
+        error = at.child(key).error("missing required field");
+        return false;
+    }
+    if (!it->is_object()) {
+        error = at.child(key).error("expected an object");
+        return false;
+    }
+    out = &*it;
+    return true;
+}
+
+// Loads an image referenced by a file, converted to indexed form with its own palette.
+bool load_indexed_image(const std::string& image_path, const Loc& at, IndexedImage& out, Palette& palette,
+                        std::string& error) {
+    Image rgba;
+    std::string png_error;
+    if (!load_png(image_path, rgba, png_error)) {
+        error = at.error(png_error);
+        return false;
+    }
+    std::string convert_error;
+    if (!indexed_from_rgba(rgba, out, palette, convert_error)) {
+        error = at.error(std::format("{}: {}", image_path, convert_error));
+        return false;
+    }
+    return true;
+}
+
+// "frames" array of {"cell": n, "ticks": n} objects for animations.
+bool load_frames(const json& clip, int cell_count, AnimationClip& out, const Loc& at, std::string& error) {
+    const json* frames = nullptr;
+    if (!get_array(clip, "frames", frames, at, error)) return false;
+    if (frames->empty()) {
+        error = at.child("frames").error("must contain at least one frame");
+        return false;
+    }
+    for (std::size_t i = 0; i < frames->size(); ++i) {
+        const json& item = (*frames)[i];
+        const Loc frame_at = at.child("frames").index(i);
+        if (!item.is_object()) {
+            error = frame_at.error("expected an object");
+            return false;
+        }
+        AnimationFrame frame;
+        if (!get_int(item, "cell", 0, cell_count - 1, frame.cell, frame_at, error)) return false;
+        if (!get_int(item, "ticks", 1, 600, frame.ticks, frame_at, error)) return false;
+        out.frames.push_back(frame);
+    }
+    return true;
+}
+
+constexpr int kMaxCollisionValue = 4;
+
+}  // namespace
+
+bool load_tileset_asset(const std::string& path, Tileset& out, std::string& error) {
+    json doc;
+    if (!read_document(path, "faxanadu.tileset", doc, error)) return false;
+    const Loc root{path, ""};
+
+    std::string image_name;
+    int tile_size = 0;
+    if (!get_string(doc, "image", image_name, root, error)) return false;
+    if (!get_int(doc, "tile_size", 1, 256, tile_size, root, error)) return false;
+
+    IndexedImage image;
+    Palette palette;
+    if (!load_indexed_image(resolve_relative(path, image_name), root.child("image"), image, palette, error)) {
+        return false;
+    }
+    if (image.width() % tile_size != 0 || image.height() % tile_size != 0) {
+        error = root.child("tile_size").error(std::format("image {}x{} is not a whole number of {}-pixel tiles",
+                                                          image.width(), image.height(), tile_size));
+        return false;
+    }
+
+    Tileset tileset(std::move(image), palette, tile_size);
+    if (doc.contains("animations")) {
+        const json* animations = nullptr;
+        if (!get_array(doc, "animations", animations, root, error)) return false;
+        for (std::size_t i = 0; i < animations->size(); ++i) {
+            const json& item = (*animations)[i];
+            const Loc at = root.child("animations").index(i);
+            if (!item.is_object()) {
+                error = at.error("expected an object");
+                return false;
+            }
+            TileAnimation animation;
+            if (!get_int(item, "tile", 0, tileset.tile_count() - 1, animation.tile, at, error)) return false;
+            if (!get_int(item, "ticks_per_frame", 1, 600, animation.ticks_per_frame, at, error)) return false;
+
+            const json* frames = nullptr;
+            if (!get_array(item, "frames", frames, at, error)) return false;
+            if (frames->empty()) {
+                error = at.child("frames").error("must contain at least one tile id");
+                return false;
+            }
+            for (std::size_t f = 0; f < frames->size(); ++f) {
+                const Loc frame_at = at.child("frames").index(f);
+                if (!(*frames)[f].is_number_integer()) {
+                    error = frame_at.error("expected a tile id");
+                    return false;
+                }
+                const auto id = (*frames)[f].get<long long>();
+                if (id < 0 || id >= tileset.tile_count()) {
+                    error = frame_at.error(std::format("tile {} is not in the tileset (has {})", id,
+                                                       tileset.tile_count()));
+                    return false;
+                }
+                animation.frames.push_back(static_cast<int>(id));
+            }
+            tileset.add_animation(std::move(animation));
+        }
+    }
+
+    out = std::move(tileset);
+    return true;
+}
+
+bool load_spritesheet_asset(const std::string& path, SpriteSheetAsset& out, std::string& error) {
+    json doc;
+    if (!read_document(path, "faxanadu.spritesheet", doc, error)) return false;
+    const Loc root{path, ""};
+
+    std::string image_name;
+    if (!get_string(doc, "image", image_name, root, error)) return false;
+
+    const json* cell = nullptr;
+    if (!get_array(doc, "cell", cell, root, error)) return false;
+    if (cell->size() != 2 || !(*cell)[0].is_number_integer() || !(*cell)[1].is_number_integer()) {
+        error = root.child("cell").error("expected [width, height] as two integers");
+        return false;
+    }
+    const auto cell_w = (*cell)[0].get<long long>();
+    const auto cell_h = (*cell)[1].get<long long>();
+    if (cell_w < 1 || cell_h < 1 || cell_w > 512 || cell_h > 512) {
+        error = root.child("cell").error("width and height must be 1..512");
+        return false;
+    }
+
+    IndexedImage image;
+    Palette palette;
+    if (!load_indexed_image(resolve_relative(path, image_name), root.child("image"), image, palette, error)) {
+        return false;
+    }
+    if (image.width() % cell_w != 0 || image.height() % cell_h != 0) {
+        error = root.child("cell").error(std::format("image {}x{} is not a whole number of {}x{} cells",
+                                                     image.width(), image.height(), cell_w, cell_h));
+        return false;
+    }
+
+    SpriteSheet sheet(std::move(image), palette, static_cast<int>(cell_w), static_cast<int>(cell_h));
+    AnimationSet animations;
+
+    const json* clips = nullptr;
+    if (!get_object(doc, "animations", clips, root, error)) return false;
+    for (const auto& [name, value] : clips->items()) {
+        const Loc at = root.child("animations").child(name);
+        if (!value.is_object()) {
+            error = at.error("expected an object");
+            return false;
+        }
+        AnimationClip clip;
+        clip.name = name;
+        if (!get_bool_or(value, "loop", true, clip.loop, at, error)) return false;
+        if (!load_frames(value, sheet.cell_count(), clip, at, error)) return false;
+        animations.add(std::move(clip));
+    }
+
+    out.sheet = std::move(sheet);
+    out.animations = std::move(animations);
+    return true;
+}
+
+bool load_map_asset(const std::string& path, MapAsset& out, std::string& error) {
+    json doc;
+    if (!read_document(path, "faxanadu.map", doc, error)) return false;
+    const Loc root{path, ""};
+
+    std::string tileset_name;
+    int width = 0;
+    int height = 0;
+    if (!get_string(doc, "tileset", tileset_name, root, error)) return false;
+    if (!get_int(doc, "width", 1, 4096, width, root, error)) return false;
+    if (!get_int(doc, "height", 1, 4096, height, root, error)) return false;
+
+    MapAsset asset;
+    if (!load_tileset_asset(resolve_relative(path, tileset_name), asset.tileset, error)) return false;
+
+    const auto cell_total = static_cast<std::size_t>(width) * static_cast<std::size_t>(height);
+
+    const json* tiles = nullptr;
+    if (!get_array(doc, "tiles", tiles, root, error)) return false;
+    if (tiles->size() != cell_total) {
+        error = root.child("tiles").error(std::format("expected {} entries (width * height), got {}",
+                                                      cell_total, tiles->size()));
+        return false;
+    }
+    std::vector<std::uint16_t> tile_ids(cell_total, 0);
+    for (std::size_t i = 0; i < cell_total; ++i) {
+        const Loc at = root.child("tiles").index(i);
+        if (!(*tiles)[i].is_number_integer()) {
+            error = at.error("expected a tile id");
+            return false;
+        }
+        const auto id = (*tiles)[i].get<long long>();
+        if (id < 0 || id >= asset.tileset.tile_count()) {
+            error = at.error(std::format("tile {} is not in the tileset (has {})", id, asset.tileset.tile_count()));
+            return false;
+        }
+        tile_ids[i] = static_cast<std::uint16_t>(id);
+    }
+
+    const json* collision = nullptr;
+    if (!get_array(doc, "collision", collision, root, error)) return false;
+    if (collision->size() != cell_total) {
+        error = root.child("collision").error(std::format("expected {} entries (width * height), got {}",
+                                                          cell_total, collision->size()));
+        return false;
+    }
+    std::vector<std::uint8_t> collision_values(cell_total, 0);
+    for (std::size_t i = 0; i < cell_total; ++i) {
+        const Loc at = root.child("collision").index(i);
+        if (!(*collision)[i].is_number_integer()) {
+            error = at.error("expected a collision value");
+            return false;
+        }
+        const auto value = (*collision)[i].get<long long>();
+        if (value < 0 || value > kMaxCollisionValue) {
+            error = at.error(std::format("collision value {} is outside 0..{} (0 none, 1 solid, 2 one-way up, 3 ladder, 4 hazard)",
+                                         value, kMaxCollisionValue));
+            return false;
+        }
+        collision_values[i] = static_cast<std::uint8_t>(value);
+    }
+
+    asset.tilemap = Tilemap(width, height, asset.tileset.tile_size(), std::move(tile_ids), std::move(collision_values));
+
+    if (doc.contains("backgrounds")) {
+        const json* layers = nullptr;
+        if (!get_array(doc, "backgrounds", layers, root, error)) return false;
+        for (std::size_t i = 0; i < layers->size(); ++i) {
+            const json& item = (*layers)[i];
+            const Loc at = root.child("backgrounds").index(i);
+            if (!item.is_object()) {
+                error = at.error("expected an object");
+                return false;
+            }
+            BackgroundLayer layer;
+            std::string image_name;
+            if (!get_string(item, "image", image_name, at, error)) return false;
+            if (!get_int(item, "parallax_num", 0, 64, layer.parallax_num, at, error)) return false;
+            if (!get_int(item, "parallax_den", 1, 64, layer.parallax_den, at, error)) return false;
+            if (!get_int_or(item, "y", -4096, 4096, 0, layer.y, at, error)) return false;
+            if (!get_bool_or(item, "repeat_x", true, layer.repeat_x, at, error)) return false;
+
+            std::string png_error;
+            if (!load_png(resolve_relative(path, image_name), layer.image, png_error)) {
+                error = at.child("image").error(png_error);
+                return false;
+            }
+            asset.backgrounds.push_back(std::move(layer));
+        }
+    }
+
+    if (doc.contains("spawn")) {
+        const json* spawn = nullptr;
+        if (!get_object(doc, "spawn", spawn, root, error)) return false;
+        const Loc at = root.child("spawn");
+        if (!get_int(*spawn, "x", 0, width * asset.tileset.tile_size(), asset.spawn_x, at, error)) return false;
+        if (!get_int(*spawn, "y", 0, height * asset.tileset.tile_size(), asset.spawn_y, at, error)) return false;
+    }
+
+    out = std::move(asset);
+    return true;
+}
+
+}  // namespace fax

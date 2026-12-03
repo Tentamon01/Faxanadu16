@@ -13,6 +13,8 @@ struct Rect {
     constexpr int bottom() const { return y + h; }
     constexpr bool empty() const { return w <= 0 || h <= 0; }
 
+    friend constexpr bool operator==(const Rect&, const Rect&) = default;
+
     constexpr bool contains(int px, int py) const {
         return px >= x && py >= y && px < right() && py < bottom();
     }

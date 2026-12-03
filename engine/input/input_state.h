@@ -17,6 +17,7 @@ enum class Action : std::uint8_t {
     Item,
     Start,
     Select,
+    Debug,   // toggles the debug overlay (development builds)
     Count
 };
 

@@ -125,7 +125,7 @@ public:
     void on_enter() override { g_events->push_back("enter:" + id_); }
     void on_exit() override { g_events->push_back("exit:" + id_); }
     void update(const InputState&, SceneCommands&) override {}
-    void render(Image&) override {}
+    void render(Image&, const FrameInfo&) override {}
 
 private:
     std::string id_;

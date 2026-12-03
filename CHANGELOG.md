@@ -1,6 +1,34 @@
 # Changelog
 
-## Unreleased – Milestone 1: Core engine
+## Unreleased – Milestone 2: Graphics engine
+
+### Added
+- Indexed-colour art: palette extraction from PNG (up to 15 opaque colours plus transparency), palettes of 16 entries (`gfx/palette`).
+- Sprite sheets with grid cells and draw with transparency and horizontal flip (`gfx/spritesheet`).
+- Tilesets with numbered tiles, empty tile 0, and data-driven tile animation driven by the logic tick (`gfx/tileset`).
+- Tilemaps with a collision layer (none, solid, one-way up, ladder, hazard), point and box collision queries, and visible-only drawing (`world/tilemap`).
+- Background layers with horizontal parallax and wrap (`world/background`).
+- Camera with a dead zone, world clamping, and snap-to (`gfx/camera`).
+- Data-driven animation clips and a clip player with looping and non-looping modes (`anim/animation`).
+- JSON content loader for tilesets, sprite sheets and maps. Every file is validated before use; errors name the file and field (`resources/content_loader`). Format documented in `docs/CONTENT_FORMAT.md`.
+- Built-in 3x5 debug font and an overlay: FPS, hero and camera position, tick count, hazard count, solid-cell and hero-box outlines (`debug/debug_text`). F1 toggles it; `--debug` starts with it on.
+- Scroll test scene (default) loading `content/test/`: a 96x16-tile map with two parallax layers, animated water in a pit, a one-way platform, a wall, and a hero with idle and walk animations.
+- Scene API now passes `FrameInfo` (FPS, logic tick count) to `render()`.
+- `--scene` command-line option (scroll, pattern, box).
+- Test content generator `tools/content/gen_test_assets.py` (Pillow, development only). Art is original and procedural.
+- 70 unit tests (up from 37), including content validation errors, camera dead zone and clamp, animation timing, palette limits, tile animation, and parallax wrap.
+
+### Verified
+- `faxanadu_tests`: 70 tests, 0 failed (Debug, x64, run from the Debug folder).
+- Headless run with `--debug`: the scroll scene renders the sky, hills, ground, one-way platform, hero and overlay (screenshot in `docs/screenshots/milestone2_scroll_debug_384x216.png`).
+- Live window: the Right arrow moved the hero about 180 pixels in 1.5 s, with the walk cycle visible; the overlay coordinates changed to match.
+
+### Fixed during the milestone
+- Sky art was 128 px tall, leaving a black band under it at the default view height. Regenerated at 216 px.
+- Test map spawn point put the hero inside the ground. Moved to y=160.
+- `any_cell_with` used truncating division for boxes that start or end in negative space. Now uses floor division.
+
+## Milestone 1: Core engine
 
 ### Added
 - CMake project (`CMakeLists.txt`, `CMakePresets.json`) for Visual Studio 2026 x64.

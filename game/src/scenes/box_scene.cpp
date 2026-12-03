@@ -33,7 +33,7 @@ void BoxScene::update(const InputState& input, SceneCommands& commands) {
     }
 }
 
-void BoxScene::render(Image& target) {
+void BoxScene::render(Image& target, const FrameInfo&) {
     screen_width_ = target.width();
     screen_height_ = target.height();
 

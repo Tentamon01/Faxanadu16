@@ -29,6 +29,7 @@ constexpr KeyBinding kKeyBindings[] = {
     {Action::Item,   {SDL_SCANCODE_V,      SDL_SCANCODE_L}},
     {Action::Start,  {SDL_SCANCODE_RETURN, SDL_SCANCODE_KP_ENTER}},
     {Action::Select, {SDL_SCANCODE_TAB,    SDL_SCANCODE_BACKSPACE}},
+    {Action::Debug,  {SDL_SCANCODE_F1,     SDL_SCANCODE_GRAVE}},
 };
 
 }  // namespace

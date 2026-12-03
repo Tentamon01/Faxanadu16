@@ -16,7 +16,7 @@ void PatternScene::update(const InputState& input, SceneCommands& commands) {
     }
 }
 
-void PatternScene::render(Image& target) {
+void PatternScene::render(Image& target, const FrameInfo&) {
     const int w = target.width();
     const int h = target.height();
 

@@ -1,0 +1,45 @@
+{
+  "schema": "faxanadu.spritesheet",
+  "version": 1,
+  "image": "../assets/hero.png",
+  "cell": [
+    24,
+    24
+  ],
+  "animations": {
+    "idle": {
+      "loop": true,
+      "frames": [
+        {
+          "cell": 0,
+          "ticks": 30
+        },
+        {
+          "cell": 1,
+          "ticks": 30
+        }
+      ]
+    },
+    "walk": {
+      "loop": true,
+      "frames": [
+        {
+          "cell": 2,
+          "ticks": 6
+        },
+        {
+          "cell": 3,
+          "ticks": 6
+        },
+        {
+          "cell": 4,
+          "ticks": 6
+        },
+        {
+          "cell": 5,
+          "ticks": 6
+        }
+      ]
+    }
+  }
+}

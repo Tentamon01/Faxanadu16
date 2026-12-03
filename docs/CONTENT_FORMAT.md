@@ -1,0 +1,107 @@
+# Content Format (version 1)
+
+Status: implemented for Milestone 2 (tilesets, sprite sheets with animations, maps with backgrounds).
+Loader: `engine/resources/content_loader.cpp`. Test content: `content/test/`.
+
+## Rules for every file
+
+- UTF-8 JSON. Top level is an object.
+- `"schema"` names the file type (`faxanadu.tileset`, `faxanadu.spritesheet`, `faxanadu.map`).
+- `"version"` must be `1`. Unknown versions are rejected with a message.
+- File paths inside a file are relative to that file's folder. Absolute paths also work.
+- Images are PNG. Opaque colours in one image must not exceed 15 (palette index 0 is transparent).
+  Pixels with alpha below 128 are transparent.
+- Validation runs on the whole file before anything is used. Errors name the file and the field path:
+
+  ```
+  content/test/maps/test_field.json: tiles[12]: tile 300 is not in the tileset (has 32)
+  ```
+
+## Tileset: `faxanadu.tileset`
+
+```json
+{
+  "schema": "faxanadu.tileset",
+  "version": 1,
+  "image": "../assets/tiles.png",
+  "tile_size": 16,
+  "animations": [
+    { "tile": 5, "frames": [5, 6, 7], "ticks_per_frame": 10 }
+  ]
+}
+```
+
+- Tiles are numbered left to right, top to bottom. **Tile 0 is empty** and is never drawn.
+- `animations` is optional. Each animated tile cycles through `frames` at `ticks_per_frame` logic
+  updates per frame (60 updates = 1 second at the default rate).
+
+## Sprite sheet: `faxanadu.spritesheet`
+
+```json
+{
+  "schema": "faxanadu.spritesheet",
+  "version": 1,
+  "image": "../assets/hero.png",
+  "cell": [24, 24],
+  "animations": {
+    "idle": { "loop": true, "frames": [ { "cell": 0, "ticks": 30 }, { "cell": 1, "ticks": 30 } ] },
+    "walk": { "loop": true, "frames": [ { "cell": 2, "ticks": 6 }, { "cell": 3, "ticks": 6 } ] }
+  }
+}
+```
+
+- Cells are numbered left to right, top to bottom. The image size must be a whole number of cells.
+- `loop` defaults to `true`. A non-looping clip stops on its last frame.
+- Every frame needs `cell` (0 up to the cell count minus one) and `ticks` (1 to 600).
+- Animations are data. Game code asks for them by name (`"idle"`, `"walk"`) and never hardcodes frame numbers.
+
+## Map: `faxanadu.map`
+
+```json
+{
+  "schema": "faxanadu.map",
+  "version": 1,
+  "tileset": "../tilesets/field.json",
+  "width": 96,
+  "height": 16,
+  "tiles": [0, 0, 1, "..."],
+  "collision": [0, 0, 1, "..."],
+  "backgrounds": [
+    { "image": "../assets/sky.png", "parallax_num": 0, "parallax_den": 1, "repeat_x": true, "y": 0 }
+  ],
+  "spawn": { "x": 32, "y": 160 }
+}
+```
+
+- `tiles` and `collision` each hold exactly `width * height` entries, row by row (cell (x, y) is at index `y * width + x`).
+- Tile ids must exist in the tileset.
+- Collision values:
+
+  | Value | Name | Meaning |
+  |---|---|---|
+  | 0 | none | free space |
+  | 1 | solid | blocks movement |
+  | 2 | one_way_up | solid only when landing from above (applied by the player controller, Milestone 3) |
+  | 3 | ladder | climbable (reserved; no behaviour yet) |
+  | 4 | hazard | hurts on contact (the test scene resets the hero to the spawn point) |
+
+- `backgrounds` is optional and drawn in order, first = furthest back.
+  - `parallax_num / parallax_den` sets the horizontal scroll rate relative to the camera (0/1 fixed, 1/3 slow, 1/1 moves with the world). Both are integers; `parallax_den` is at least 1.
+  - `repeat_x` wraps the image horizontally.
+  - `y` is the screen row of the image's top edge. Vertical parallax is not implemented yet.
+- `spawn` is optional and in pixels. It defaults to (0, 0).
+
+## Test content generator
+
+`tools/content/gen_test_assets.py` writes everything under `content/test/` from code (original procedural art).
+It needs Pillow and is a development tool only. The game does not depend on it.
+
+```powershell
+python tools/content/gen_test_assets.py
+```
+
+## Not yet in version 1
+
+- String IDs and `content/ids.json` (the planned append-only registry; not needed until more than one content type refers to another by ID).
+- Entities, NPCs, dialogue, items, quests, events. These come with their milestones.
+- Palette swaps and per-area palette sets.
