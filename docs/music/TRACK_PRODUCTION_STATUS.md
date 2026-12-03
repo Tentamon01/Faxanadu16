@@ -7,7 +7,7 @@ here when it leaves that stage.
 
 | ID | Stage | Updated | Notes |
 |---|---|---|---|
-| S01 | Melody and arrangement sketch (not approved) | 2026-12-03 | see briefs/S01_main_title.md |
+| S01 | Melody and arrangement sketch (not approved) | 2026-12-03 | sketch 3, recorded instruments; see briefs/S01_main_title.md |
 
 ## Waiting for approval
 

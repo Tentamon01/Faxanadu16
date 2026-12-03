@@ -1,8 +1,9 @@
-# S01 Main title: "The World Tree" (sketch 2)
+# S01 Main title: "The World Tree" (sketch 3)
 
 Status: melody and arrangement **sketch**, awaiting the director's ears. Not approved.
 
-Build: `node tools/music/s01_title.mjs` writes `audio/renders/sketches/s01_title_sketch2.wav` (not committed).
+Build: `python tools/music/prepare_samples.py`, then `node tools/music/s01_title.mjs` writes `audio/renders/sketches/s01_title_sketch3.wav` (not committed).
+Recordings and licence: [SAMPLE_SOURCES.md](../SAMPLE_SOURCES.md).
 
 | Item | Value |
 |---|---|
@@ -27,8 +28,8 @@ Chords (one per bar):
 
 | Item | Used |
 |---|---|
-| Voices | 8 of 8: bass, strings, third part, harp, horn/oboe, timpani, bell/counter-melody , lead double |
-| Samples | 8 instruments, about 29 KB (budget 34 KB) |
+| Voices | 8 of 8: bass, strings, third part, harp, horn/oboe, timpani, bell/counter-melody, lead double |
+| Samples | 8 instruments, 33,858 bytes (budget 34 KB = 34,816 bytes) |
 | Song data | about 5 KB |
 | Echo | 128 ms, 16 KB (default plan is 64 ms) |
 
@@ -40,10 +41,11 @@ No sound-effect space is reserved in this sketch, so the budget must be rechecke
 - Nobody has listened to it. Only level was checked: no clipped samples.
 - Played by the preview renderer from the Anaroch project (an approximation); not run on an emulator or hardware.
 - The melody has not been checked by ear for resemblance to existing tunes.
+- Loops cut from recordings with vibrato may wobble or click audibly; only the sample step at the join was measured.
+- The horn recording is high (699 Hz) and the oboe higher (1175 Hz); played far below that, tone and vibrato speed change.
 - No PC version yet.
 
-## Changes in sketch 2
+## Changes in sketch 3
 
-Instruments rebuilt in code: attacks and one-cycle vibrato loops for strings, horn and oboe, a bowed bass,
-a plucked-string model for the harp, and a slightly detuned double of the lead on the eighth voice.
-Same notes as sketch 1. Not yet listened to by the author of the code.
+Seven instruments now come from CC0 recordings; the choir is still synthesised. Same notes as sketches 1 and 2.
+Not yet listened to by the author of the code.
