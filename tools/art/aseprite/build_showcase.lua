@@ -144,7 +144,7 @@ local function sheet(name, palette, clips)
             local g = {}
             clip[3](g, i)
             outline(g)
-            if clip[4] then clip[4](g) end
+            if clip[4] then clip[4](g, i) end
             for y = 0, H - 1 do
                 for x = 0, W - 1 do
                     local ch = g[key(x, y)]
@@ -167,7 +167,7 @@ local function chain(x, y, a1, l1, a2, l2)
 end
 
 -- ---------------------------------------------------------------------------
--- Hero: 48x48, facing right, soles on row 46, body centred near column 22.
+-- Hero: 64x48, facing right, soles on row 46, body centred near column 26.
 -- ---------------------------------------------------------------------------
 local function build_hero()
     local palette = {
@@ -179,150 +179,12 @@ local function build_hero()
         l = rgb(112, 128, 166), m = rgb(232, 238, 250),
         n = rgb(240, 190, 72),
     }
-    local tunic, far_tunic = { "d", "e", "f" }, { "d", "d", "e" }
-    local leather, far_leather = { "g", "h", "i" }, { "g", "g", "h" }
-    local cloak, steel, skin = { "j", "j", "k" }, { "l", "l", "m" }, { "a", "b", "c" }
-    local head = {
-        "....iiiii....",
-        "..iihhhhhhi..",
-        ".ihhhhhhhhhh.",
-        "ihhhhhhhhhhhi",
-        "ghhnnnnnnnnnn",
-        "ghhhhcchhcch.",
-        "ghhhbcggccgg.",
-        "gghhbcmocbmo.",
-        "gghabcccccbcc",
-        ".gghbbccccbb.",
-        ".ggg.abbaab..",
-        "..g...abbb...",
-    }
-    local head_hurt = {
-        "....iiiii....",
-        "..iihhhhhhi..",
-        ".ihhhhhhhhhh.",
-        "ihhhhhhhhhhhi",
-        "ghhnnnnnnnnnn",
-        "ghhhhcchhcch.",
-        "ghhhbgcccgcc.",
-        "gghhbcggcggc.",
-        "gghabcccccbcc",
-        ".gghbbaggabb.",
-        ".ggg.abggab..",
-        "..g...abbb...",
-    }
-
-    -- pose: bob, lean, near/far thigh and shin angles, near hand, blade angle, cape lift
-    local function draw(g, p)
-        local bob, lean = p.bob or 0, p.lean or 0
-        local hipx, hipy = 22, 32 + bob
-        local chx, chy = 22 + lean, 23 + bob
-        local lift = p.cape or 0
-        local sway = p.sway or 0
-        paint(g, poly({}, {
-            { chx - 3, chy - 3 }, { chx + 2, chy - 3 }, { chx - 2 - lift, 40 + bob - lift },
-            { chx - 7 - lift * 1.6 + sway, 42 + bob - lift * 1.3 }, { chx - 9 - lift + sway, 38 + bob - lift },
-            { chx - 7, chy + 2 } }), cloak)
-
-        local function leg(a1, a2, cloth, boot, dx)
-            local kx, ky, fx, fy = chain(hipx + dx, hipy, a1, 7, a2, 6.5)
-            paint(g, limb({}, hipx + dx, hipy, kx, ky, 2.7, 2.2), cloth)
-            paint(g, limb({}, kx, ky, fx, fy, 2.4, 2.0), boot)
-            paint(g, limb({}, fx, fy + 0.3, fx + 3.2, fy + 0.6, 1.9, 1.5), boot)
-            set(g, kx - 1, ky + 1, boot[3]); set(g, kx, ky + 1, boot[3]); set(g, kx + 1, ky + 1, boot[3])
-        end
-        local function arm(sx, sy, hx, hy, sleeve, glove)
-            local ex, ey = (sx + hx) / 2 - 1.5, (sy + hy) / 2 + 1.5
-            paint(g, limb({}, sx, sy, ex, ey, 2.3, 1.9), sleeve)
-            paint(g, limb({}, ex, ey, hx, hy, 2.0, 1.7), glove)
-            paint(g, limb({}, hx, hy, hx + 0.2, hy, 1.8, 1.8), skin)
-        end
-
-        arm(chx - 2, chy, chx + (p.farx or -5), chy + (p.fary or 8), far_tunic, far_leather)
-        leg(p.far1, p.far2, far_tunic, far_leather, -2)
-        -- tunic: shoulders to a split skirt
-        paint(g, poly({}, {
-            { chx - 5, chy - 2 }, { chx + 5, chy - 2 }, { chx + 4, chy + 6 }, { hipx + 6, hipy + 4 },
-            { hipx + 1, hipy + 3 }, { hipx - 5, hipy + 4 }, { chx - 4, chy + 6 } }), tunic)
-        leg(p.near1, p.near2, tunic, leather, 2)
-        paint(g, poly({}, { { hipx - 4, hipy - 3 }, { hipx + 4.5, hipy - 3 }, { hipx + 4.5, hipy - 0.5 },
-            { hipx - 4, hipy - 0.5 } }), leather)
-        set(g, hipx + 2, hipy - 2, "n"); set(g, hipx + 3, hipy - 2, "n")
-        -- chest strap and collar trim
-        for s = 0, 6 do set(g, chx - 3 + s, chy - 1 + s, "h"); set(g, chx - 4 + s, chy - 1 + s, "g") end
-        for s = -2, 3 do set(g, chx + s, chy - 2, "n") end
-
-        stamp(g, p.hurt and head_hurt or head, chx - 5 + (p.headx or 0), chy - 14)
-
-        -- sword behind the near hand
-        local hx, hy = chx + p.handx, chy + p.handy
-        local ang = p.blade
-        local dx, dy = math.sin(ang), -math.cos(ang)
-        local tipx, tipy = hx + dx * 17, hy + dy * 17
-        paint(g, limb({}, hx + dx * 3, hy + dy * 3, tipx, tipy, 1.5, 0.6), steel)
-        for s = 4, 14 do set(g, hx + dx * s, hy + dy * s, "m") end
-        paint(g, limb({}, hx + dx * 2.4 - dy * 3, hy + dy * 2.4 + dx * 3, hx + dx * 2.4 + dy * 3,
-            hy + dy * 2.4 - dx * 3, 1.1, 1.1), { "h", "n", "n" })
-        paint(g, limb({}, hx - dx * 2.5, hy - dy * 2.5, hx, hy, 1.0, 1.0), leather)
-        set(g, hx - dx * 3.5, hy - dy * 3.5, "n")
-        arm(chx + 3, chy, hx, hy, tunic, leather)
-        -- shoulder guard
-        paint(g, limb({}, chx - 1, chy + 0.5, chx + 1, chy + 1, 2.0, 1.7), steel)
-    end
-
-    local function idle(g, i)
-        local bob = ({ 0, 0, 1, 1 })[i + 1]
-        draw(g, { bob = bob, far1 = -0.28, far2 = -0.12, near1 = 0.30, near2 = 0.08,
-            handx = 8, handy = 7 - bob * 0.5, blade = 0.55, sway = ({ 0, 1, 1, 0 })[i + 1] })
-    end
-    local function walk(g, i)
-        local t = i / 8 * 2 * math.pi
-        local function stride(phase)
-            local thigh = math.sin(phase) * 0.62
-            local knee = math.max(0, math.cos(phase)) * 0.95
-            return thigh, thigh - knee
-        end
-        local n1, n2 = stride(t)
-        local f1, f2 = stride(t + math.pi)
-        draw(g, { bob = math.floor(math.abs(math.cos(t)) * 1.4 + 0.2) - 1, lean = 1, near1 = n1, near2 = n2,
-            far1 = f1, far2 = f2, handx = 8 - math.sin(t) * 1.5, handy = 7, blade = 0.75,
-            farx = -4 + math.sin(t) * 4, fary = 8, cape = 3 + math.sin(t * 2), sway = math.sin(t * 2) })
-    end
-    -- anticipation, raise, slash, extend, follow through, recover
-    local attack_poses = {
-        { lean = -2, handx = -1, handy = 1, blade = -0.9, near1 = 0.35, far1 = -0.35, cape = 1 },
-        { lean = -3, handx = -3, handy = -6, blade = -0.5, near1 = 0.45, far1 = -0.4, cape = 2 },
-        { lean = 3, handx = 8, handy = -4, blade = 0.9, near1 = 0.75, far1 = -0.55, cape = 6, smear = true },
-        { lean = 4, handx = 11, handy = 4, blade = 1.62, near1 = 0.85, far1 = -0.6, cape = 7 },
-        { lean = 4, handx = 9, handy = 9, blade = 2.2, near1 = 0.8, far1 = -0.55, cape = 4 },
-        { lean = 1, handx = 8, handy = 8, blade = 1.2, near1 = 0.45, far1 = -0.35, cape = 2 },
-    }
-    local function attack(g, i)
-        local p = attack_poses[i + 1]
-        p.near2, p.far2, p.bob = p.near1 - 0.55, p.far1 - 0.1, (i >= 2 and i <= 4) and 1 or 0
-        draw(g, p)
-        if p.smear then -- the arc left by the blade
-            local cx, cy = 22 + p.lean + 2, 23 + (p.bob or 0)
-            for y = 0, H - 1 do
-                for x = 0, W - 1 do
-                    local dx, dy = x - cx, y - cy
-                    local d = math.sqrt(dx * dx + dy * dy)
-                    local angle = math.deg(math.atan(dx, -dy)) -- 0 is straight up, 90 forward
-                    if angle > -35 and angle < 80 and not g[key(x, y)] then
-                        local thick = (angle + 35) / 115 * 5 -- widens towards the blade
-                        if d <= 21 and d > 21 - thick then g[key(x, y)] = d > 19.4 and "m" or "l" end
-                    end
-                end
-            end
-        end
-    end
-    local function hurt(g, i)
-        local k = ({ 1.0, 1.35, 0.7 })[i + 1]
-        draw(g, { bob = 1, lean = -4 * k, headx = -k, near1 = 0.5 * k, near2 = -0.1, far1 = -0.2, far2 = -0.7 * k,
-            handx = 7, handy = 8 - k, blade = 1.9 + 0.2 * k, farx = -7 * k, fary = 2, cape = -1, hurt = true })
-    end
-
-    -- Layered standing hero, about 5 heads tall. Drawn back to front:
-    -- cloak, back arm, body, head, weapon, front arm. Armor changes the arms and body.
+    -- Layered hero, about 5 heads tall, in 64x48 cells. Drawn back to front:
+    -- cloak, back arm, body, collar, head, weapon, front arm. Armor changes the arms and body.
+    -- All coordinates below are relative to (ox, oy); the soles rest on row 45 with the outline on 46.
+    local ox, oy = 12, 3
+    local tunic, leather = { "d", "e", "f" }, { "g", "h", "i" }
+    local skin, steel = { "a", "b", "c" }, { "l", "l", "m" }
     local head_rows = {
         "...........iiii",
         ".........iihhhhii",
@@ -638,84 +500,279 @@ local function build_hero()
         ".......................",
         "........................",
     }
-    local ox, oy = 8, 3
-    local function figure_layer(rows)
-        return function(g) stamp(g, rows, ox, oy) end
+
+    local function slice(t, first, last)
+        local part = {}
+        for r = first, last do part[#part + 1] = t[r] end
+        return part
     end
-    local function cloak_layer(g)
-        local cape = poly({}, {
-            { ox + 10, oy + 11 }, { ox + 18, oy + 12 }, { ox + 17, oy + 20 }, { ox + 16, oy + 30 },
-            { ox + 15, oy + 37 }, { ox + 12, oy + 35 }, { ox + 9, oy + 38 }, { ox + 6, oy + 36 },
-            { ox + 0, oy + 38 }, { ox + 1, oy + 30 }, { ox + 1, oy + 22 }, { ox + 2, oy + 16 },
-            { ox + 4, oy + 12 }, { ox + 7, oy + 10 } })
-        for y = 0, H - 1 do
-            for x = 0, W - 1 do
-                -- Lit outer face behind the back, shadow where the body covers it.
-                if cape[key(x, y)] then g[key(x, y)] = (x - ox < 9) and "k" or "j" end
+    local torso = { plate = slice(body_plate, 1, 25), leather = slice(body_leather, 1, 25) }
+    local standing_legs = slice(body_plate, 26, 43)
+    local back_rows = { plate = back_plate, leather = back_leather }
+    local front_rows = { plate = front_plate, leather = front_leather }
+
+    -- Hip, knee and ankle from two angles (0 = straight down, positive = forward).
+    local function leg_points(hx, hy, a)
+        local kx, ky, fx, fy = chain(hx, hy, a[1], 9, a[2], 9)
+        return { hx, hy, kx, ky, fx, fy }
+    end
+    local function draw_leg(g, q, far)
+        local hx, hy, kx, ky, fx, fy = ox + q[1], oy + q[2], ox + q[3], oy + q[4], ox + q[5], oy + q[6]
+        local cloth, boot = tunic, leather
+        if far then cloth, boot = { "d", "d", "e" }, { "g", "g", "h" } end
+        paint(g, limb({}, hx, hy, kx, ky, 2.4, 1.9), cloth)
+        paint(g, limb({}, kx, ky, fx, fy, 2.0, 1.7), boot)
+        paint(g, limb({}, fx, fy + 0.4, fx + 3, fy + 0.6, 1.6, 1.3), boot)
+        for k = -1, 1 do set(g, kx + k, ky + 1, boot[3]) end
+    end
+
+    -- Fills in the pose: where the body, legs, arms and sword are for one frame.
+    local function solve(p)
+        p.dx, p.dy = p.dx or 0, p.dy or 0
+        p.headx, p.heady = p.headx or p.dx, p.heady or p.dy
+        if p.legs then
+            local far = leg_points(11.5 + p.dx * 0.5, 25, p.legs[2])
+            local near = leg_points(16 + p.dx * 0.5, 25, p.legs[1])
+            -- Keep the lower foot on the ground unless the frame is airborne.
+            local shift = p.air and p.dy or (41 - math.max(near[6], far[6]))
+            for _, q in ipairs({ near, far }) do
+                for i = 2, 6, 2 do q[i] = q[i] + shift end
+            end
+            p.near, p.far = near, far
+            p.heady = p.heady - p.dy + shift
+            p.dy = shift
+        end
+        p.hand = p.hand or { 25.5 + p.dx, 21 + p.dy }
+        p.blade = p.blade or 0.5
+        return p
+    end
+
+    -- The cloak hangs from both shoulders and shows on both sides of the body. Moving sweeps
+    -- it backwards: the hem travels further than the cloth near the shoulders.
+    local function cloak_layer(g, p)
+        local x, y = ox + p.dx, oy + p.dy
+        local t, w = p.trail or 0, p.wave or 0
+        local function at(px, py)
+            local f = math.max(0, (py - 11) / 27) -- 0 at the shoulders, 1 at the hem
+            return { x + px - t * 1.3 * f ^ 1.3 + w * f * f, math.min(y + py - t * 0.8 * f * f, 45) }
+        end
+        local function shape(list)
+            local pts = {}
+            for _, q in ipairs(list) do pts[#pts + 1] = at(q[1], q[2]) end
+            return poly({}, pts)
+        end
+        local cape = shape({ { 8, 10 }, { 17, 10 }, { 20, 13 }, { 21, 22 }, { 22, 30 }, { 23, 37 },
+            { 19, 36 }, { 15, 38 }, { 11, 36 }, { 7, 39 }, { 3, 37 }, { 0, 38 }, { 1, 30 }, { 3, 21 },
+            { 5, 13 } })
+        local function tone(mask, ch)
+            for k in pairs(mask) do
+                if cape[k] and k % 256 < W and k // 256 < H then g[k] = ch end
             end
         end
-        -- Folds fall from the shoulder and spread towards the hem.
-        local function fold(x1, y1, x2, y2, ch)
-            for step = 0, y2 - y1 do
-                local t = step / (y2 - y1)
-                local x = math.floor(ox + x1 + (x2 - x1) * t + 0.5)
-                if cape[key(x, oy + y1 + step)] then set(g, x, oy + y1 + step, ch) end
+        tone(cape, "k")
+        -- Broad folds, widening towards the hem, and the shaded lining behind the legs.
+        tone(shape({ { 7, 15 }, { 8, 15 }, { 6, 38 }, { 3, 37 } }), "j")
+        tone(shape({ { 9, 13 }, { 18, 13 }, { 19, 37 }, { 15, 38 }, { 11, 36 }, { 9, 38 } }), "j")
+        tone(shape({ { 13, 24 }, { 14, 24 }, { 16, 38 }, { 13, 37 } }), "j")
+    end
+    -- A narrow collar and clasp where the cloak is fastened.
+    local function collar_layer(g, p)
+        local x, y = ox + p.dx, oy + p.dy
+        for k = 7, 10 do set(g, x + k, y + 10, "k"); set(g, x + k, y + 11, "j") end
+        set(g, x + 11, y + 11, "n")
+    end
+
+    local function rig_arm(g, sx, sy, hand, armor)
+        local hx, hy = ox + hand[1], oy + hand[2]
+        local ex, ey = (sx + hx) / 2 - 1.5, (sy + hy) / 2 + 2
+        paint(g, limb({}, sx, sy, ex, ey, 2.2, 1.9), tunic)
+        paint(g, limb({}, ex, ey, hx, hy, 2.0, 1.7), leather)
+        local vx, vy = hx - ex, hy - ey
+        local len = math.max(1, math.sqrt(vx * vx + vy * vy))
+        vx, vy = vx / len, vy / len
+        for k = -1, 1 do set(g, hx - vx * 2 - vy * k, hy - vy * 2 + vx * k, "n") end
+        paint(g, limb({}, hx, hy, hx + vx, hy + vy, 1.7, 1.6), skin)
+        if armor == "plate" then
+            paint(g, limb({}, sx - 0.5, sy - 0.5, sx + 1, sy + 0.5, 2.8, 2.3), steel)
+        else
+            paint(g, limb({}, sx - 0.5, sy - 0.5, sx + 0.5, sy, 2.3, 2.0), tunic)
+            for k = -1, 1 do set(g, sx + k, sy - 1, "h") end
+        end
+    end
+    local function back_arm_layer(armor)
+        return function(g, p)
+            if p.backhand then
+                rig_arm(g, ox + 9 + p.dx, oy + 13 + p.dy, p.backhand, armor)
+            else
+                stamp(g, back_rows[armor], ox + p.dx, oy + p.dy)
             end
         end
-        fold(8, 16, 4, 36, "j")
-        fold(9, 18, 7, 35, "j")
-        fold(9, 20, 8, 35, "o")
-        fold(13, 28, 12, 35, "o")
-        set(g, ox + 11, oy + 12, "n")
     end
-    local function short_sword(g)
-        for k = 0, 13 do
-            local x, y = ox + 26 + math.floor(k * 0.55 + 0.5), oy + 19 - k
-            set(g, x, y, "m")
-            if k < 12 then set(g, x + 1, y, "l") end
+    local function front_arm_layer(armor)
+        return function(g, p)
+            if p.swing then
+                rig_arm(g, ox + 20 + p.dx, oy + 13 + p.dy, p.hand, armor)
+            else
+                stamp(g, front_rows[armor], ox + p.dx, oy + p.dy)
+            end
         end
-        for k = -2, 3 do set(g, ox + 25 + k, oy + 20 + math.floor(k * 0.5), "n") end
-        set(g, ox + 24, oy + 23, "h"); set(g, ox + 24, oy + 24, "n")
     end
-    local function long_sword(g)
-        for k = 0, 19 do
-            local x, y = ox + 26 + math.floor(k * 0.5 + 0.5), oy + 19 - k
-            set(g, x, y, "m")
-            if k < 18 then set(g, x + 1, y, "m"); set(g, x + 2, y, "l") end
+    local function body_layer(armor)
+        return function(g, p)
+            if p.legs then
+                draw_leg(g, p.far, true); draw_leg(g, p.near)
+            else
+                stamp(g, standing_legs, ox, oy + 25)
+            end
+            stamp(g, torso[armor], ox + p.dx, oy + p.dy)
         end
-        for k = -4, 5 do
-            local x, y = ox + 26 + k, oy + 20 + math.floor(k * 0.5)
-            set(g, x, y, math.abs(k) > 2 and "n" or "l")
-        end
-        set(g, ox + 24, oy + 23, "h"); set(g, ox + 23, oy + 24, "n"); set(g, ox + 23, oy + 25, "n")
+    end
+    local function head_layer(g, p)
+        local x, y = ox + p.headx, oy + p.heady
+        stamp(g, head_rows, x, y)
+        if p.hurt then set(g, x + 14, y + 5, "o"); set(g, x + 15, y + 5, "o") end
     end
     -- The head layer has no outline below the chin, so no line cuts across the neck.
-    local function open_neck(g)
-        for y = oy + 10, H - 1 do
+    local function open_neck(g, p)
+        for y = oy + 10 + p.heady, H - 1 do
             for x = 0, W - 1 do g[key(x, y)] = nil end
         end
     end
+    local function sword_layer(long)
+        return function(g, p)
+            local hx, hy = ox + p.hand[1], oy + p.hand[2]
+            local dx, dy = math.sin(p.blade), -math.cos(p.blade)
+            local px, py = -dy, dx
+            local length, guard = long and 20 or 14, long and 5 or 3
+            for step = 4, length * 2 do
+                local d = step / 2
+                local x, y = hx + dx * d, hy + dy * d
+                set(g, x + px, y + py, "l")
+                if long and d < length - 1 then set(g, x - px, y - py, "m") end
+                set(g, x, y, "m")
+            end
+            for t = -guard, guard do
+                set(g, hx + dx * 2 + px * t, hy + dy * 2 + py * t, (long and math.abs(t) < 3) and "l" or "n")
+            end
+            set(g, hx - dx * 2, hy - dy * 2, "h"); set(g, hx - dx * 3, hy - dy * 3, "n")
+        end
+    end
+
+    local function idle(i)
+        return { dy = ({ 0, 0, 1, 1 })[i + 1], wave = ({ 0, 1, 1, 0 })[i + 1] }
+    end
+    local function stride(phase, reach, bend)
+        local thigh = math.sin(phase) * reach
+        return { thigh, thigh - math.max(0, math.cos(phase)) * bend }
+    end
+    local function walk(i)
+        local t = i / 8 * 2 * math.pi
+        return { dx = 1, trail = 3, wave = math.sin(t * 2),
+            legs = { stride(t, 0.5, 0.9), stride(t + math.pi, 0.5, 0.9) },
+            backhand = { 7 + math.sin(t) * 4, 23 - math.abs(math.sin(t)) } }
+    end
+    local function run(i)
+        local t = i / 8 * 2 * math.pi
+        local lift = ({ 0, 0, 2, 1 })[i % 4 + 1]
+        local p = { dx = 3, headx = 4, trail = 9, wave = math.sin(t * 2) * 2,
+            legs = { stride(t, 0.85, 1.5), stride(t + math.pi, 0.85, 1.5) },
+            backhand = { 10 + math.sin(t) * 7, 20 - math.abs(math.sin(t)) * 2 }, swing = true,
+            hand = { 28 - math.sin(t) * 3, 20 }, blade = 0.8 }
+        solve(p)
+        if lift > 0 then -- both feet leave the ground
+            p.dy, p.heady, p.hand[2] = p.dy - lift, p.heady - lift, p.hand[2] - lift
+            p.backhand[2] = p.backhand[2] - lift
+            for _, q in ipairs({ p.near, p.far }) do
+                for k = 2, 6, 2 do q[k] = q[k] - lift end
+            end
+        end
+        p.solved = true
+        return p
+    end
+    local jump_poses = {
+        -- rise, apex, fall
+        { dx = 1, dy = -2, air = true, legs = { { 0.7, -0.4 }, { -0.2, -0.7 } }, trail = 2, swing = true,
+            hand = { 27, 12 }, blade = 0.3, backhand = { 3, 17 } },
+        { dx = 1, dy = -4, air = true, legs = { { 1.1, -0.2 }, { 0.5, -1.0 } }, trail = 6, swing = true,
+            hand = { 28, 11 }, blade = 0.7, backhand = { 2, 14 } },
+        { dy = -2, air = true, legs = { { 0.45, 0.0 }, { -0.35, -0.6 } }, trail = 7, wave = -2, swing = true,
+            hand = { 28, 13 }, blade = 0.9, backhand = { 2, 11 } },
+    }
+    -- anticipation, raise, slash, extend, follow through, recover
+    local attack_poses = {
+        { dx = -1, legs = { { 0.35, 0.05 }, { -0.35, -0.2 } }, hand = { 15, 19 }, blade = -2.0,
+            backhand = { 4, 21 } },
+        { dx = -2, legs = { { 0.45, 0.05 }, { -0.4, -0.3 } }, hand = { 29, 8 }, blade = -0.8, trail = 1,
+            backhand = { 5, 20 } },
+        { dx = 3, legs = { { 0.75, 0.1 }, { -0.55, -0.55 } }, hand = { 31, 9 }, blade = 0.7, trail = 6,
+            backhand = { 3, 19 } },
+        { dx = 4, legs = { { 0.9, 0.15 }, { -0.65, -0.65 } }, hand = { 32, 18 }, blade = 1.57, trail = 7,
+            backhand = { 2, 17 } },
+        { dx = 3, legs = { { 0.8, 0.1 }, { -0.55, -0.55 } }, hand = { 29, 24 }, blade = 2.2, trail = 4,
+            backhand = { 4, 20 } },
+        { dx = 1, legs = { { 0.4, 0.05 }, { -0.35, -0.25 } }, hand = { 27, 21 }, blade = 1.1, trail = 2,
+            backhand = { 6, 22 } },
+    }
+    local hurt_poses = {
+        { dx = -2, headx = -3, legs = { { 0.5, -0.1 }, { -0.25, -0.7 } }, hand = { 24, 20 }, blade = 1.9,
+            backhand = { -1, 15 }, hurt = true },
+        { dx = -3, headx = -5, legs = { { 0.7, -0.1 }, { -0.25, -0.95 } }, hand = { 23, 19 }, blade = 2.1,
+            backhand = { -3, 12 }, trail = -1, hurt = true },
+        { dx = -1, headx = -2, legs = { { 0.35, -0.1 }, { -0.2, -0.5 } }, hand = { 25, 21 }, blade = 1.7,
+            backhand = { 2, 20 }, hurt = true },
+    }
+    local function listed(poses)
+        return function(i)
+            local p = {}
+            for k, v in pairs(poses[i + 1]) do p[k] = type(v) == "table" and { table.unpack(v) } or v end
+            p.swing = true
+            return p
+        end
+    end
+    local clips = { { "idle", 4, idle }, { "walk", 8, walk }, { "attack", 6, listed(attack_poses) },
+        { "hurt", 3, listed(hurt_poses) }, { "run", 8, run }, { "jump", 3, listed(jump_poses) } }
+
     local layers = {
         { "cloak", cloak_layer },
-        { "arm_back_plate", figure_layer(back_plate) }, { "arm_back_leather", figure_layer(back_leather) },
-        { "body_plate", figure_layer(body_plate) }, { "body_leather", figure_layer(body_leather) },
-        { "head", figure_layer(head_rows), open_neck },
-        { "weapon_short_sword", short_sword }, { "weapon_long_sword", long_sword },
-        { "arm_front_plate", figure_layer(front_plate) }, { "arm_front_leather", figure_layer(front_leather) },
+        { "arm_back_plate", back_arm_layer("plate") }, { "arm_back_leather", back_arm_layer("leather") },
+        { "body_plate", body_layer("plate") }, { "body_leather", body_layer("leather") },
+        { "collar", collar_layer },
+        { "head", head_layer, open_neck },
+        { "weapon_short_sword", sword_layer(false) }, { "weapon_long_sword", sword_layer(true) },
+        { "arm_front_plate", front_arm_layer("plate") }, { "arm_front_leather", front_arm_layer("leather") },
     }
+    local narrow = W
+    W = 64
     for _, layer in ipairs(layers) do
-        sheet("layers/" .. layer[1], palette, { { layer[1], 1, layer[2], layer[3] } })
+        local sheet_clips = {}
+        for _, clip in ipairs(clips) do
+            local poses = {}
+            local function pose(i)
+                if not poses[i] then
+                    local p = clip[3](i)
+                    poses[i] = p.solved and p or solve(p)
+                end
+                return poses[i]
+            end
+            sheet_clips[#sheet_clips + 1] = { clip[1], clip[2],
+                function(g, i) layer[2](g, pose(i)) end,
+                layer[3] and function(g, i) layer[3](g, pose(i)) end }
+        end
+        sheet("layers/" .. layer[1], palette, sheet_clips)
     end
-    -- The default combination, flattened.
-    local spr, img = canvas(W, H)
-    for _, name in ipairs({ "cloak", "arm_back_plate", "body_plate", "head", "weapon_short_sword",
-        "arm_front_plate" }) do
-        img:drawImage(Image { fromFile = out .. "/layers/" .. name .. ".png" })
+    -- The default combination, flattened: every frame, and the first one alone.
+    local default = { "cloak", "arm_back_plate", "body_plate", "collar", "head", "weapon_short_sword",
+        "arm_front_plate" }
+    local total = 0
+    for _, clip in ipairs(clips) do total = total + clip[2] end
+    for _, target in ipairs({ { "hero", W * total }, { "hero_proportions", W } }) do
+        local spr, img = canvas(target[2], H)
+        for _, name in ipairs(default) do
+            img:drawImage(Image { fromFile = out .. "/layers/" .. name .. ".png" })
+        end
+        export(spr, target[1])
     end
-    export(spr, "hero_proportions")
-
-    sheet("hero", palette, { { "idle", 4, idle }, { "walk", 8, walk }, { "attack", 6, attack },
-        { "hurt", 3, hurt } })
+    W = narrow
 end
 
 -- ---------------------------------------------------------------------------

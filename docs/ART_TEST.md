@@ -26,7 +26,7 @@ Every animation frame, magnified (hero rows: idle, walk, attack, damage; then th
 
 | Item | File in `content/showcase/` | Current art | Test art |
 |---|---|---|---|
-| Hero | `hero.png` + `.json` | 32x32; attack is one pose, no damage clip | 48x48; idle 4, walk 8, attack 6, damage 3 |
+| Hero | `hero.png` + `.json` | 32x32; attack is one pose, no damage clip | 64x48; idle 4, walk 8, attack 6, damage 3, run 8, jump 3 |
 | Enemy | `enemy.png` + `.json` | 24x24; 3 frames | 48x48; idle 4, walk 6, attack 5, damage 2 |
 | Building | `building.png` | 144x144 shop | 208x176 tavern: shingles, dormer, jettied timber floor, quoins, arched door |
 | Ground | `ground.png` | 2 tiles used | 4 surface variants and a 32x32 repeating rubble block |
@@ -57,7 +57,7 @@ composition uses more colours and layers than a SNES could show at once; this is
 
 - The new hero lacks the jump, fall, land and climb clips the game needs.
 - The hero's sword is part of the frames; the game currently draws a separate thrust sword.
-- Cells grow from 32x32 to 48x48, so draw offsets must change. Collision boxes can stay.
+- Cells grow from 32x32 to 64x48 (hero) and 48x48 (enemy), so draw offsets must change. Collision boxes can stay.
 - Attack reach and timing must be matched to the new swing.
 
 ## Pixelorama or Aseprite
@@ -72,39 +72,41 @@ composition uses more colours and layers than a SNES could show at once; this is
 - It is a reasonable free choice for a collaborator who paints by hand, as long as they deliver PNG
   sheets with the same cell sizes and colour limit.
 
-## Hero proportion study (awaiting approval)
+## Hero animations (awaiting approval)
 
-![Before and corrected](screenshots/hero_proportions_compare.png)
+![Preview](screenshots/hero_animations.gif)
 
-`content/showcase/hero_proportions.png` is one standing frame, hand-placed: about 5 heads tall (was about 3), 43 pixels
-instead of 38, with a smaller head set on a neck, wider shoulders, a waist, elbows and knees. The animations and the game
-still use the old proportions. Once approved: redo idle, walk, run, attack, jump and damage, then check
-alignment against the unchanged collision box.
+![All frames](screenshots/hero_animation_frames.png)
+
+The hero is about 5 heads tall, in 64x48 cells: idle 4, walk 8, attack 6, hurt 3, run 8 and jump 3 frames. The
+preview's top row is idle, walk, run; the bottom row attack, hurt, jump. The cloak hangs from both shoulders and
+sweeps back with movement. Grounded frames keep the feet on the same row. The showcase scene plays idle, walk,
+attack and hurt; run and jump are only in the sheet and preview. The game still uses the old hero, so collision is
+unchanged and has not been checked against these frames in play. No fall, land or climb frames yet.
 
 The tavern was also corrected after review: its roof is one front-facing surface (a hard shading edge
 had made it look like two walls) and its windows and door are symmetrical.
 
-## Equipment looks (standing pose only)
+## Equipment looks (all animations)
 
-The hero must look different for each equipped weapon and armor. The standing pose is split into 48x48 layers in
+The hero must look different for each equipped weapon and armor. The hero is split into layer sheets with 64x48 cells in
 `content/showcase/layers/`, all with the same origin, drawn back to front:
 
 1. `cloak`
 2. `arm_back_<armor>`
 3. `body_<armor>`
-4. `head`
-5. `weapon_<weapon>`
-6. `arm_front_<armor>` (drawn over the grip, so the weapon looks held)
+4. `collar`
+5. `head`
+6. `weapon_<weapon>`
+7. `arm_front_<armor>` (drawn over the grip, so the weapon looks held)
 
 Test options: armors `plate` and `leather`, weapons `short_sword` and `long_sword`.
 
 ![All combinations](screenshots/hero_equipment_combos.png)
 
-![Layers](screenshots/hero_layers.png)
-
 - A new weapon needs one layer; a new armor needs a body and both arms.
 - The back arm is built like the sword arm (shoulder, sleeve, forearm, cuff, hand).
 - Each layer keeps to 15 colours plus transparency.
 - `hero_proportions.png` is the plate and short sword combination, flattened.
-- Not built: compositing in the engine, and animation frames for the layers. Weapons of different lengths may need
+- Not built: compositing in the engine. Weapons of different lengths may need
   their own attack timing and reach.

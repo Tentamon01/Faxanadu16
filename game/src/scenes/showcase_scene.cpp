@@ -75,7 +75,7 @@ void ShowcaseScene::load_set(ArtSet& set, bool old_art) {
         set.object_frame_width = 32;
         load_sheet(root + "hero.json", set.hero.art);
         load_sheet(root + "enemy.json", set.enemy.art);
-        set.hero.half_width = 22;
+        set.hero.half_width = 26;
         set.enemy.half_width = 22;
     }
     set.hero.play("idle", "idle");

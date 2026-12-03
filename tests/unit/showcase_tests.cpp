@@ -18,6 +18,7 @@ FAX_TEST(showcase_images_stay_within_fifteen_colours) {
                              "layers/body_plate",
                              "layers/body_leather",
                              "layers/head",
+                             "layers/collar",
                              "layers/weapon_short_sword",
                              "layers/weapon_long_sword",
                              "layers/arm_front_plate",
@@ -38,7 +39,8 @@ FAX_TEST(showcase_sheets_have_the_expected_animations) {
         std::size_t frames;
     };
     for (const Expected& e : {Expected{"hero", "idle", 4}, Expected{"hero", "walk", 8}, Expected{"hero", "attack", 6},
-                              Expected{"hero", "hurt", 3}, Expected{"enemy", "idle", 4}, Expected{"enemy", "walk", 6},
+                              Expected{"hero", "hurt", 3}, Expected{"hero", "run", 8}, Expected{"hero", "jump", 3},
+                              Expected{"enemy", "idle", 4}, Expected{"enemy", "walk", 6},
                               Expected{"enemy", "attack", 5}, Expected{"enemy", "hurt", 2},
                               Expected{"brazier", "burn", 8}}) {
         SpriteSheetAsset asset;
