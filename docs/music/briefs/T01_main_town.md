@@ -1,6 +1,6 @@
 # T01 Main town (sketch 2)
 
-Status: melody and arrangement **sketch**, awaiting the director's ears. Not approved.
+Status: sketch 2 **approved by the director** (2026-12-03). SNES-style preview only; no PC version.
 
 Build: `node tools/music/t01_town.mjs` writes `audio/renders/sketches/t01_town_sketch2.wav` (not committed).
 
