@@ -23,12 +23,13 @@
 #include "scenes/platformer_scene.h"
 #include "scenes/scroll_scene.h"
 #include "scenes/showcase_scene.h"
+#include "scenes/world_scene.h"
 
 namespace {
 
 struct CommandLine {
     std::string config_path = "config/engine.json";
-    std::string start_scene = "combat";  // combat | platformer | scroll | pattern | box | showcase[-old]
+    std::string start_scene = "combat";  // world | combat | platformer | scroll | pattern | box | showcase[-old]
     bool debug_overlay = false;          // --debug: start with the F1 overlay on
     fax::RunOptions run;
 };
@@ -95,12 +96,15 @@ int main(int argc, char** argv) {
                                                              cli.debug_overlay);
         } else if (cli.start_scene == "showcase" || cli.start_scene == "showcase-old") {
             scene = std::make_unique<fax::game::ShowcaseScene>(cli.start_scene == "showcase-old");
+        } else if (cli.start_scene == "world") {
+            scene = std::make_unique<fax::game::WorldScene>(config.render.internal_width,
+                                                            config.render.internal_height);
         } else if (cli.start_scene == "pattern") {
             scene = std::make_unique<fax::game::PatternScene>();
         } else if (cli.start_scene == "box") {
             scene = std::make_unique<fax::game::BoxScene>();
         } else {
-            fax::log::error(std::format("unknown scene '{}' (use combat, platformer, scroll, pattern, box, showcase or showcase-old)", cli.start_scene));
+            fax::log::error(std::format("unknown scene '{}' (use world, combat, platformer, scroll, pattern, box, showcase or showcase-old)", cli.start_scene));
             return 2;
         }
 

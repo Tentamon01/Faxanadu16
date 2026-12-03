@@ -42,6 +42,7 @@ add_library(faxanadu_engine STATIC
     engine/resources/image_io.cpp
     engine/resources/stb_impl.cpp
     engine/physics/tile_move.cpp
+    engine/world/area_walker.cpp
     engine/world/background.cpp
     engine/world/tilemap.cpp
 )
@@ -82,6 +83,7 @@ add_executable(faxanadu
     game/src/scenes/platformer_scene.cpp
     game/src/scenes/scroll_scene.cpp
     game/src/scenes/showcase_scene.cpp
+    game/src/scenes/world_scene.cpp
 )
 target_include_directories(faxanadu PRIVATE game/src)
 target_link_libraries(faxanadu PRIVATE faxanadu_platform_pc)
@@ -114,6 +116,7 @@ add_executable(faxanadu_tests
     tests/unit/resource_tests.cpp
     tests/unit/rpg_tests.cpp
     tests/unit/showcase_tests.cpp
+    tests/unit/world_tests.cpp
 )
 target_include_directories(faxanadu_tests PRIVATE tests/unit)
 target_link_libraries(faxanadu_tests PRIVATE faxanadu_engine)

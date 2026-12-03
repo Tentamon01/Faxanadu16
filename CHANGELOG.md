@@ -1,5 +1,11 @@
 # Changelog
 
+## Milestone 6, step 1: maps and doors
+
+- `--scene world`: walk the town, nine building interiors, the forest path and the root caves (placeholder maps).
+- Maps can have a name and doors; Up in a doorway fades to the linked map.
+- No enemies, townsfolk, shops or saving in this scene yet.
+
 ## Unreleased - Art quality test
 
 - Candidate art in `content/showcase/` (hero, enemy, building, ground, 6-layer background, brazier) with `.aseprite` sources, and a `--scene showcase` comparison scene. Production art is unchanged.

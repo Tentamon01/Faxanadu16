@@ -501,8 +501,50 @@ bool load_map_asset(const std::string& path, MapAsset& out, std::string& error) 
         if (!get_int(*spawn, "y", 0, height * asset.tileset.tile_size(), asset.spawn_y, at, error)) return false;
     }
 
+    if (doc.contains("name")) {
+        if (!get_string(doc, "name", asset.name, root, error)) return false;
+    }
+
+    if (doc.contains("doors")) {
+        const json* doors = nullptr;
+        if (!get_array(doc, "doors", doors, root, error)) return false;
+        const int pixel_width = asset.tilemap.pixel_width();
+        const int pixel_height = asset.tilemap.pixel_height();
+        for (std::size_t i = 0; i < doors->size(); ++i) {
+            const json& item = (*doors)[i];
+            const Loc at = root.child("doors").index(i);
+            if (!item.is_object()) {
+                error = at.error("expected an object");
+                return false;
+            }
+            MapDoor door;
+            std::string target;
+            if (!get_string(item, "name", door.name, at, error)) return false;
+            if (!get_string(item, "target", target, at, error)) return false;
+            if (!get_string(item, "target_door", door.target_door, at, error)) return false;
+            if (item.contains("label") && !get_string(item, "label", door.label, at, error)) return false;
+            if (!get_int(item, "width", 1, pixel_width, door.area.w, at, error)) return false;
+            if (!get_int(item, "height", 1, pixel_height, door.area.h, at, error)) return false;
+            if (!get_int(item, "x", 0, pixel_width - door.area.w, door.area.x, at, error)) return false;
+            if (!get_int(item, "y", 0, pixel_height - door.area.h, door.area.y, at, error)) return false;
+            if (asset.find_door(door.name)) {
+                error = at.child("name").error(std::format("another door is already named \"{}\"", door.name));
+                return false;
+            }
+            door.target = resolve_relative(path, target);
+            asset.doors.push_back(std::move(door));
+        }
+    }
+
     out = std::move(asset);
     return true;
+}
+
+const MapDoor* MapAsset::find_door(const std::string& door) const {
+    for (const MapDoor& candidate : doors) {
+        if (candidate.name == door) return &candidate;
+    }
+    return nullptr;
 }
 
 bool load_player_tuning(const std::string& path, PlayerTuning& out, std::string& error) {

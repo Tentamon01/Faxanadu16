@@ -53,7 +53,19 @@ bool load_hero_look(const std::string& path, HeroLook& out, std::string& error);
 bool compose_hero_sheet(const HeroLook& look, const std::string& weapon_item, const std::string& armor_item,
                         SpriteSheet& out, std::string& error);
 
+// A doorway in a map: faxanadu.map "doors". `target` is a map path, `target_door` a door in it.
+struct MapDoor {
+    std::string name;
+    std::string label;  // sign text, may be empty
+    math::Rect area{};  // pixels
+    std::string target;  // resolved path
+    std::string target_door;
+};
+
 struct MapAsset {
+    std::string name;  // shown to the player, may be empty
+    std::vector<MapDoor> doors;
+    const MapDoor* find_door(const std::string& door) const;
     Tileset tileset;
     Tilemap tilemap;
     std::vector<BackgroundLayer> backgrounds;
