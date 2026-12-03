@@ -215,7 +215,7 @@ end
 local function shield(rect, disc, put, x, y, a)
     rect(x - 6, y - 7, 13, 8, s4)
     for i = 0, 6 do rect(x - 6 + i, y + 1 + i, 13 - i * 2, 1, s4) end
-    rect(x - 1, y - 5, 3, 10, a); rect(x - 4, y - 3, 9, 3, a)
+    for i = -4, 4 do local half = 4 - math.abs(i); rect(x - half, y - 1 + i, half * 2 + 1, 1, a) end
 end
 local function star(rect, disc, put, x, y)
     for i = -7, 7 do put(x + i, y, lamp); put(x, y + i, lamp) end

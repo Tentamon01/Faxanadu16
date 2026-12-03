@@ -124,8 +124,11 @@ town.backgrounds = [dict(layer, y=layer["y"] + (32 if layer["y"] else 0)) for la
 for i, (file, sign, title) in enumerate(BUILDINGS):
     column = 8 + i * 14
     town.door(file, column, sign, file, "exit", facade=file)
-    room = Map(title, 24)
-    room.door("exit", 3, "OUT", "town", file)
+    # A furnished backdrop fills the room; 14 tiles tall, so it sits 8 pixels above the view.
+    room = Map(title, 24, height=14)
+    room.backgrounds = [{"image": "../assets/room_" + file + ".png", "parallax_num": 1, "parallax_den": 1,
+                         "repeat_x": False, "y": -8}]
+    room.door("exit", 3, "OUT", "town", file, facade="room_exit")
     keeper = {"general_store": "storekeeper", "weapon_smith": "smith", "armorer": "armorer", "magic_shop": "mage",
               "inn": "innkeeper", "tavern": "barkeep", "elder_house": "elder", "church": "priest",
               "healer": "herbalist"}[file]
