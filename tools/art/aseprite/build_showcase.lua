@@ -320,186 +320,6 @@ local function build_hero()
         "........ogghhh...ghhhii",
         "........ogggggg..ggggggg",
     }
-    local back_plate = {
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        ".....olmmmm",
-        "....olmmmml",
-        "....olllllo",
-        "....oodddoo",
-        "....odeeeo",
-        "...odeeeo",
-        "...odeeeo",
-        "...odeeo",
-        "...ohiio",
-        "...ohhiio",
-        "...ohhio",
-        "...onnno",
-        "...obcco",
-        "...obbco",
-        "....ooo",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-    }
-    local back_leather = {
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        ".....odeeee",
-        "....oghhhhg",
-        "....odddddo",
-        "....oodddoo",
-        "....odeeeo",
-        "...odeeeo",
-        "...odeeeo",
-        "...odeeo",
-        "...ohiio",
-        "...ohhiio",
-        "...ohhio",
-        "...onnno",
-        "...obcco",
-        "...obbco",
-        "....ooo",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-    }
-    local front_plate = {
-        "...............",
-        ".................",
-        "..................",
-        "..................",
-        "..................",
-        "..................",
-        "...................",
-        "..................",
-        ".................",
-        "................",
-        "....................",
-        "..................olmml",
-        "..................olmmml",
-        "...................olmmll",
-        "...................dollllo",
-        "...................doooo",
-        "...................dfeeo",
-        "...................dfeeo",
-        "...................deeeo",
-        "...................iiihhoo",
-        "...................hhhhhicc",
-        "...................oggghnccb",
-        ".........................abb",
-        "...................",
-        "....................",
-        "....................",
-        "...................",
-        "...................",
-        "...................",
-        "...................",
-        "....................",
-        "...................",
-        ".....................",
-        "....................",
-        "....................",
-        "....................",
-        "....................",
-        "....................",
-        "....................",
-        "....................",
-        ".....................",
-        ".......................",
-        "........................",
-    }
-    local front_leather = {
-        "...............",
-        ".................",
-        "..................",
-        "..................",
-        "..................",
-        "..................",
-        "...................",
-        "..................",
-        ".................",
-        "................",
-        "....................",
-        "..................odeed",
-        "..................oghhhg",
-        "...................odeedd",
-        "...................doddddo",
-        "...................doooo",
-        "...................dfeeo",
-        "...................dfeeo",
-        "...................deeeo",
-        "...................iiihhoo",
-        "...................hhhhhicc",
-        "...................oggghnccb",
-        ".........................abb",
-        "...................",
-        "....................",
-        "....................",
-        "...................",
-        "...................",
-        "...................",
-        "...................",
-        "....................",
-        "...................",
-        ".....................",
-        "....................",
-        "....................",
-        "....................",
-        "....................",
-        "....................",
-        "....................",
-        "....................",
-        ".....................",
-        ".......................",
-        "........................",
-    }
 
     local function slice(t, first, last)
         local part = {}
@@ -507,9 +327,6 @@ local function build_hero()
         return part
     end
     local torso = { plate = slice(body_plate, 1, 25), leather = slice(body_leather, 1, 25) }
-    local standing_legs = slice(body_plate, 26, 43)
-    local back_rows = { plate = back_plate, leather = back_leather }
-    local front_rows = { plate = front_plate, leather = front_leather }
 
     -- Hip, knee and ankle from two angles (0 = straight down, positive = forward).
     local function leg_points(hx, hy, a)
@@ -542,7 +359,8 @@ local function build_hero()
             p.heady = p.heady - p.dy + shift
             p.dy = shift
         end
-        p.hand = p.hand or { 25.5 + p.dx, 21 + p.dy }
+        p.hand = p.hand or { 27 + p.dx, 21 + p.dy }
+        p.backhand = p.backhand or { 7 + p.dx, 26 + p.dy }
         p.blade = p.blade or 0.5
         return p
     end
@@ -582,48 +400,64 @@ local function build_hero()
         set(g, x + 11, y + 11, "n")
     end
 
-    local function rig_arm(g, sx, sy, hand, armor)
-        local hx, hy = ox + hand[1], oy + hand[2]
-        local ex, ey = (sx + hx) / 2 - 1.5, (sy + hy) / 2 + 2
-        paint(g, limb({}, sx, sy, ex, ey, 2.2, 1.9), tunic)
-        paint(g, limb({}, ex, ey, hx, hy, 2.0, 1.7), leather)
-        local vx, vy = hx - ex, hy - ey
-        local len = math.max(1, math.sqrt(vx * vx + vy * vy))
-        vx, vy = vx / len, vy / len
+    -- Arm bones have fixed lengths (shoulder to elbow about waist level, forearm a little
+    -- shorter), so an arm can bend but never stretch or come apart.
+    local UPPER, FORE = 7.5, 7
+    -- Shoulder, elbow and wrist for a wanted hand position. A hand out of reach is pulled in,
+    -- and of the two possible elbows the lower, rearward one is used.
+    local function solve_arm(sx, sy, hx, hy)
+        local vx, vy = hx - sx, hy - sy
+        local d = math.max(0.001, math.sqrt(vx * vx + vy * vy))
+        local ux, uy = vx / d, vy / d
+        d = math.max(4, math.min(UPPER + FORE - 0.3, d))
+        local along = (UPPER * UPPER - FORE * FORE + d * d) / (2 * d)
+        local side = math.sqrt(math.max(0, UPPER * UPPER - along * along))
+        local mx, my = sx + ux * along, sy + uy * along
+        local ax, ay, bx, by = mx - uy * side, my + ux * side, mx + uy * side, my - ux * side
+        if by - bx * 0.6 > ay - ax * 0.6 then ax, ay = bx, by end
+        return ax, ay, sx + ux * d, sy + uy * d
+    end
+    local function rig_arm(g, sx, sy, ex, ey, hx, hy, armor, far)
+        local cloth, glove = tunic, leather
+        if far then cloth, glove = { "d", "d", "e" }, { "g", "g", "h" } end
+        -- A lit line along the top of each bone keeps the arm readable against the body.
+        local function lit(x1, y1, x2, y2, ch)
+            for k = 2, 8 do
+                local t = k / 10
+                set(g, x1 + (x2 - x1) * t - 0.5, y1 + (y2 - y1) * t - 0.5, ch)
+            end
+        end
+        paint(g, limb({}, sx, sy, ex, ey, 2.2, 1.8), cloth)
+        lit(sx, sy, ex, ey, far and "e" or "f")
+        paint(g, limb({}, ex, ey, hx, hy, 1.9, 1.6), glove)
+        lit(ex, ey, hx, hy, far and "h" or "i")
+        local vx, vy = (hx - ex) / FORE, (hy - ey) / FORE
         for k = -1, 1 do set(g, hx - vx * 2 - vy * k, hy - vy * 2 + vx * k, "n") end
-        paint(g, limb({}, hx, hy, hx + vx, hy + vy, 1.7, 1.6), skin)
+        paint(g, limb({}, hx, hy, hx + vx * 0.5, hy + vy * 0.5, 1.6, 1.5), { "b", "c", "c" })
+        -- The shoulder piece is small enough to leave the upper arm visible.
         if armor == "plate" then
-            paint(g, limb({}, sx - 0.5, sy - 0.5, sx + 1, sy + 0.5, 2.8, 2.3), steel)
+            paint(g, limb({}, sx - 0.3, sy, sx + 0.5, sy + 0.8, 2.3, 1.9), far and { "l", "l", "l" } or steel)
+            if not far then set(g, sx - 1, sy - 1, "m"); set(g, sx, sy - 1, "m"); set(g, sx - 1, sy, "m") end
         else
-            paint(g, limb({}, sx - 0.5, sy - 0.5, sx + 0.5, sy, 2.3, 2.0), tunic)
+            paint(g, limb({}, sx, sy, sx + 0.3, sy + 0.5, 2.0, 1.7), cloth)
             for k = -1, 1 do set(g, sx + k, sy - 1, "h") end
         end
     end
     local function back_arm_layer(armor)
         return function(g, p)
-            if p.backhand then
-                rig_arm(g, ox + 9 + p.dx, oy + 13 + p.dy, p.backhand, armor)
-            else
-                stamp(g, back_rows[armor], ox + p.dx, oy + p.dy)
-            end
+            local a = p.back_arm
+            rig_arm(g, a[1], a[2], a[3], a[4], a[5], a[6], armor, true)
         end
     end
     local function front_arm_layer(armor)
         return function(g, p)
-            if p.swing then
-                rig_arm(g, ox + 20 + p.dx, oy + 13 + p.dy, p.hand, armor)
-            else
-                stamp(g, front_rows[armor], ox + p.dx, oy + p.dy)
-            end
+            local a = p.front_arm
+            rig_arm(g, a[1], a[2], a[3], a[4], a[5], a[6], armor, false)
         end
     end
     local function body_layer(armor)
         return function(g, p)
-            if p.legs then
-                draw_leg(g, p.far, true); draw_leg(g, p.near)
-            else
-                stamp(g, standing_legs, ox, oy + 25)
-            end
+            draw_leg(g, p.far, true); draw_leg(g, p.near)
             stamp(g, torso[armor], ox + p.dx, oy + p.dy)
         end
     end
@@ -659,78 +493,90 @@ local function build_hero()
         end
     end
 
+    -- Standing guard: feet apart, knees soft, elbow at the waist with the forearm forward.
     local function idle(i)
-        return { dy = ({ 0, 0, 1, 1 })[i + 1], wave = ({ 0, 1, 1, 0 })[i + 1] }
+        local dy = ({ 0, 0, 1, 1 })[i + 1]
+        return { dy = dy, wave = ({ 0, 1, 1, 0 })[i + 1], legs = { { 0.24, 0.06 }, { -0.28, -0.34 } },
+            hand = { 27, 21 + dy }, backhand = { 7, 26 + dy } }
     end
-    local function stride(phase, reach, bend)
-        local thigh = math.sin(phase) * reach
-        return { thigh, thigh - math.max(0, math.cos(phase)) * bend }
+    -- One leg through a whole cycle as { thigh angle, knee bend }; the other is half a cycle behind.
+    -- Walk: contact, down, passing, up, then the swing back to the front.
+    local walk_leg = { { 0.45, 0.05 }, { 0.3, 0.35 }, { 0.0, 0.08 }, { -0.25, 0.05 },
+        { -0.45, 0.2 }, { -0.25, 0.8 }, { 0.15, 1.1 }, { 0.45, 0.5 } }
+    -- Run: contact, down, push, flight, then the heel kicks up and the knee drives through.
+    local run_leg = { { 0.6, 0.35 }, { 0.25, 0.75 }, { -0.35, 0.3 }, { -0.75, 0.7 },
+        { -0.55, 1.7 }, { 0.1, 2.0 }, { 0.8, 1.6 }, { 0.85, 0.8 } }
+    local function gait(cycle, i)
+        local q = cycle[i % 8 + 1]
+        return { q[1], q[1] - q[2] }
     end
     local function walk(i)
-        local t = i / 8 * 2 * math.pi
-        return { dx = 1, trail = 3, wave = math.sin(t * 2),
-            legs = { stride(t, 0.5, 0.9), stride(t + math.pi, 0.5, 0.9) },
-            backhand = { 7 + math.sin(t) * 4, 23 - math.abs(math.sin(t)) } }
+        local swing = math.cos(i / 8 * 2 * math.pi)
+        local bob = ({ 0, 1, 0, 0 })[i % 4 + 1]
+        -- The free arm swings against its own leg; the sword arm only counters a little.
+        return { dx = 1, trail = 3, wave = math.sin(i / 8 * 4 * math.pi),
+            legs = { gait(walk_leg, i), gait(walk_leg, i + 4) },
+            backhand = { 10 + swing * 6, 26 + bob - math.abs(swing) }, hand = { 28 - swing * 1.5, 21 + bob },
+            blade = 0.6 }
     end
     local function run(i)
-        local t = i / 8 * 2 * math.pi
-        local lift = ({ 0, 0, 2, 1 })[i % 4 + 1]
-        local p = { dx = 3, headx = 4, trail = 9, wave = math.sin(t * 2) * 2,
-            legs = { stride(t, 0.85, 1.5), stride(t + math.pi, 0.85, 1.5) },
-            backhand = { 10 + math.sin(t) * 7, 20 - math.abs(math.sin(t)) * 2 }, swing = true,
-            hand = { 28 - math.sin(t) * 3, 20 }, blade = 0.8 }
+        local swing = math.cos(i / 8 * 2 * math.pi)
+        local p = { dx = 2, headx = 3, trail = 9, wave = math.sin(i / 8 * 4 * math.pi) * 2,
+            legs = { gait(run_leg, i), gait(run_leg, i + 4) },
+            backhand = { 12 + swing * 8, 20 - swing * 2 }, hand = { 28 - swing * 3, 19 + swing }, blade = 0.9,
+            swing = true }
         solve(p)
-        if lift > 0 then -- both feet leave the ground
-            p.dy, p.heady, p.hand[2] = p.dy - lift, p.heady - lift, p.hand[2] - lift
-            p.backhand[2] = p.backhand[2] - lift
-            for _, q in ipairs({ p.near, p.far }) do
-                for k = 2, 6, 2 do q[k] = q[k] - lift end
-            end
+        local lift = ({ 0, 0, 1, 3 })[i % 4 + 1]
+        p.dy, p.heady = p.dy - lift, p.heady - lift
+        p.hand[2], p.backhand[2] = p.hand[2] - lift, p.backhand[2] - lift
+        for _, q in ipairs({ p.near, p.far }) do
+            for k = 2, 6, 2 do q[k] = q[k] - lift end
         end
         p.solved = true
         return p
     end
     local jump_poses = {
-        -- rise, apex, fall
-        { dx = 1, dy = -2, air = true, legs = { { 0.7, -0.4 }, { -0.2, -0.7 } }, trail = 2, swing = true,
-            hand = { 27, 12 }, blade = 0.3, backhand = { 3, 17 } },
-        { dx = 1, dy = -4, air = true, legs = { { 1.1, -0.2 }, { 0.5, -1.0 } }, trail = 6, swing = true,
-            hand = { 28, 11 }, blade = 0.7, backhand = { 2, 14 } },
-        { dy = -2, air = true, legs = { { 0.45, 0.0 }, { -0.35, -0.6 } }, trail = 7, wave = -2, swing = true,
-            hand = { 28, 13 }, blade = 0.9, backhand = { 2, 11 } },
+        -- rise: driving off the back leg. apex: both knees tucked. fall: legs reaching down.
+        { dx = 1, dy = -2, air = true, legs = { { 0.9, -0.6 }, { -0.3, -0.5 } }, trail = 2,
+            hand = { 29, 12 }, blade = 0.4, backhand = { 4, 18 } },
+        { dx = 1, dy = -4, air = true, legs = { { 1.2, -0.4 }, { 0.6, -1.0 } }, trail = 6,
+            hand = { 30, 13 }, blade = 0.8, backhand = { 0, 15 } },
+        { dy = -2, air = true, legs = { { 0.4, 0.05 }, { -0.3, -0.55 } }, trail = 7, wave = -2,
+            hand = { 29, 15 }, blade = 0.9, backhand = { 0, 14 } },
     }
-    -- anticipation, raise, slash, extend, follow through, recover
+    -- ready, wind up, cut, thrust through with the front knee bent, follow through, recover
     local attack_poses = {
-        { dx = -1, legs = { { 0.35, 0.05 }, { -0.35, -0.2 } }, hand = { 15, 19 }, blade = -2.0,
-            backhand = { 4, 21 } },
-        { dx = -2, legs = { { 0.45, 0.05 }, { -0.4, -0.3 } }, hand = { 29, 8 }, blade = -0.8, trail = 1,
+        { dx = -1, legs = { { 0.3, 0.0 }, { -0.35, -0.55 } }, hand = { 27, 16 }, blade = -0.1,
+            backhand = { 14, 22 } },
+        { dx = -2, legs = { { 0.35, 0.1 }, { -0.3, -0.75 } }, hand = { 29, 7 }, blade = -0.8, trail = 1,
+            backhand = { 15, 20 } },
+        { dx = 3, legs = { { 0.7, 0.0 }, { -0.55, -0.7 } }, hand = { 33, 10 }, blade = 0.8, trail = 6,
             backhand = { 5, 20 } },
-        { dx = 3, legs = { { 0.75, 0.1 }, { -0.55, -0.55 } }, hand = { 31, 9 }, blade = 0.7, trail = 6,
-            backhand = { 3, 19 } },
-        { dx = 4, legs = { { 0.9, 0.15 }, { -0.65, -0.65 } }, hand = { 31, 26 }, blade = 1.57, trail = 7,
-            backhand = { 2, 17 } },
-        { dx = 3, legs = { { 0.8, 0.1 }, { -0.55, -0.55 } }, hand = { 29, 24 }, blade = 2.2, trail = 4,
-            backhand = { 4, 20 } },
-        { dx = 1, legs = { { 0.4, 0.05 }, { -0.35, -0.25 } }, hand = { 27, 21 }, blade = 1.1, trail = 2,
-            backhand = { 6, 22 } },
+        { dx = 4, legs = { { 0.95, -0.05 }, { -0.7, -0.75 } }, hand = { 35, 22 }, blade = 1.57, trail = 7,
+            backhand = { 2, 18 } },
+        { dx = 3, legs = { { 0.85, -0.05 }, { -0.6, -0.7 } }, hand = { 30, 26 }, blade = 2.2, trail = 4,
+            backhand = { 4, 22 } },
+        { dx = 1, legs = { { 0.45, 0.05 }, { -0.4, -0.45 } }, hand = { 29, 21 }, blade = 1.0, trail = 2,
+            backhand = { 7, 25 } },
     }
+    -- The blow throws the chest and head back and the arms out for balance.
     local hurt_poses = {
-        { dx = -2, headx = -3, legs = { { 0.5, -0.1 }, { -0.25, -0.7 } }, hand = { 24, 20 }, blade = 1.9,
-            backhand = { -1, 15 }, hurt = true },
-        { dx = -3, headx = -5, legs = { { 0.7, -0.1 }, { -0.25, -0.95 } }, hand = { 23, 19 }, blade = 2.1,
-            backhand = { -3, 12 }, trail = -1, hurt = true },
-        { dx = -1, headx = -2, legs = { { 0.35, -0.1 }, { -0.2, -0.5 } }, hand = { 25, 21 }, blade = 1.7,
-            backhand = { 2, 20 }, hurt = true },
+        { dx = -2, headx = -3, legs = { { 0.5, -0.1 }, { -0.25, -0.7 } }, hand = { 27, 20 }, blade = 1.9,
+            backhand = { -2, 17 }, hurt = true },
+        { dx = -3, headx = -5, legs = { { 0.7, -0.05 }, { -0.25, -0.95 } }, hand = { 26, 17 }, blade = 2.0,
+            backhand = { -5, 14 }, trail = -1, hurt = true },
+        { dx = -1, headx = -2, legs = { { 0.35, -0.1 }, { -0.25, -0.55 } }, hand = { 26, 22 }, blade = 1.6,
+            backhand = { 3, 23 }, hurt = true },
     }
     local land_poses = {
-        { legs = { { 0.9, -0.5 }, { 0.1, -1.0 } }, hand = { 27, 25 }, blade = 1.2, backhand = { 4, 23 },
+        { legs = { { 0.95, -0.6 }, { 0.15, -1.2 } }, hand = { 28, 26 }, blade = 1.2, backhand = { 2, 22 },
             trail = 2 },
     }
     -- Side view with the sword put away, hands and feet alternating.
     local climb_poses = {
-        { air = true, legs = { { 1.1, -0.3 }, { 0.1, -0.1 } }, hand = { 27, 7 }, backhand = { 4, 14 },
+        { air = true, legs = { { 1.1, -0.3 }, { 0.1, -0.1 } }, hand = { 28, 8 }, backhand = { 5, 18 },
             sheathed = true },
-        { air = true, legs = { { 0.1, -0.1 }, { 1.1, -0.3 } }, hand = { 27, 15 }, backhand = { 4, 6 },
+        { air = true, legs = { { 0.1, -0.1 }, { 1.1, -0.3 } }, hand = { 28, 17 }, backhand = { 4, 6 },
             sheathed = true },
     }
     local function listed(poses)
@@ -764,6 +610,16 @@ local function build_hero()
                 if not poses[i] then
                     local p = clip[3](i)
                     poses[i] = p.solved and p or solve(p)
+                    local q = poses[i]
+                    if not q.front_arm then
+                        local function arm(shoulder, hand)
+                            local sx, sy = ox + shoulder + q.dx, oy + 13.5 + q.dy
+                            local ex, ey, hx, hy = solve_arm(sx, sy, ox + hand[1], oy + hand[2])
+                            return { sx, sy, ex, ey, hx, hy }
+                        end
+                        q.front_arm, q.back_arm = arm(20, q.hand), arm(9.5, q.backhand)
+                        q.hand = { q.front_arm[5] - ox, q.front_arm[6] - oy }
+                    end
                 end
                 return poses[i]
             end

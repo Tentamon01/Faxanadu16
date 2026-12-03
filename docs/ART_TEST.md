@@ -82,6 +82,15 @@ The hero is about 5 heads tall, in 64x48 cells: idle 4, walk 8, attack 6, hurt 3
 climb 2 frames. The preview's top row is idle, walk, run; the bottom row attack, hurt, jump. Approved cloak: it hangs
 from both shoulders and sweeps back with movement.
 
+**Skeleton.** All arms and legs use bones of fixed length, so joints cannot stretch or separate: upper arm 7.5 px,
+forearm 7, thigh and shin 9. At rest the elbow sits near the waist. Walk follows contact, down, passing, up; run adds a
+flight phase and pumping arms; jump is rise, apex, fall; the attack winds up, steps in and follows through.
+Poses are built from general animation and figure-drawing guidance, not traced from references:
+[body proportions](https://www.proko.com/course-lesson/human-proportions-average-figure/notes),
+[walk cycle](https://en.wikipedia.org/wiki/Walk_cycle),
+[run cycle](https://www.animationmentor.com/blog/animating-dynamic-run-cycles/),
+[melee attacks](https://www.slynyrd.com/blog/2018/9/8/pixelblog-9-melee-attacks).
+
 **In the game** (combat and platformer scenes) since approval:
 
 ![In game](screenshots/hero_in_game.png)
