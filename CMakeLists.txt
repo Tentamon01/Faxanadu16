@@ -35,6 +35,7 @@ add_library(faxanadu_engine STATIC
     engine/gfx/palette.cpp
     engine/gfx/spritesheet.cpp
     engine/gfx/tileset.cpp
+    engine/gfx/ui.cpp
     engine/resources/content_loader.cpp
     engine/rpg/rpg.cpp
     engine/resources/image_cache.cpp

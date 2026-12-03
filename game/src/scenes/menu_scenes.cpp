@@ -1,11 +1,10 @@
 #include "scenes/menu_scenes.h"
 
-#include <algorithm>
 #include <format>
 
-#include "debug/debug_text.h"
 #include "gfx/draw.h"
 #include "gfx/image.h"
+#include "gfx/ui.h"
 
 namespace fax::game {
 
@@ -33,21 +32,14 @@ void move_cursor(const InputState& input, int count, int& cursor) {
     cursor = (cursor % count + count) % count;
 }
 
-// A black window with a green outer and red inner border.
-void panel(Image& target, const math::Rect& r) {
-    draw::fill_rect(target, r, Color{56, 136, 80, 255});
-    draw::fill_rect(target, math::Rect{r.x + 2, r.y + 2, r.w - 4, r.h - 4}, Color{168, 24, 80, 255});
-    draw::fill_rect(target, math::Rect{r.x + 3, r.y + 3, r.w - 6, r.h - 6}, Color{0, 0, 0, 255});
-}
-
 void text(Image& target, int x, int y, const std::string& line, Color color = kWhite) {
-    debug::draw_text(target, x, y, line, color, 2);
+    ui::draw_text(target, x, y, line, color);
 }
 
 // Small arrow marking the selected row.
 void marker(Image& target, int x, int y) {
     for (int i = 0; i < 4; ++i) {
-        draw::fill_rect(target, math::Rect{x + i * 2, y + 1 + i, 2, 9 - i * 2}, kGold);
+        draw::fill_rect(target, math::Rect{x + i * 2, y + i, 2, 7 - i * 2}, kGold);
     }
 }
 
@@ -75,7 +67,7 @@ void StatusScene::update(const InputState& input, SceneCommands& commands) {
 
 void StatusScene::render(Image& target, const FrameInfo& info) {
     below_.render(target, info);
-    panel(target, math::Rect{8, 28, 368, 182});
+    ui::window(target, math::Rect{8, 28, 368, 182});
 
     const Stats stats = character_.stats(data_);
     const std::size_t rank = character_.rank_index(data_);
@@ -146,7 +138,7 @@ void ShopScene::update(const InputState& input, SceneCommands& commands) {
 
 void ShopScene::render(Image& target, const FrameInfo& info) {
     below_.render(target, info);
-    panel(target, math::Rect{64, 32, 256, 176});
+    ui::window(target, math::Rect{64, 32, 256, 176});
 
     text(target, 80, 42, selling_ ? "SELL" : "BUY", kGold);
     text(target, 192, 42, std::format("G:{}", character_.gold));

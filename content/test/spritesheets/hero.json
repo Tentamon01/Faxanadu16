@@ -3,8 +3,8 @@
   "version": 1,
   "image": "../assets/hero.png",
   "cell": [
-    24,
-    24
+    32,
+    32
   ],
   "animations": {
     "idle": {

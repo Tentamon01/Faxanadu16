@@ -119,8 +119,8 @@ void PlatformerScene::render(Image& target, const FrameInfo& info) {
     map_.tilemap.draw(target, map_.tileset, cam_x, cam_y, ticks_);
 
     const Pos pos = player_.position();
-    hero_.sheet.draw_cell(target, anim_.cell(), math::coord_to_pixels(pos.x) - cam_x,
-                          math::coord_to_pixels(pos.y) - cam_y, player_.facing_left());
+    hero_.sheet.draw_cell(target, anim_.cell(), math::coord_to_pixels(pos.x) - 4 - cam_x,
+                          math::coord_to_pixels(pos.y) - 8 - cam_y, player_.facing_left());
 
     if (debug_on_) draw_debug(target, info);
 }

@@ -2,6 +2,6 @@
   "schema": "faxanadu.spritesheet",
   "version": 1,
   "image": "../assets/sword.png",
-  "cell": [14, 5],
+  "cell": [18, 7],
   "animations": { "thrust": { "loop": false, "frames": [ { "cell": 0, "ticks": 16 } ] } }
 }

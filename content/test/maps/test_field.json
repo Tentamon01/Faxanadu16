@@ -3089,6 +3089,13 @@
       "y": 0
     },
     {
+      "image": "../assets/mountains.png",
+      "parallax_num": 1,
+      "parallax_den": 6,
+      "repeat_x": true,
+      "y": 72
+    },
+    {
       "image": "../assets/hills.png",
       "parallax_num": 1,
       "parallax_den": 3,

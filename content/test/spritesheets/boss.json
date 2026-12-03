@@ -2,7 +2,7 @@
   "schema": "faxanadu.spritesheet",
   "version": 1,
   "image": "../assets/boss.png",
-  "cell": [32, 32],
+  "cell": [48, 40],
   "animations": {
     "move": { "loop": true, "frames": [ { "cell": 0, "ticks": 14 }, { "cell": 1, "ticks": 14 } ] },
     "attack": { "loop": false, "frames": [ { "cell": 2, "ticks": 14 } ] }

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased - 16-bit art pass
+
+Feedback: the game looked too blocky, closer to 8-bit than 16-bit.
+
+- Sprites are lit volumes in colour ramps and larger: hero 32x32, grunt 24x24, brute 36x32, bat 28x20, boss 48x40. Collision boxes are unchanged.
+- Dusk gradient sky with a moon, a new mountain layer, a shaded town with lit windows, rounded cobbles with a grass top.
+- New `gfx/ui`: a 5x7 font with drop shadow, shaded bars and framed windows for the HUD and menus. The HUD item slot shows the first potion.
+- Verified: 153 tests, 0 failed. Headless screenshots `docs/screenshots/snes_{combat,shop,status}_384x216.png`; the thrust pose was checked as a forced still frame.
+
 ## Unreleased - Milestone 5: RPG systems
 
 ### Added

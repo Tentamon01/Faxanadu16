@@ -2,7 +2,7 @@
   "schema": "faxanadu.spritesheet",
   "version": 1,
   "image": "../assets/grunt.png",
-  "cell": [16, 16],
+  "cell": [24, 24],
   "animations": {
     "move": { "loop": true, "frames": [ { "cell": 0, "ticks": 10 }, { "cell": 1, "ticks": 10 } ] },
     "attack": { "loop": false, "frames": [ { "cell": 2, "ticks": 10 } ] }

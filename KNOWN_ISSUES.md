@@ -4,6 +4,12 @@ Status as of Milestone 5. Items are removed when fixed; new items go at the top.
 
 ## Open
 
+00000. **16-bit art pass limitations**
+   - Animations have only been checked as still frames, not watched in motion.
+   - The brute and boss art is larger than their collision boxes; hit ranges have not been retuned to match.
+   - The shop door, potions and magic bolt are drawn with rectangles in code, not from art files.
+   - The cave, water, ladder and ledge tiles are not visible in the new screenshots.
+
 0000. **Milestone 5 limitations**
    - The shop, status screen, pickups and potion key have not been played live. The rules are unit-tested; the screens were only captured headless.
    - No save: gold, items and rank are lost when the scene changes or the game closes.

@@ -51,7 +51,7 @@ FAX_TEST(real_test_map_loads_with_expected_shape) {
     FAX_CHECK(map.tilemap.width() == 96 && map.tilemap.height() == 16);
     FAX_CHECK(map.tileset.tile_size() == 16);
     FAX_CHECK(map.tileset.tile_count() == 32);
-    FAX_CHECK(map.backgrounds.size() == 2);
+    FAX_CHECK(map.backgrounds.size() == 3);
     FAX_CHECK(map.spawn_x == 32 && map.spawn_y == 160);
     // Ground is solid at the start and the pit is hazard.
     FAX_CHECK(map.tilemap.collision_at(5, 12) == CollisionType::Solid);
@@ -152,7 +152,7 @@ FAX_TEST(spritesheet_reports_animation_cell_out_of_range) {
     const fs::path path = scratch_dir() / "hero_bad.json";
     const std::string image = fs::absolute("content/test/assets/hero.png").generic_string();
     write_text(path, std::string(R"({"schema":"faxanadu.spritesheet","version":1,"image":")") + image +
-                         R"(","cell":[24,24],"animations":{"run":{"frames":[{"cell":12,"ticks":4}]}}})");
+                         R"(","cell":[32,32],"animations":{"run":{"frames":[{"cell":12,"ticks":4}]}}})");
     SpriteSheetAsset asset;
     std::string error;
     FAX_CHECK(!load_spritesheet_asset(path.string(), asset, error));
@@ -163,7 +163,7 @@ FAX_TEST(spritesheet_rejects_zero_frame_ticks) {
     const fs::path path = scratch_dir() / "hero_zero_ticks.json";
     const std::string image = fs::absolute("content/test/assets/hero.png").generic_string();
     write_text(path, std::string(R"({"schema":"faxanadu.spritesheet","version":1,"image":")") + image +
-                         R"(","cell":[24,24],"animations":{"idle":{"frames":[{"cell":0,"ticks":0}]}}})");
+                         R"(","cell":[32,32],"animations":{"idle":{"frames":[{"cell":0,"ticks":0}]}}})");
     SpriteSheetAsset asset;
     std::string error;
     FAX_CHECK(!load_spritesheet_asset(path.string(), asset, error));

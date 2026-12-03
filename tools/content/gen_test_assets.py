@@ -91,6 +91,8 @@ def build_field():
         "backgrounds": [
             {"image": "../assets/sky.png", "parallax_num": 0, "parallax_den": 1,
              "repeat_x": True, "y": 0},
+            {"image": "../assets/mountains.png", "parallax_num": 1, "parallax_den": 6,
+             "repeat_x": True, "y": 72},
             {"image": "../assets/hills.png", "parallax_num": 1, "parallax_den": 3,
              "repeat_x": True, "y": 80},
         ],
@@ -103,7 +105,7 @@ def build_hero_sheet():
         "schema": "faxanadu.spritesheet",
         "version": 1,
         "image": "../assets/hero.png",
-        "cell": [24, 24],
+        "cell": [32, 32],
         "animations": {
             "idle": {"loop": True, "frames": [
                 {"cell": 0, "ticks": 30}, {"cell": 1, "ticks": 30}]},

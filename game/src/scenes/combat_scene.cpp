@@ -6,6 +6,7 @@
 
 #include "debug/debug_text.h"
 #include "gfx/draw.h"
+#include "gfx/ui.h"
 #include "gfx/image.h"
 #include "scenes/menu_scenes.h"
 #include "scenes/platformer_scene.h"
@@ -334,29 +335,32 @@ void CombatScene::draw_enemy(Image& target, std::size_t index) const {
     }
 }
 
-// Status bar: M magic, P hit points, E experience, G gold. T (item timer) and the item
-// slot stay empty until items exist.
+// Status bar: M magic, P hit points, E experience, G gold, and the first potion in the item slot.
 void CombatScene::draw_hud(Image& target) const {
-    const Color black{0, 0, 0, 255};
     const Color white{240, 240, 240, 255};
-    draw::fill_rect(target, math::Rect{0, 0, target.width(), 26}, black);
+    const Color gold{255, 214, 110, 255};
+    ui::gradient(target, math::Rect{0, 0, target.width(), 25}, Color{44, 40, 76, 255}, Color{14, 12, 30, 255});
+    draw::fill_rect(target, math::Rect{0, 25, target.width(), 1}, Color{196, 176, 128, 255});
 
-    const auto bar = [&](int y, const char* label, int value, int max, Color fill) {
-        debug::draw_text(target, 8, y, label, white, 2);
-        draw_frame(target, math::Rect{26, y, 104, 10}, white);
-        draw::fill_rect(target, math::Rect{28, y + 2, 100 * value / max, 6}, fill);
-    };
-    bar(2, "M:", character_.mana.current, std::max(1, character_.mana.max), Color{56, 136, 0, 255});
-    bar(14, "P:", character_.hp.current, character_.hp.max, Color{188, 24, 112, 255});
+    ui::draw_text(target, 8, 4, "M", gold);
+    ui::bar(target, math::Rect{18, 3, 104, 9}, character_.mana.current, std::max(1, character_.mana.max),
+            Color{48, 150, 200, 255});
+    ui::draw_text(target, 8, 15, "P", gold);
+    ui::bar(target, math::Rect{18, 14, 104, 9}, character_.hp.current, character_.hp.max,
+            Color{200, 48, 80, 255});
 
-    debug::draw_text(target, 142, 2, std::format("E:{:05} T:00", character_.experience), white, 2);
-    debug::draw_text(target, 142, 14, std::format("G:{:07}", character_.gold), white, 2);
+    ui::draw_text(target, 136, 4, "EXP", gold);
+    ui::draw_text(target, 166, 4, std::format("{:05}", character_.experience), white);
+    ui::draw_text(target, 136, 15, "GOLD", gold);
+    ui::draw_text(target, 166, 15, std::format("{:05}", character_.gold), white);
 
-    // Empty item brackets.
-    for (const int x : {260, 288}) draw::fill_rect(target, math::Rect{x, 4, 2, 18}, white);
-    for (const int x : {260, 284}) {
-        draw::fill_rect(target, math::Rect{x, 4, 6, 2}, white);
-        draw::fill_rect(target, math::Rect{x, 20, 6, 2}, white);
+    ui::window(target, math::Rect{214, 2, 92, 21});
+    for (const ItemStack& stack : character_.inventory.stacks()) {
+        const ItemDef* item = rpg_.find(stack.id);
+        if (!item || item->category != ItemCategory::Consumable) continue;
+        ui::draw_text(target, 220, 9, item->heal > 0 ? "HEAL" : "MANA", white);
+        ui::draw_text(target, 280, 9, std::format("X{}", stack.count), gold);
+        break;
     }
 }
 
@@ -369,18 +373,28 @@ void CombatScene::render(Image& target, const FrameInfo& info) {
     }
     map_.tilemap.draw(target, map_.tileset, cam_x, cam_y, ticks_);
 
-    // Shop door with a coin sign above it.
+    // Shop door under a hanging sign.
     const math::Rect door{kShopDoor.x - cam_x, kShopDoor.y - cam_y, kShopDoor.w, kShopDoor.h};
-    draw::fill_rect(target, door, Color{120, 76, 20, 255});
-    draw::fill_rect(target, math::Rect{door.x + 3, door.y + 5, door.w - 6, door.h - 5}, Color{10, 8, 8, 255});
-    draw::fill_rect(target, math::Rect{door.x - 2, door.y - 14, 24, 11}, Color{46, 28, 10, 255});
-    debug::draw_text(target, door.x + 2, door.y - 11, "SHOP", Color{240, 192, 64, 255});
+    ui::gradient(target, math::Rect{door.x - 2, door.y - 2, door.w + 4, door.h + 2}, Color{196, 168, 140, 255},
+                 Color{84, 62, 70, 255});
+    ui::gradient(target, math::Rect{door.x + 1, door.y + 1, door.w - 2, door.h - 1}, Color{150, 92, 52, 255},
+                 Color{70, 38, 34, 255});
+    for (int x = door.x + 5; x < door.right() - 2; x += 5) {
+        draw::fill_rect(target, math::Rect{x, door.y + 1, 1, door.h - 1}, Color{60, 32, 32, 255});
+    }
+    draw::fill_rect(target, math::Rect{door.right() - 6, door.y + 17, 2, 2}, Color{255, 214, 110, 255});
+    ui::window(target, math::Rect{door.x - 6, door.y - 19, 32, 15});
+    ui::draw_text(target, door.x - 2, door.y - 15, "SHOP", Color{255, 214, 110, 255});
 
+    // Potions: a round flask with a cork and a glint.
     for (const Pickup& p : pickups_) {
         const int x = math::coord_to_pixels(p.pos.x) - cam_x;
         const int y = math::coord_to_pixels(p.pos.y) - cam_y;
-        draw::fill_rect(target, math::Rect{x + 2, y, 4, 3}, Color{196, 214, 148, 255});
-        draw::fill_rect(target, math::Rect{x, y + 3, 8, 5}, Color{200, 40, 80, 255});
+        draw::fill_rect(target, math::Rect{x + 3, y, 2, 2}, Color{180, 128, 72, 255});
+        draw::fill_rect(target, math::Rect{x + 2, y + 2, 4, 1}, Color{200, 220, 230, 255});
+        draw::fill_rect(target, math::Rect{x + 1, y + 3, 6, 5}, Color{190, 36, 76, 255});
+        draw::fill_rect(target, math::Rect{x, y + 4, 8, 3}, Color{190, 36, 76, 255});
+        draw::fill_rect(target, math::Rect{x + 2, y + 4, 1, 2}, Color{255, 190, 200, 255});
     }
 
     for (std::size_t i = 0; i < enemies_.size(); ++i) {
@@ -389,22 +403,28 @@ void CombatScene::render(Image& target, const FrameInfo& info) {
 
     for (const Projectile& p : projectiles_) {
         const math::Rect r = p.rect();
-        draw::fill_rect(target, math::Rect{r.x - cam_x, r.y - cam_y, r.w, r.h}, Color{80, 220, 255, 255});
+        // Magic bolt: a soft blue halo around a bright core.
+        const int x = r.x - cam_x;
+        const int y = r.y - cam_y;
+        draw::fill_rect(target, math::Rect{x - 1, y, r.w + 2, r.h}, Color{48, 90, 200, 255});
+        draw::fill_rect(target, math::Rect{x, y - 1, r.w, r.h + 2}, Color{48, 90, 200, 255});
+        draw::fill_rect(target, math::Rect{x, y, r.w, r.h}, Color{90, 200, 255, 255});
+        draw::fill_rect(target, math::Rect{x + 1, y + 1, r.w - 2, r.h - 2}, Color{236, 252, 255, 255});
     }
 
     // Hero: blinks while invulnerable. A swing shows the thrust pose and the sword.
     const bool blink = player_invuln_.active() && (ticks_ / 3) % 2 == 0;
     if (!blink) {
         const Pos pos = player_.position();
-        const int x = math::coord_to_pixels(pos.x) - cam_x;
-        const int y = math::coord_to_pixels(pos.y) - cam_y;
+        const int x = math::coord_to_pixels(pos.x) - 4 - cam_x;
+        const int y = math::coord_to_pixels(pos.y) - 8 - cam_y;
         const bool left = player_.facing_left();
         int cell = anim_.cell();
         if (melee_.in_progress()) {
             cell = hero_.animations.find("attack")->frames.front().cell;
             // Drawn back until the hit window opens, then fully extended.
             const int reach = melee_.active_now() ? 0 : -6;
-            sword_.sheet.draw_cell(target, 0, left ? x + 5 - 14 - reach : x + 19 + reach, y + 12, left);
+            sword_.sheet.draw_cell(target, 0, left ? x + 5 - 18 - reach : x + 27 + reach, y + 15, left);
         }
         hero_.sheet.draw_cell(target, cell, x, y, left);
     }
