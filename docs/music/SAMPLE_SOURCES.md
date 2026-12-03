@@ -1,5 +1,7 @@
 # Sample Sources
 
+No track currently uses these: title sketch 3 did, and sketch 2 was preferred.
+
 ## VSCO 2 Community Edition
 
 - Source: https://github.com/sgossner/VSCO-2-CE
