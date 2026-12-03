@@ -1,0 +1,12 @@
+{
+  "schema": "faxanadu.spritesheet",
+  "version": 1,
+  "image": "enemy.png",
+  "cell": [48, 48],
+  "animations": {
+    "idle": {"loop": true, "frames": [{"cell": 0, "ticks": 12},{"cell": 1, "ticks": 12},{"cell": 2, "ticks": 12},{"cell": 3, "ticks": 12}]},
+    "walk": {"loop": true, "frames": [{"cell": 4, "ticks": 8},{"cell": 5, "ticks": 8},{"cell": 6, "ticks": 8},{"cell": 7, "ticks": 8},{"cell": 8, "ticks": 8},{"cell": 9, "ticks": 8}]},
+    "attack": {"loop": false, "frames": [{"cell": 10, "ticks": 6},{"cell": 11, "ticks": 6},{"cell": 12, "ticks": 6},{"cell": 13, "ticks": 6},{"cell": 14, "ticks": 6}]},
+    "hurt": {"loop": false, "frames": [{"cell": 15, "ticks": 10},{"cell": 16, "ticks": 10}]}
+  }
+}

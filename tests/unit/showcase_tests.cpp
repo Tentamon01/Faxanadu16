@@ -1,0 +1,41 @@
+#include <string>
+
+#include "gfx/palette.h"
+#include "resources/content_loader.h"
+#include "resources/image_io.h"
+#include "test_framework.h"
+
+using namespace fax;
+
+// The candidate art must obey the same limits as production art.
+
+FAX_TEST(showcase_images_stay_within_fifteen_colours) {
+    for (const char* name : {"hero", "enemy", "building", "ground", "sky", "clouds", "peaks", "ridge", "woods",
+                             "front", "brazier"}) {
+        Image rgba;
+        IndexedImage indexed;
+        Palette palette;
+        std::string error;
+        FAX_CHECK(load_png(std::string("content/showcase/") + name + ".png", rgba, error));
+        FAX_CHECK(indexed_from_rgba(rgba, indexed, palette, error));
+    }
+}
+
+FAX_TEST(showcase_sheets_have_the_expected_animations) {
+    struct Expected {
+        const char* sheet;
+        const char* clip;
+        std::size_t frames;
+    };
+    for (const Expected& e : {Expected{"hero", "idle", 4}, Expected{"hero", "walk", 8}, Expected{"hero", "attack", 6},
+                              Expected{"hero", "hurt", 3}, Expected{"enemy", "idle", 4}, Expected{"enemy", "walk", 6},
+                              Expected{"enemy", "attack", 5}, Expected{"enemy", "hurt", 2},
+                              Expected{"brazier", "burn", 8}}) {
+        SpriteSheetAsset asset;
+        std::string error;
+        FAX_REQUIRE(load_spritesheet_asset(std::string("content/showcase/") + e.sheet + ".json", asset, error));
+        const AnimationClip* clip = asset.animations.find(e.clip);
+        FAX_REQUIRE(clip != nullptr);
+        FAX_CHECK(clip->frames.size() == e.frames);
+    }
+}

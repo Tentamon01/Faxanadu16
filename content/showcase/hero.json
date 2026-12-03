@@ -1,0 +1,12 @@
+{
+  "schema": "faxanadu.spritesheet",
+  "version": 1,
+  "image": "hero.png",
+  "cell": [48, 48],
+  "animations": {
+    "idle": {"loop": true, "frames": [{"cell": 0, "ticks": 14},{"cell": 1, "ticks": 14},{"cell": 2, "ticks": 14},{"cell": 3, "ticks": 14}]},
+    "walk": {"loop": true, "frames": [{"cell": 4, "ticks": 6},{"cell": 5, "ticks": 6},{"cell": 6, "ticks": 6},{"cell": 7, "ticks": 6},{"cell": 8, "ticks": 6},{"cell": 9, "ticks": 6},{"cell": 10, "ticks": 6},{"cell": 11, "ticks": 6}]},
+    "attack": {"loop": false, "frames": [{"cell": 12, "ticks": 4},{"cell": 13, "ticks": 4},{"cell": 14, "ticks": 4},{"cell": 15, "ticks": 4},{"cell": 16, "ticks": 4},{"cell": 17, "ticks": 4}]},
+    "hurt": {"loop": false, "frames": [{"cell": 18, "ticks": 8},{"cell": 19, "ticks": 8},{"cell": 20, "ticks": 8}]}
+  }
+}

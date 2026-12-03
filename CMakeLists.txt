@@ -81,6 +81,7 @@ add_executable(faxanadu
     game/src/scenes/pattern_scene.cpp
     game/src/scenes/platformer_scene.cpp
     game/src/scenes/scroll_scene.cpp
+    game/src/scenes/showcase_scene.cpp
 )
 target_include_directories(faxanadu PRIVATE game/src)
 target_link_libraries(faxanadu PRIVATE faxanadu_platform_pc)
@@ -112,6 +113,7 @@ add_executable(faxanadu_tests
     tests/unit/physics_tests.cpp
     tests/unit/resource_tests.cpp
     tests/unit/rpg_tests.cpp
+    tests/unit/showcase_tests.cpp
 )
 target_include_directories(faxanadu_tests PRIVATE tests/unit)
 target_link_libraries(faxanadu_tests PRIVATE faxanadu_engine)

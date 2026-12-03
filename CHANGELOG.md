@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - Art quality test
+
+- Candidate art in `content/showcase/` (hero, enemy, building, ground, 6-layer background, brazier) with `.aseprite` sources, and a `--scene showcase` comparison scene. Production art is unchanged.
+- Comparison, limits and the Pixelorama evaluation: [docs/ART_TEST.md](docs/ART_TEST.md).
+- Verified: 155 tests, 0 failed; headless screenshots of both art sets. The scene was not driven with the keyboard.
+
 ## Unreleased - Blue night ambience
 
 The director supplied a mood reference (another artist's work). It was used for atmosphere only; all art is original.

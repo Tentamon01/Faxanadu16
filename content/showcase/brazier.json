@@ -1,0 +1,9 @@
+{
+  "schema": "faxanadu.spritesheet",
+  "version": 1,
+  "image": "brazier.png",
+  "cell": [32, 56],
+  "animations": {
+    "burn": {"loop": true, "frames": [{"cell": 0, "ticks": 6},{"cell": 1, "ticks": 6},{"cell": 2, "ticks": 6},{"cell": 3, "ticks": 6},{"cell": 4, "ticks": 6},{"cell": 5, "ticks": 6},{"cell": 6, "ticks": 6},{"cell": 7, "ticks": 6}]}
+  }
+}
