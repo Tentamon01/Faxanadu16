@@ -1,4 +1,4 @@
-# World Plan (proposal, awaiting approval)
+# World Plan
 
 Soundtrack work is paused by the director until the world exists. The title and main town themes are approved.
 
@@ -19,9 +19,16 @@ player can see where they came from and where they are going. All place names be
 
 | Area | Contains | New art needed |
 |---|---|---|
-| Main town | 5 buildings with interiors: inn, shop, smith, elder's house, tavern; 6-8 people; a save point | buildings, interiors, townsfolk |
+| Main town | buildings with interiors: general store, weapon smith, armorer, magic shop, inn, tavern, elder's house, church, healer's house; 8-10 people | buildings, interiors, townsfolk |
 | Forest path | scrolling field, the existing three enemy types, a locked gate, a hidden chest | forest tiles and background |
 | Root caves | vertical dungeon with ladders, switches, the existing boss | cave tiles and background |
+
+Town services:
+
+- **Several shops**, each with its own stock (general goods, weapons, armor, magic).
+- **A church**, where the player saves the game.
+- **A healer**, who restores the player fully for a fee. The place must not look like a hospital: a herbalist's
+  cottage with drying herbs and a hearth, in the same style as the rest of the town.
 
 Story of the section: the town's well has turned foul; the elder sends the hero through the forest to the root
 caves; the guardian there holds the key to the trunk.
@@ -39,6 +46,8 @@ Steps 1-5 use placeholder tiles, so the section is playable before the art is fi
 and a local commit.
 
 ## Art
+
+The director confirmed that art is needed for the forest and the rest of the game, not only the town.
 
 The new hero is in the combat and platformer scenes. The test enemy, tavern, ground, background and brazier are
 still not used by the game (see ART_TEST.md); they move in during step 6 along with the new area art.
