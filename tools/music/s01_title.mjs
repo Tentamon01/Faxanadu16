@@ -1,5 +1,5 @@
 // S01 "The World Tree": sketch of the main title.
-//   node tools/music/s01_title.mjs   ->  audio/renders/sketches/s01_title_sketch.wav
+//   node tools/music/s01_title.mjs   ->  audio/renders/sketches/s01_title_sketch2.wav
 // Original composition. Every instrument is synthesised here; nothing is sampled from anywhere.
 // The sound driver, BRR encoder and preview renderer in snes/ come from the owner's Anaroch SNES project,
 // as does the method of building looped instruments from partials.
@@ -32,7 +32,34 @@ const ensemble = (n, base, levels, detune, peak) => {
   levels.forEach((a, h) => detune.forEach(([d, g]) => p.push([base * (h + 1) + d, a * g])));
   return pad(n, p, peak);
 };
-const strings = () => ensemble(4096, 32, [1, 0.35, 0.19, 0.12, 0.09, 0.07, 0.05, 0.04, 0.03], [[0, 1], [-1, 0.45], [1, 0.45]], 17000);
+// A played note: an attack with no vibrato, then a loop holding exactly one vibrato cycle, so it breathes while
+// it sustains. `spc` samples per cycle; head and loop must be whole numbers of cycles (and of 16 samples).
+//   levels[h]  harmonic h+1      players [pitch offset in cycles per loop, level]      depth  vibrato in radians
+//   bloom      how much later the upper harmonics arrive                              breath noise on the attack
+const played = ({ spc, head, loop, levels, players = [[0, 1]], depth = 0, bloom = 0, breath = 0, attack = 400, peak }) => {
+  let lp = 0;
+  const phases = players.map((_, k) => levels.map(() => (k ? rnd() * TAU : 0)));
+  return norm(Array.from({ length: head + loop }, (_, i) => {
+    const turn = (TAU * (i - head)) / loop;
+    let v = 0;
+    players.forEach(([offset, gain], k) => {
+      const base = (TAU * i) / spc + offset * turn + (i > head ? depth * (Math.sin(turn + k * 2.1) - Math.sin(k * 2.1)) * (k ? 0.7 : 1) : 0);
+      levels.forEach((a, h) => {
+        const arrive = Math.min(1, i / (attack * (1 + bloom * h)));
+        v += gain * a * arrive * Math.sin(base * (h + 1) + phases[k][h]);
+      });
+    });
+    lp += (rnd() * 2 - 1 - lp) * 0.35;
+    return v + breath * lp * Math.exp(-i / 500) * Math.min(1, i / 60);
+  }), peak);
+};
+
+// Three desks of bowed strings: a saw-like spectrum with a body resonance, slightly apart in pitch.
+const strings = () => played({
+  spc: 128, head: 2048, loop: 8192, attack: 900, bloom: 0.12, breath: 0.25, depth: 0.5, peak: 17000,
+  levels: Array.from({ length: 16 }, (_, h) => (1 / Math.pow(h + 1, 1.15)) * (h === 2 || h === 3 ? 1.5 : 1) * (h > 9 ? 0.6 : 1)),
+  players: [[0, 1], [-1, 0.6], [1, 0.6]],
+});
 const choir = () => {
   const p = [];
   for (let h = 1; h <= 14; h++) {
@@ -43,9 +70,21 @@ const choir = () => {
   }
   return pad(8192, p, 15000);
 };
-const bass = () => pad(512, [[4, 1], [8, 0.4], [12, 0.18], [16, 0.08]], 20000);
-const horn = () => ensemble(2048, 32, [1, 0.62, 0.4, 0.22, 0.12, 0.06, 0.03], [[0, 1], [1, 0.12]], 17000);
-const oboe = () => ensemble(1024, 16, [0.45, 0.75, 1, 0.55, 0.28, 0.3, 0.16, 0.08], [[0, 1]], 15000);
+// A bowed double bass: only the attack and a short steady loop, to save memory.
+const bass = () => played({
+  spc: 128, head: 1024, loop: 512, attack: 300, bloom: 0.2, breath: 0.4, peak: 20000,
+  levels: [1, 0.6, 0.34, 0.22, 0.13, 0.08, 0.05, 0.03],
+});
+// French horn: dark, the upper partials swelling in after the lip catches.
+const horn = () => played({
+  spc: 64, head: 2048, loop: 6400, attack: 350, bloom: 0.75, breath: 0.12, depth: 0.28, peak: 18000,
+  levels: [1, 0.85, 0.55, 0.36, 0.2, 0.12, 0.07, 0.04, 0.025],
+});
+// Oboe: reedy, with a strong third harmonic and a clear vibrato.
+const oboe = () => played({
+  spc: 64, head: 2048, loop: 6400, attack: 260, bloom: 0.2, breath: 0.15, depth: 0.55, peak: 15000,
+  levels: [0.38, 0.62, 1, 0.72, 0.3, 0.34, 0.24, 0.12, 0.09, 0.05, 0.03],
+});
 // A struck or plucked tone: a decaying head, then a quiet loop at the fundamental.
 const struck = (head, partials, tail, peak) => {
   const loop = 256;
@@ -58,7 +97,32 @@ const struck = (head, partials, tail, peak) => {
   });
   return norm(f, peak);
 };
-const harp = () => struck(3072, [[1, 1, 1], [2, 0.5, 3], [3, 0.25, 5], [4, 0.12, 7], [5, 0.06, 9]], 0.25, 19000);
+// Harp: a plucked-string model (a noise burst circulating through a softening filter), settling to a quiet loop.
+const harp = () => {
+  const period = 64;
+  const head = 5120;
+  const line = [];
+  let lp = 0;
+  for (let i = 0; i < period; i++) {
+    lp += (rnd() * 2 - 1 - lp) * 0.45;
+    const x = i / period;
+    line.push(0.7 * lp + (x < 0.2 ? x / 0.2 : (1 - x) / 0.8) - 0.5);
+  }
+  const mean = line.reduce((a, v) => a + v, 0) / period;
+  for (let i = 0; i < period; i++) line[i] -= mean;
+  const f = [];
+  for (let i = 0; i < head + 256; i++) {
+    const at = i % period;
+    f.push(line[at]);
+    line[at] = 0.996 * (0.5 * line[at] + 0.5 * line[(at + 1) % period]);
+  }
+  // the loop: the last whole period, repeated and joined smoothly to the head
+  for (let i = head - 512; i < head + 256; i++) {
+    const k = Math.min(1, (i - (head - 512)) / 512);
+    f[i] = f[i] * (1 - k) + f[head - 576 + ((i - (head - 576)) % period)] * k;
+  }
+  return norm(f, 21000);
+};
 const bell = () => struck(3072, [[1, 1, 1.2], [2.76, 0.55, 4], [5.4, 0.3, 7], [8.93, 0.18, 10]], 0.3, 19000);
 // Timpani: a low membrane tone with a short breath of noise on the stroke.
 const timpani = () => {
@@ -74,8 +138,8 @@ const timpani = () => {
 
 // name, wave, loop start (-1 none), samples per cycle at pitch $1000
 const INSTR = [
-  ['strings', strings(), 0, 128], ['choir', choir(), 0, 128], ['bass', bass(), 0, 128], ['horn', horn(), 0, 64],
-  ['oboe', oboe(), 0, 64], ['harp', harp(), 3072, 64], ['bell', bell(), 3072, 64], ['timpani', timpani(), -1, 128],
+  ['strings', strings(), 2048, 128], ['choir', choir(), 0, 128], ['bass', bass(), 1024, 128], ['horn', horn(), 2048, 64],
+  ['oboe', oboe(), 2048, 64], ['harp', harp(), 5120, 64], ['bell', bell(), 3072, 64], ['timpani', timpani(), -1, 128],
 ];
 const I = Object.fromEntries(INSTR.map(([n], i) => [n, i]));
 
@@ -93,10 +157,10 @@ const events = [];                          // [tick, order, bytes]
 const at = (beat, order, bytes) => events.push([Math.round(beat * TICKS_PER_BEAT), order, bytes]);
 const env = (a, d, sl, sr) => [0x80 | (d << 4) | a, (sl << 5) | sr];
 
-function note(voice, beat, beats, name, instr, vol, e, pan = 0, release = 0xb0) {
+function note(voice, beat, beats, name, instr, vol, e, pan = 0, release = 0xb0, cents = 0) {
   const p = instr === I.timpani
     ? Math.round((4096 * hz(name)) / hz('D2'))
-    : Math.round((hz(name) * INSTR[instr][3] * 4096) / 32000);
+    : Math.round((hz(name) * Math.pow(2, cents / 1200) * INSTR[instr][3] * 4096) / 32000);
   if (p > 0x3fff) throw new Error('too high: ' + name);
   const l = Math.round(vol * Math.min(1, 1 - pan));
   const r = Math.round(vol * Math.min(1, 1 + pan));
@@ -107,7 +171,10 @@ function note(voice, beat, beats, name, instr, vol, e, pan = 0, release = 0xb0) 
 function line(voice, bar, notes, instr, vol, e, pan) {
   let beat = bar * 4;
   for (const [name, beats] of notes) {
-    if (name) note(voice, beat, beats, name, instr, vol, e, pan);
+    if (name) {
+      note(voice, beat, beats, name, instr, vol, e, pan);
+      if (voice === 5) note(3, beat + 0.06, beats - 0.06, name, instr, Math.round(vol * 0.42), e, pan > 0 ? -0.6 : 0.6, 0xb0, 7);
+    }
     beat += beats;
   }
   if (beat % 4 !== 0) throw new Error(`line at bar ${bar} does not end on a bar`);
@@ -252,12 +319,15 @@ for (const v of result.samples) {
   peak = Math.max(peak, Math.abs(v));
   if (Math.abs(v) >= 32760) clipped++;
 }
-fs.writeFileSync(path.join(outDir, 's01_title_sketch.wav'), wav(result.samples));
+fs.writeFileSync(path.join(outDir, 's01_title_sketch2.wav'), wav(result.samples));
 const sectionLoudness = [0, 4, 12, 20, 28].map((bar) => {
   const from = bar * 3 * 64000;
   const part = result.samples.slice(from, from + 4 * 3 * 64000);
   return Math.round(Math.sqrt(part.reduce((s, v) => s + v * v, 0) / part.length));
 });
+for (const [name, wave, loop] of INSTR) {
+  console.log(`  ${name.padEnd(8)} ${(wave.length / 16) * 9} B${loop >= 0 ? `, loop join error ${loop > 0 ? Math.abs(wave[wave.length - 1] - wave[loop - 1]) : 0}` : ''}`);
+}
 console.log(`song data ${stream.length} B, samples ${free - samplesAt} B, echo ${EDL * 2} KB`);
 console.log(`${seconds} s rendered, peak ${peak}, clipped ${clipped}, loop at bar ${LOOP_BAR + 1}`);
 console.log(`loudness (intro, A, B, A', after loop): ${sectionLoudness.join(' ')}; times looped ${result.ports[1]}`);

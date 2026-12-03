@@ -1,8 +1,8 @@
-# S01 Main title: "The World Tree" (sketch 1)
+# S01 Main title: "The World Tree" (sketch 2)
 
 Status: melody and arrangement **sketch**, awaiting the director's ears. Not approved.
 
-Build: `node tools/music/s01_title.mjs` writes `audio/renders/sketches/s01_title_sketch.wav` (not committed).
+Build: `node tools/music/s01_title.mjs` writes `audio/renders/sketches/s01_title_sketch2.wav` (not committed).
 
 | Item | Value |
 |---|---|
@@ -27,12 +27,12 @@ Chords (one per bar):
 
 | Item | Used |
 |---|---|
-| Voices | 7 of 8: bass, strings, third part, harp, horn/oboe, timpani, bell/counter-melody |
-| Samples | 8 instruments, about 16 KB (budget 34 KB) |
-| Song data | about 4 KB |
+| Voices | 8 of 8: bass, strings, third part, harp, horn/oboe, timpani, bell/counter-melody , lead double |
+| Samples | 8 instruments, about 29 KB (budget 34 KB) |
+| Song data | about 5 KB |
 | Echo | 128 ms, 16 KB (default plan is 64 ms) |
 
-One voice is unused. The harp and the counter-melody are the parts to give up to sound effects.
+The lead double, the harp and the counter-melody are the parts to give up to sound effects.
 No sound-effect space is reserved in this sketch, so the budget must be rechecked with effects added.
 
 ## Not verified
@@ -41,3 +41,9 @@ No sound-effect space is reserved in this sketch, so the budget must be rechecke
 - Played by the preview renderer from the Anaroch project (an approximation); not run on an emulator or hardware.
 - The melody has not been checked by ear for resemblance to existing tunes.
 - No PC version yet.
+
+## Changes in sketch 2
+
+Instruments rebuilt in code: attacks and one-cycle vibrato loops for strings, horn and oboe, a bowed bass,
+a plucked-string model for the harp, and a slightly detuned double of the lead on the eighth voice.
+Same notes as sketch 1. Not yet listened to by the author of the code.
