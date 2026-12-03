@@ -1,38 +1,19 @@
-"""Generates the Milestone 2 test content: art, a tileset, a sprite sheet and a map.
+"""Generates the test content data: tileset, hero sheet file, player tuning and map.
 
 Original procedural art written for this project. No third-party artwork is used.
 Run from the repository root:  python tools/content/gen_test_assets.py
-Requires Pillow (development-time only; the game does not depend on it).
 
 Outputs (all under content/test/):
-  assets/tiles.png (hero, enemies, sky and hills come from tools/art/aseprite)
+  player/tuning.json (all images come from tools/art/aseprite)
   tilesets/field.json, spritesheets/hero.json, maps/test_field.json
 """
 
 import json
 import os
 
-from PIL import Image
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = os.path.join(ROOT, "content", "test")
-
-T = (0, 0, 0, 0)  # transparent
-OUTLINE = (20, 20, 30, 255)
-GRASS1 = (60, 140, 60, 255)
-GRASS2 = (90, 170, 70, 255)
-DIRT = (120, 80, 40, 255)
-DIRT_DARK = (90, 56, 28, 255)
-STONE = (120, 120, 130, 255)
-STONE_LIGHT = (160, 160, 170, 255)
-STONE_DARK = (80, 80, 90, 255)
-WATER1 = (40, 90, 190, 255)
-WATER2 = (70, 130, 220, 255)
-WATER_HI = (150, 200, 255, 255)
-FLOWER = (220, 60, 80, 255)
-WOOD = (150, 100, 50, 255)
-LEAF = (40, 110, 60, 255)
-
 
 def write_json(relative_path, data):
     path = os.path.join(OUT, relative_path)
@@ -40,104 +21,6 @@ def write_json(relative_path, data):
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         json.dump(data, f, indent=2)
         f.write("\n")
-
-
-def save_png(relative_path, image):
-    path = os.path.join(OUT, relative_path)
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    image.save(path, "PNG")
-
-
-def make_tile(pattern_fn):
-    """Builds one 16x16 tile from a function (x, y) -> RGBA."""
-    tile = Image.new("RGBA", (16, 16), T)
-    for y in range(16):
-        for x in range(16):
-            tile.putpixel((x, y), pattern_fn(x, y))
-    return tile
-
-
-def tile_grass(x, y):
-    if y < 3:
-        return GRASS2 if (x + y) % 5 in (0, 1) else GRASS1
-    return DIRT if (x * 7 + y * 3) % 11 else DIRT_DARK
-
-
-def tile_dirt(x, y):
-    return DIRT_DARK if (x * 5 + y * 7) % 13 == 0 else DIRT
-
-
-def tile_brick(x, y):
-    row = y // 4
-    offset = 0 if row % 2 == 0 else 4
-    if y % 4 == 0 or (x + offset) % 8 == 0:
-        return STONE_DARK
-    return STONE_LIGHT if (x + y) % 9 == 0 else STONE
-
-
-def tile_brick_dark(x, y):
-    base = tile_brick(x, y)
-    return STONE_DARK if base == STONE_LIGHT else base
-
-
-def water_frame(phase):
-    def fn(x, y):
-        wave = (y + (x + phase * 4) // 4) % 4
-        if wave == 0:
-            return WATER_HI
-        return WATER2 if wave in (1, 2) else WATER1
-    return fn
-
-
-def tile_flower(x, y):
-    if 5 <= x <= 10 and 2 <= y <= 7 and (x - 7.5) ** 2 + (y - 4.5) ** 2 < 6:
-        return FLOWER
-    if 7 <= x <= 8 and y >= 7:
-        return LEAF
-    return GRASS1 if y < 3 else T
-
-
-def tile_grass_platform(x, y):
-    if y < 4:
-        return GRASS2 if (x + y) % 4 == 0 else GRASS1
-    if y < 6:
-        return DIRT
-    return T
-
-
-def tile_wood(x, y):
-    return WOOD if (y // 4) % 2 == 0 or x % 8 else OUTLINE
-
-
-def tile_rock(x, y):
-    dx, dy = x - 8, y - 9
-    if dx * dx + dy * dy * 1.5 < 40:
-        return STONE_LIGHT if dx + dy < 0 else STONE
-    return T
-
-
-def build_tiles():
-    sheet = Image.new("RGBA", (128, 64), T)
-    tiles = [
-        None,                       # 0: empty
-        make_tile(tile_grass),      # 1: grass with dirt
-        make_tile(tile_dirt),       # 2: dirt
-        make_tile(tile_brick),      # 3: stone brick
-        make_tile(tile_brick_dark), # 4: stone brick, darker
-        make_tile(water_frame(0)),  # 5: water frame 0
-        make_tile(water_frame(1)),  # 6: water frame 1
-        make_tile(water_frame(2)),  # 7: water frame 2
-        make_tile(tile_flower),     # 8: flower
-        make_tile(tile_wood),       # 9: wood
-        make_tile(tile_rock),       # 10: rock
-        make_tile(tile_grass_platform),  # 11: grass platform
-    ]
-    for index, tile in enumerate(tiles):
-        if tile is None:
-            continue
-        col, row = index % 8, index // 8
-        sheet.paste(tile, (col * 16, row * 16))
-    save_png("assets/tiles.png", sheet)
 
 
 def build_field():
@@ -232,6 +115,7 @@ def build_hero_sheet():
             "land": {"loop": False, "frames": [{"cell": 8, "ticks": 4}]},
             "climb": {"loop": True, "frames": [
                 {"cell": 9, "ticks": 10}, {"cell": 10, "ticks": 10}]},
+            "attack": {"loop": False, "frames": [{"cell": 11, "ticks": 16}]},
         },
     })
 
@@ -259,7 +143,6 @@ def build_player_tuning():
 
 
 if __name__ == "__main__":
-    build_tiles()
     build_hero_sheet()
     build_player_tuning()
     build_field()

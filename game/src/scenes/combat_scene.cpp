@@ -16,6 +16,7 @@ namespace {
 
 constexpr const char* kEncounterPath = "content/test/encounters/combat_test.json";
 constexpr const char* kHeroPath = "content/test/spritesheets/hero.json";
+constexpr const char* kSwordPath = "content/test/spritesheets/sword.json";
 constexpr const char* kTuningPath = "content/test/player/tuning.json";
 
 void draw_frame(Image& target, const math::Rect& r, Color color) {
@@ -43,6 +44,11 @@ CombatScene::CombatScene(int view_width, int view_height, bool start_with_debug)
     if (!load_encounter(kEncounterPath, encounter_, error)) throw std::runtime_error(error);
     if (!load_map_asset(encounter_.map_path, map_, error)) throw std::runtime_error(error);
     if (!load_spritesheet_asset(kHeroPath, hero_, error)) throw std::runtime_error(error);
+
+    if (!load_spritesheet_asset(kSwordPath, sword_, error)) throw std::runtime_error(error);
+    if (!hero_.animations.find("attack")) {
+        throw std::runtime_error(std::format("{}: animations must include \"attack\"", kHeroPath));
+    }
 
     const struct {
         PlayerState state;
@@ -120,6 +126,18 @@ void CombatScene::hurt_player(int damage, math::Coord knock_x, math::Coord knock
     player_.apply_knockback(knock_x, knock_y);
 }
 
+// A forward thrust at hand height: long and thin.
+math::Rect CombatScene::melee_rect() const {
+    const math::Rect pb = player_.box();
+    return math::Rect{player_.facing_left() ? pb.x - 14 : pb.right(), pb.y + 8, 14, 6};
+}
+
+void CombatScene::reward_if_defeated(const Enemy& enemy) {
+    if (enemy.alive()) return;
+    experience_ += enemy.tuning().experience;
+    gold_ += enemy.tuning().gold;
+}
+
 void CombatScene::resolve_melee(const InputState& input) {
     if (input.just_pressed(Action::Attack) && !melee_.in_progress()) {
         melee_.start(kMeleeDuration, kMeleeActiveFrom, kMeleeActiveTo);
@@ -127,17 +145,19 @@ void CombatScene::resolve_melee(const InputState& input) {
     }
     if (!melee_.active_now()) return;
 
-    const math::Rect pb = player_.box();
     const bool left = player_.facing_left();
     Hitbox hit;
-    hit.rect = math::Rect{left ? pb.x - 14 : pb.right(), pb.y + 3, 14, 14};
+    hit.rect = melee_rect();
     hit.damage = kMeleeDamage;
     hit.knockback_x = left ? -kMeleeKnockX : kMeleeKnockX;
     hit.knockback_y = kMeleeKnockY;
 
     for (std::size_t i = 0; i < enemies_.size(); ++i) {
         if (swing_hit_[i] || !enemies_[i].alive()) continue;
-        if (enemies_[i].take_hit(hit)) swing_hit_[i] = true;
+        if (enemies_[i].take_hit(hit)) {
+            swing_hit_[i] = true;
+            reward_if_defeated(enemies_[i]);
+        }
     }
 }
 
@@ -188,6 +208,7 @@ void CombatScene::update_projectiles() {
         for (Enemy& e : enemies_) {
             if (e.take_hit(p.hitbox())) {
                 p.alive = false;
+                reward_if_defeated(e);
                 break;
             }
         }
@@ -263,6 +284,32 @@ void CombatScene::draw_enemy(Image& target, std::size_t index) const {
     }
 }
 
+// Status bar: M magic, P hit points, E experience, G gold. T (item timer) and the item
+// slot stay empty until items exist.
+void CombatScene::draw_hud(Image& target) const {
+    const Color black{0, 0, 0, 255};
+    const Color white{240, 240, 240, 255};
+    draw::fill_rect(target, math::Rect{0, 0, target.width(), 26}, black);
+
+    const auto bar = [&](int y, const char* label, int value, int max, Color fill) {
+        debug::draw_text(target, 8, y, label, white, 2);
+        draw_frame(target, math::Rect{26, y, 104, 10}, white);
+        draw::fill_rect(target, math::Rect{28, y + 2, 100 * value / max, 6}, fill);
+    };
+    bar(2, "M:", mana_, kMaxMana, Color{56, 136, 0, 255});
+    bar(14, "P:", player_hp_.current, player_hp_.max, Color{188, 24, 112, 255});
+
+    debug::draw_text(target, 142, 2, std::format("E:{:05} T:00", experience_), white, 2);
+    debug::draw_text(target, 142, 14, std::format("G:{:07}", gold_), white, 2);
+
+    // Empty item brackets.
+    for (const int x : {260, 288}) draw::fill_rect(target, math::Rect{x, 4, 2, 18}, white);
+    for (const int x : {260, 284}) {
+        draw::fill_rect(target, math::Rect{x, 4, 6, 2}, white);
+        draw::fill_rect(target, math::Rect{x, 20, 6, 2}, white);
+    }
+}
+
 void CombatScene::render(Image& target, const FrameInfo& info) {
     const int cam_x = camera_.x();
     const int cam_y = camera_.y();
@@ -281,21 +328,24 @@ void CombatScene::render(Image& target, const FrameInfo& info) {
         draw::fill_rect(target, math::Rect{r.x - cam_x, r.y - cam_y, r.w, r.h}, Color{80, 220, 255, 255});
     }
 
-    if (melee_.active_now()) {
-        const math::Rect pb = player_.box();
-        const math::Rect r = player_.facing_left() ? math::Rect{pb.x - 14, pb.y + 3, 14, 14}
-                                                   : math::Rect{pb.right(), pb.y + 3, 14, 14};
-        draw::fill_rect(target, math::Rect{r.x - cam_x, r.y - cam_y, r.w, r.h}, Color{255, 250, 180, 255});
-    }
-
-    // Hero: blinks while invulnerable.
+    // Hero: blinks while invulnerable. A swing shows the thrust pose and the sword.
     const bool blink = player_invuln_.active() && (ticks_ / 3) % 2 == 0;
     if (!blink) {
         const Pos pos = player_.position();
-        hero_.sheet.draw_cell(target, anim_.cell(), math::coord_to_pixels(pos.x) - cam_x,
-                              math::coord_to_pixels(pos.y) - cam_y, player_.facing_left());
+        const int x = math::coord_to_pixels(pos.x) - cam_x;
+        const int y = math::coord_to_pixels(pos.y) - cam_y;
+        const bool left = player_.facing_left();
+        int cell = anim_.cell();
+        if (melee_.in_progress()) {
+            cell = hero_.animations.find("attack")->frames.front().cell;
+            // Drawn back until the hit window opens, then fully extended.
+            const int reach = melee_.active_now() ? 0 : -6;
+            sword_.sheet.draw_cell(target, 0, left ? x + 5 - 14 - reach : x + 19 + reach, y + 12, left);
+        }
+        hero_.sheet.draw_cell(target, cell, x, y, left);
     }
 
+    draw_hud(target);
     if (debug_on_) draw_debug(target, info);
 }
 
@@ -340,7 +390,7 @@ void CombatScene::draw_debug(Image& target, const FrameInfo& info) const {
     };
     const Color shadow{0, 0, 0, 255};
     const Color text{255, 230, 90, 255};
-    int line_y = 4;
+    int line_y = 30;  // below the status bar
     for (const std::string& line : lines) {
         debug::draw_text(target, 5, line_y + 1, line, shadow);
         debug::draw_text(target, 4, line_y, line, text);

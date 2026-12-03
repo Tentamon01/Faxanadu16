@@ -504,6 +504,8 @@ bool load_enemy_tuning(const std::string& path, EnemyTuning& out, std::string& e
     if (!get_int(doc, "knockback_x", -1024, 1024, t.knockback_x, root, error)) return false;
     if (!get_int(doc, "knockback_y", -4096, 4096, t.knockback_y, root, error)) return false;
 
+    if (!get_int_or(doc, "experience", 0, 99999, 0, t.experience, root, error)) return false;
+    if (!get_int_or(doc, "gold", 0, 99999, 0, t.gold, root, error)) return false;
     if (!get_bool_or(doc, "boss", false, t.boss, root, error)) return false;
     if (!get_int_or(doc, "phase2_hp", 0, 999, 0, t.phase2_hp, root, error)) return false;
     if (!get_int_or(doc, "phase2_speed_pct", 1, 1000, 100, t.phase2_speed_pct, root, error)) return false;

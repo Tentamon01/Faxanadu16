@@ -73,19 +73,23 @@ int text_width(std::string_view text) {
     return static_cast<int>(text.size()) * kAdvance;
 }
 
-void draw_text(Image& target, int x, int y, std::string_view text, Color color) {
+void draw_text(Image& target, int x, int y, std::string_view text, Color color, int scale) {
     int cursor = x;
     for (char c : text) {
         if (const Glyph* glyph = find_glyph(c)) {
             for (int row = 0; row < 5; ++row) {
                 for (int col = 0; col < 3; ++col) {
                     if (glyph->rows[row][col] == '#') {
-                        target.set(cursor + col, y + row, color);
+                        for (int sy = 0; sy < scale; ++sy) {
+                            for (int sx = 0; sx < scale; ++sx) {
+                                target.set(cursor + col * scale + sx, y + row * scale + sy, color);
+                            }
+                        }
                     }
                 }
             }
         }
-        cursor += kAdvance;
+        cursor += kAdvance * scale;
     }
 }
 

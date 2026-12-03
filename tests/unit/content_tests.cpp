@@ -67,7 +67,7 @@ FAX_TEST(real_hero_sheet_loads_with_idle_and_walk) {
     FAX_CHECK(ok);
     if (!ok) std::printf("      %s\n", error.c_str());
     if (!ok) return;
-    FAX_CHECK(hero.sheet.cell_count() == 11);
+    FAX_CHECK(hero.sheet.cell_count() == 12);
     const AnimationClip* walk = hero.animations.find("walk");
     FAX_CHECK(walk != nullptr && walk->frames.size() == 4);
     FAX_CHECK(hero.animations.find("idle") != nullptr);
@@ -152,11 +152,11 @@ FAX_TEST(spritesheet_reports_animation_cell_out_of_range) {
     const fs::path path = scratch_dir() / "hero_bad.json";
     const std::string image = fs::absolute("content/test/assets/hero.png").generic_string();
     write_text(path, std::string(R"({"schema":"faxanadu.spritesheet","version":1,"image":")") + image +
-                         R"(","cell":[24,24],"animations":{"run":{"frames":[{"cell":11,"ticks":4}]}}})");
+                         R"(","cell":[24,24],"animations":{"run":{"frames":[{"cell":12,"ticks":4}]}}})");
     SpriteSheetAsset asset;
     std::string error;
     FAX_CHECK(!load_spritesheet_asset(path.string(), asset, error));
-    FAX_CHECK(contains(error, "animations.run.frames[0].cell: 11 is outside the allowed range 0..10"));
+    FAX_CHECK(contains(error, "animations.run.frames[0].cell: 12 is outside the allowed range 0..11"));
 }
 
 FAX_TEST(spritesheet_rejects_zero_frame_ticks) {

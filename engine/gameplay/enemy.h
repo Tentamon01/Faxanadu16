@@ -18,6 +18,8 @@ struct EnemyTuning {
     BoxShape box{0, 0, 12, 14};
     BoxShape hitbox{12, 2, 10, 10};
     int max_hp = 3;
+    int experience = 0;       // awarded to the player on defeat
+    int gold = 0;
     int defence = 0;
     int attack_power = 2;
     int contact_damage = 1;   // damage when the player's box touches this enemy

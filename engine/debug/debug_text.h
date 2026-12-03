@@ -11,6 +11,7 @@ namespace fax::debug {
 // Each glyph advances 4 pixels (3 wide plus one gap).
 
 int text_width(std::string_view text);
-void draw_text(Image& target, int x, int y, std::string_view text, Color color);
+// `scale` draws each font pixel as a scale x scale block.
+void draw_text(Image& target, int x, int y, std::string_view text, Color color, int scale = 1);
 
 }  // namespace fax::debug

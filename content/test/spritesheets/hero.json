@@ -80,6 +80,15 @@
           "ticks": 10
         }
       ]
+    },
+    "attack": {
+      "loop": false,
+      "frames": [
+        {
+          "cell": 11,
+          "ticks": 16
+        }
+      ]
     }
   }
 }

@@ -2,7 +2,8 @@
 --
 --   Aseprite.exe -b --script-param out="<project>\content\test\assets" --script tools\art\aseprite\build_test_art.lua
 --
--- Writes hero.png, grunt.png, brute.png, bat.png, boss.png, sky.png and hills.png.
+-- Writes hero.png, sword.png, grunt.png, brute.png, bat.png, boss.png, tiles.png, sky.png
+-- and hills.png (the town skyline layer).
 -- Sprites face right. Cell order must match content/test/spritesheets/*.json.
 -- Every image stays under the engine's limit of 15 opaque colours. All art is original.
 
@@ -221,6 +222,7 @@ local function build_hero()
     }
     local arm_high = { "ss", "ss", "TT", "tT", "tt", "tt", "tt", "tt" }
     local arm_mid = { "ss", "ss", "TT", "tt" }
+    local arm_thrust = { "TTtss", "ttTss" }
 
     -- Upper body shifted down by `bob` pixels.
     local function standing(bob, legs)
@@ -239,6 +241,7 @@ local function build_hero()
         { { crouch, 6, 20 }, { torso, 8, 14 }, { head, 7, 6 }, { sword_low, 14, 16 } },   -- 8 land
         { { climb_a, 6, 17 }, { torso, 8, 11 }, { head_back, 7, 3 }, { arm_high, 15, 4 }, { arm_mid, 7, 10 } },
         { { climb_b, 6, 17 }, { torso, 8, 11 }, { head_back, 7, 3 }, { arm_mid, 15, 10 }, { arm_high, 7, 4 } },
+        { { stride_a, 6, 17 }, { torso, 8, 12 }, { head, 8, 4 }, { arm_thrust, 14, 13 } }, -- 11 thrust
     }
     build_sheet("hero.png", 24, 24, palette, poses)
 end
@@ -371,77 +374,191 @@ local function build_boss()
 end
 
 -- ---------------------------------------------------------------------------
--- Sky: dusk bands with a dithered edge between them, and a few stars.
+-- Sword drawn in front of the thrusting hand (14x5, points right).
 -- ---------------------------------------------------------------------------
-local function build_sky()
-    local bands = {
-        rgb(30, 22, 58), rgb(52, 32, 82), rgb(86, 44, 100), rgb(124, 56, 112),
-        rgb(166, 74, 114), rgb(204, 100, 116), rgb(234, 138, 118), rgb(250, 184, 138),
-    }
-    local star = rgb(255, 244, 220)
-    local width, height = 256, 216
-    local spr, img = canvas(width, height)
-    local band_height = height // #bands
-    for y = 0, height - 1 do
-        local index = math.min(#bands, y // band_height + 1)
-        local into = y - (index - 1) * band_height
-        for x = 0, width - 1 do
-            local colour = bands[index]
-            if index < #bands then
-                -- Last 8 rows of a band: sparse, then checkerboard dithering into the next one.
-                local left = band_height - into
-                if (left <= 4 and (x + y) % 2 == 0) or (left > 4 and left <= 8 and x % 4 == (y % 2) * 2 and y % 2 == 0) then
-                    colour = bands[index + 1]
-                end
+local function build_sword()
+    build_sheet("sword.png", 14, 5, {
+        o = rgb(24, 16, 32), w = rgb(232, 240, 255), l = rgb(160, 176, 208), g = rgb(240, 192, 64),
+    }, { { { { ".g..........", "ggwwwwwwwww.", ".gllllllll.." }, 1, 1 } } })
+end
+
+-- ---------------------------------------------------------------------------
+-- Tiles (16x16, 8 per row). Numbers match content/test/maps: 1 floor stone, 2 deep stone,
+-- 3 brick, 4 dark brick, 5-7 water, 8 weeds, 9 ladder, 10 rock, 11 one-way ledge.
+-- ---------------------------------------------------------------------------
+local function build_tiles()
+    local ink = rgb(10, 10, 14)
+    local s1, s2, s3 = rgb(20, 70, 74), rgb(40, 124, 120), rgb(196, 214, 148)
+    local d1, d2 = rgb(30, 44, 30), rgb(58, 76, 40)
+    local b1, b2, b3 = rgb(92, 40, 12), rgb(160, 82, 16), rgb(224, 146, 40)
+    local w1, w2, w3 = rgb(24, 48, 128), rgb(48, 96, 200), rgb(150, 200, 255)
+    local spr, img = canvas(128, 64)
+
+    local function tile(index, fn)
+        local ox, oy = (index % 8) * 16, (index // 8) * 16
+        for y = 0, 15 do
+            for x = 0, 15 do
+                local c = fn(x, y)
+                if c then img:putPixel(ox + x, oy + y, c) end
             end
-            img:putPixel(x, y, colour)
         end
     end
-    local stars = {
-        { 14, 9 }, { 47, 31 }, { 73, 6 }, { 101, 22 }, { 128, 44 }, { 152, 12 }, { 177, 37 },
-        { 199, 4 }, { 221, 27 }, { 243, 16 }, { 33, 52 }, { 214, 55 },
-    }
-    for _, s in ipairs(stars) do img:putPixel(s[1], s[2], star) end
+    local function noise(x, y) return (x * 37 + y * 91 + x * y * 13) % 17 end
+
+    -- Bevelled blocks, two rows of 8 pixels, joints staggered.
+    local function block(x, y, dark, mid, light)
+        local row = y // 8
+        local bx, by = (x + row * 8) % 16, y % 8
+        if by == 7 or bx == 15 then return ink end
+        if by == 0 or bx == 0 then return light end
+        if by == 6 or bx == 14 then return dark end
+        if by <= 2 and bx <= 5 and (bx + by) % 2 == 0 then return light end
+        return noise(x, y) < 3 and dark or mid
+    end
+    tile(1, function(x, y) return block(x, y, s1, s2, s3) end)
+    tile(2, function(x, y) return block(x, y, ink, d1, d2) end)
+
+    local function brick(x, y, dark, mid, light)
+        local row = y // 4
+        local bx, by = (x + row * 4) % 8, y % 4
+        if by == 3 or bx == 7 then return ink end
+        if by == 0 and noise(x, y) < 11 then return light end
+        return noise(x, y) < 4 and dark or mid
+    end
+    tile(3, function(x, y) return brick(x, y, b1, b2, b3) end)
+    tile(4, function(x, y) return brick(x, y, ink, b1, b2) end)
+
+    for phase = 0, 2 do
+        tile(5 + phase, function(x, y)
+            local wave = (y + (x + phase * 4) // 4) % 4
+            if wave == 0 then return w3 end
+            return wave == 3 and w1 or w2
+        end)
+    end
+
+    tile(8, function(x, y) -- weeds
+        local blades = { [3] = 10, [5] = 7, [6] = 11, [8] = 9, [10] = 6, [12] = 11 }
+        local top = blades[x]
+        if top and y >= top then return y == top and s3 or s2 end
+        return nil
+    end)
+    tile(9, function(x, y) -- ladder
+        if x == 3 or x == 12 then return b3 end
+        if x == 4 or x == 13 then return b1 end
+        if x > 4 and x < 12 and y % 5 == 1 then return b2 end
+        if x > 4 and x < 12 and y % 5 == 2 then return ink end
+        return nil
+    end)
+    tile(10, function(x, y) -- rock
+        local dx, dy = x - 7.5, y - 9.5
+        local d = dx * dx / 56 + dy * dy / 40
+        if d > 1 then return nil end
+        if d > 0.75 then return ink end
+        if dx + dy < -4 then return s3 end
+        return noise(x, y) < 6 and d1 or d2
+    end)
+    tile(11, function(x, y) -- one-way ledge with hanging moss
+        if y < 8 then return block(x, y, s1, s2, s3) end
+        if y < 8 + (noise(x, 3) % 5) and x % 2 == 0 then return d2 end
+        return nil
+    end)
+    export(spr, "tiles.png")
+end
+
+-- ---------------------------------------------------------------------------
+-- Night sky: black-blue with an ordered speckle that thickens towards the horizon.
+-- ---------------------------------------------------------------------------
+local function build_sky()
+    local base, speck, glow = rgb(6, 6, 12), rgb(30, 34, 24), rgb(60, 62, 30)
+    local spr, img = canvas(256, 216)
+    for y = 0, 215 do
+        for x = 0, 255 do
+            local c = base
+            local n = (x * 5 + y * 3) % 16
+            if y % 2 == 0 and ((y < 60 and n == 0 and x % 4 == 0) or (y >= 60 and n < 2) or (y >= 130 and n < 5)) then
+                c = speck
+            end
+            if y >= 100 and (x * 73 + y * 151) % 397 == 0 then c = glow end
+            img:putPixel(x, y, c)
+        end
+    end
     export(spr, "sky.png")
 end
 
 -- ---------------------------------------------------------------------------
--- Hills with pine trees. Every curve uses a whole number of waves across 256 px,
--- and tree columns wrap, so the layer tiles horizontally without a seam.
+-- Town skyline (256x128, wraps horizontally). Buildings stand on row 76.
 -- ---------------------------------------------------------------------------
-local function build_hills()
-    local width, height = 256, 128
-    local spr, img = canvas(width, height)
-    local far, far_light = rgb(66, 40, 96), rgb(92, 56, 118)
-    local near, near_light, tree = rgb(34, 24, 62), rgb(52, 36, 84), rgb(24, 16, 46)
-    local tau = 2 * math.pi
-
-    local function far_ridge(x)
-        return math.floor(34 + 14 * math.sin(x * tau * 2 / width) + 6 * math.sin(x * tau * 5 / width))
+local function build_town()
+    local ink = rgb(10, 8, 8)
+    local wall, wall_dark, wall_light = rgb(78, 48, 14), rgb(46, 28, 10), rgb(120, 76, 20)
+    local roof, roof_light = rgb(64, 24, 12), rgb(108, 44, 16)
+    local green = rgb(40, 66, 28)
+    local spr, img = canvas(256, 128)
+    local function put(x, y, c)
+        if y >= 0 and y < 128 then img:putPixel(x % 256, y, c) end
     end
-    local function near_ridge(x)
-        return math.floor(62 + 8 * math.sin(x * tau * 3 / width + 2) + 3 * math.sin(x * tau * 7 / width))
+    local function masonry(x, y)
+        local row = y // 4
+        if y % 4 == 3 or (x + row * 4) % 8 == 7 then return wall_dark end
+        if (x * 31 + y * 17) % 13 == 0 then return wall_light end
+        return wall
     end
-
-    for x = 0, width - 1 do
-        local f, n = far_ridge(x), near_ridge(x)
-        for y = f, height - 1 do
-            img:putPixel(x, y, (y < f + 2) and far_light or far)
-        end
-        for y = n, height - 1 do
-            img:putPixel(x, y, (y < n + 2) and near_light or near)
-        end
-    end
-
-    for _, t in ipairs({ { 12, 14 }, { 22, 10 }, { 70, 12 }, { 118, 16 }, { 127, 11 }, { 188, 13 }, { 236, 15 }, { 252, 9 } }) do
-        local cx, size = t[1], t[2]
-        local base = near_ridge(cx) + 3
-        for row = 0, size - 1 do
-            local half = row // 3 + ((row % 3 == 2) and 1 or 0)
-            for dx = -half, half do
-                img:putPixel((cx + dx) % width, base - size + row, tree)
+    local function house(x0, w, top, kind)
+        for y = top, 127 do
+            for dx = 0, w - 1 do
+                put(x0 + dx, y, (dx == 0 or dx == w - 1) and ink or masonry(x0 + dx, y))
             end
         end
+        if kind == "peak" then
+            local h = w // 2
+            for row = 0, h do
+                local half = row
+                for dx = -half, half do
+                    local c = (math.abs(dx) >= half - 1) and roof_light or ((row % 3 == 0) and ink or roof)
+                    put(x0 + w // 2 + dx, top - h + row, c)
+                end
+            end
+        elseif kind == "flat" then
+            for dx = -2, w + 1 do
+                put(x0 + dx, top - 3, roof_light)
+                put(x0 + dx, top - 2, roof)
+                put(x0 + dx, top - 1, ink)
+            end
+        else -- tower with battlements
+            for dx = -2, w + 1 do
+                for y = top - 4, top - 1 do
+                    if y >= top - 1 or (dx + 2) % 6 < 3 then put(x0 + dx, y, wall_light) end
+                end
+            end
+            for y = top + 6, 60, 12 do
+                for dx = -1, 1 do
+                    for dy = 0, 3 do put(x0 + w // 2 + dx, y + dy, ink) end
+                end
+            end
+        end
+        -- Arched door.
+        if w >= 24 then
+            local cx = x0 + w // 2
+            for y = 58, 76 do
+                for dx = -5, 5 do
+                    if y >= 63 or dx * dx + (y - 63) * (y - 63) <= 25 then
+                        put(cx + dx, y, (math.abs(dx) == 5 or dx == 0) and wall_light or ink)
+                    end
+                end
+            end
+        end
+    end
+    house(4, 14, 30, "tower")
+    house(22, 36, 44, "peak")
+    house(64, 14, 22, "tower")
+    house(86, 44, 50, "flat")
+    house(138, 30, 36, "peak")
+    house(180, 12, 40, "tower")
+    house(200, 40, 48, "flat")
+    -- Creeping moss along the foot of the town.
+    for x = 0, 255 do
+        local h = (x * 29 % 7) + ((x // 9) % 3) * 2
+        for y = 76 - h, 127 do put(x, y, (y + x) % 3 == 0 and ink or green) end
     end
     export(spr, "hills.png")
 end
@@ -451,5 +568,7 @@ build_grunt()
 build_brute()
 build_bat()
 build_boss()
+build_sword()
+build_tiles()
 build_sky()
-build_hills()
+build_town()

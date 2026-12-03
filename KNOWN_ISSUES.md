@@ -4,6 +4,12 @@ Status as of Milestone 4. Items are removed when fixed; new items go at the top.
 
 ## Open
 
+000. **Presentation pass limitations**
+   - Not yet built from the reference style: dialogue portraits, shops, the status screen, items, a title screen, cavern and tower tile sets, and locked boss rooms. These belong to Milestones 5, 6 and 8.
+   - Experience and gold are counted but unused, and reset when the scene restarts.
+   - The sword thrust was checked as a forced still frame, not played live.
+   - The status bar uses the 3x5 debug font at double size; a proper game font is still needed.
+
 00. **Milestone 4 limitations** (see the Milestone 4 entry in the changelog for what works):
    - Combat was not driven live with the keyboard. Melee timing, magic, and enemy aggression are covered by unit tests and a headless run only.
    - Enemy art is a first pass: two moving frames and one attack frame each, with no hurt or death animation. Tiles, the melee swing and magic are still placeholder art.

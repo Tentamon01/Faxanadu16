@@ -50,6 +50,8 @@ public:
     const PlayerController& player() const { return player_; }
     const Health& player_health() const { return player_hp_; }
     int mana() const { return mana_; }
+    int experience() const { return experience_; }
+    int gold() const { return gold_; }
     const std::vector<Enemy>& enemies() const { return enemies_; }
     const std::vector<Projectile>& projectiles() const { return projectiles_; }
     int respawn_count() const { return respawns_; }
@@ -63,6 +65,9 @@ private:
     void update_enemies();
     void update_projectiles();
     void draw_enemy(Image& target, std::size_t index) const;
+    void draw_hud(Image& target) const;
+    math::Rect melee_rect() const;  // the sword's reach, in front of the hero
+    void reward_if_defeated(const Enemy& enemy);
     const AnimationClip* clip_for(PlayerState state) const;
     void draw_debug(Image& target, const FrameInfo& info) const;
 
@@ -71,6 +76,7 @@ private:
     EncounterAsset encounter_;
     MapAsset map_;
     SpriteSheetAsset hero_;
+    SpriteSheetAsset sword_;
     PlayerController player_;
     std::array<const AnimationClip*, 6> clips_{};
     AnimationPlayer anim_;
@@ -85,6 +91,8 @@ private:
     Health player_hp_;
     Timer player_invuln_;
     int mana_ = kMaxMana;
+    int experience_ = 0;
+    int gold_ = 0;
     int mana_regen_ = 0;
 
     int spawn_x_ = 0;

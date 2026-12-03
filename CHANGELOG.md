@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased - Classic action-RPG presentation
+
+The director's reference screenshots set the style and combat feel. All art and text is original; nothing is copied or extracted.
+
+- Combat room status bar: M (magic), P (hit points), E (experience), G (gold), plus an item timer and item slot that stay empty until items exist.
+- Enemy files take optional `experience` and `gold`, awarded when the player defeats the enemy.
+- Melee is now a forward sword thrust: a long, thin reach at hand height, with a new hero pose (cell 11) and a sword sprite.
+- Mossy stone floor, brick, ladder and ledge tiles, a speckled night sky and a town skyline, all drawn by the Aseprite script. The Python generator now writes data only.
+- Verified: 140 tests, 0 failed. Headless screenshot `docs/screenshots/style_combat_384x216.png`.
+
 ## Unreleased – Aseprite art pipeline
 
 ### Added
