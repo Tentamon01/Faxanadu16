@@ -1,6 +1,6 @@
 // T01 main town: warm, singable, with a shadow.
-//   node tools/music/t01_town.mjs   ->  audio/renders/sketches/t01_town_sketch1.wav
-// Original composition. D Dorian, 96 BPM. Signature: the melody's rising sixth.
+//   node tools/music/t01_town.mjs   ->  audio/renders/sketches/t01_town_sketch2.wav
+// Original composition. D Dorian, 96 BPM. Signature: a lilting F-A-D climb.
 import { I, createSong } from './engine.mjs';
 
 const { note, line, env, render } = createSong(96);
@@ -34,21 +34,25 @@ FORM.forEach((name, bar) => {
 });
 
 const R = null;
-// The tune: up a sixth, then walk back down.
-const A_HEAD = [['D4', 1], ['B4', 2], ['A4', 1], ['G4', 1.5], ['A4', 0.5], ['B4', 2], ['A4', 1], ['F5', 2], ['E5', 1], ['D5', 3], ['B4', 1]];
-const A_END = [['C5', 1.5], ['A4', 0.5], ['F4', 1], ['A4', 1], ['G4', 1], ['E5', 2], ['D5', 1],
-  ['D5', 1.5], ['B4', 0.5], ['G#4', 1], ['B4', 1], ['A4', 3], [R, 1]];
-const A2_END = [['C5', 1.5], ['D5', 0.5], ['C5', 1], ['A4', 1], ['G4', 1], ['E5', 2], ['C5', 1],
-  ['C#5', 1.5], ['B4', 0.5], ['A4', 1], ['E4', 1], ['D4', 3], [R, 1]];
+// The tune: a lilting three-note climb (F A D) that sings out, then comes down by step.
+const HOOK = [['F4', 0.5], ['A4', 0.5], ['D5', 1.5], ['C5', 0.5], ['A4', 1],
+  ['B4', 1.5], ['G4', 0.5], ['D4', 1], ['G4', 0.5], ['A4', 0.5],
+  ['F4', 0.5], ['A4', 0.5], ['D5', 1.5], ['E5', 0.5], ['F5', 1],
+  ['D5', 2], ['B4', 1], ['G4', 0.5], ['B4', 0.5]];
+const A_END = [['C5', 1.5], ['A4', 0.5], ['C5', 0.5], ['F5', 0.5], ['E5', 1], ['E5', 1.5], ['C5', 0.5], ['G4', 2],
+  ['G#4', 0.5], ['B4', 0.5], ['D5', 1.5], ['C5', 0.5], ['B4', 1], ['A4', 3], [R, 1]];
+const A2_END = [['C5', 1.5], ['A4', 0.5], ['F5', 2], ['E5', 1], ['D5', 0.5], ['C5', 0.5], ['G4', 1], ['E5', 1],
+  ['C#5', 1.5], ['B4', 0.5], ['A4', 1], ['C#5', 1], ['D5', 3], [R, 1]];
 const oboe = (bar, notes) => line(5, bar, notes, I.oboe, 34, env(10, 3, 6, 3), 0.1);
-oboe(4, [...A_HEAD, ...A_END]);
-oboe(12, [...A_HEAD, ...A2_END]);
-// B: the horn takes over, lower and broader.
-line(5, 20, [['A4', 2], ['C5', 2], ['G4', 3], ['E4', 1], ['F#4', 2], ['A4', 1], ['C5', 1], ['B4', 3], [R, 1],
-  ['E4', 1], ['C5', 2], ['B4', 1], ['D5', 2], ['B4', 2], ['G#4', 1], ['E5', 2], ['D5', 1], ['C#5', 2], ['E5', 2]],
-  I.horn, 44, env(10, 3, 6, 4), -0.1);
-oboe(28, [...A_HEAD, ['C5', 1.5], ['D5', 0.5], ['C5', 1], ['A4', 1], ['G4', 1], ['E5', 2], ['C5', 1],
-  ['F4', 1], ['D5', 2], ['A4', 1], ['A4', 2], ['C#5', 2]]);
+oboe(4, [...HOOK, ...A_END]);
+oboe(12, [...HOOK, ...A2_END]);
+// B: the horn takes over, lower and smoother.
+line(5, 20, [['A4', 1.5], ['G4', 0.5], ['F4', 1], ['A4', 1], ['G4', 3], ['E4', 0.5], ['G4', 0.5],
+  ['F#4', 1.5], ['E4', 0.5], ['D4', 1], ['A4', 1], ['B4', 3], [R, 1],
+  ['E4', 1], ['G4', 1], ['C5', 1.5], ['B4', 0.5], ['B4', 1.5], ['A4', 0.5], ['G4', 2],
+  ['G#4', 1], ['B4', 1], ['D5', 1.5], ['C5', 0.5], ['C#5', 4]], I.horn, 44, env(10, 3, 6, 4), -0.1);
+oboe(28, [...HOOK, ['C5', 1.5], ['A4', 0.5], ['F5', 2], ['E5', 1], ['D5', 0.5], ['C5', 0.5], ['G4', 1], ['E5', 1],
+  ['F5', 1.5], ['E5', 0.5], ['D5', 1], ['A4', 1], ['A4', 1], ['C#5', 1], ['E5', 1], ['C#5', 1]]);
 
 // Counter-melody on the eighth voice: long notes under the tune (horn), over it (oboe in B).
 const ANSWER = ['F3', 'G3', 'A3', 'B3', 'A3', 'G3', 'E3', 'F3'];
@@ -62,4 +66,4 @@ for (const [beat, n] of [[1, 'D5'], [2, 'B5'], [9, 'D5'], [10, 'B5'], [48, 'A5']
   note(6, beat, 2, n, I.bell, 24, env(15, 6, 5, 17), beat % 2 ? 0.4 : -0.4, 0xb4);
 }
 
-render({ bars: BARS, loopBar: 4, file: 't01_town_sketch1.wav', sections: [0, 4, 12, 20, 28] });
+render({ bars: BARS, loopBar: 4, file: 't01_town_sketch2.wav', sections: [0, 4, 12, 20, 28] });
