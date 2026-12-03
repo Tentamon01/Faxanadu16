@@ -13,7 +13,7 @@ This project is not affiliated with or endorsed by Hudson Soft, Nihon Falcom, Ko
 - Known issues: [KNOWN_ISSUES.md](KNOWN_ISSUES.md)
 - Changes: [CHANGELOG.md](CHANGELOG.md)
 - Content formats: [docs/CONTENT_FORMAT.md](docs/CONTENT_FORMAT.md)
-- Screenshots (384x216 internal framebuffer): [16-bit art pass](docs/screenshots/snes_combat_384x216.png), [shop](docs/screenshots/snes_shop_384x216.png), [earlier shop](docs/screenshots/milestone5_shop_384x216.png), [status screen](docs/screenshots/milestone5_status_384x216.png), [combat style](docs/screenshots/style_combat_384x216.png), [Aseprite art](docs/screenshots/aseprite_combat_384x216.png), [Milestone 4 combat room](docs/screenshots/milestone4_combat_384x216.png), [Milestone 3 platformer](docs/screenshots/milestone3_platformer_384x216.png), [Milestone 2 scroll scene](docs/screenshots/milestone2_scroll_debug_384x216.png), [Milestone 1 pattern](docs/screenshots/milestone1_pattern_384x216.png)
+- Screenshots (384x216 internal framebuffer): [dark town](docs/screenshots/dark_combat_384x216.png), [16-bit art pass](docs/screenshots/snes_combat_384x216.png), [shop](docs/screenshots/snes_shop_384x216.png), [earlier shop](docs/screenshots/milestone5_shop_384x216.png), [status screen](docs/screenshots/milestone5_status_384x216.png), [combat style](docs/screenshots/style_combat_384x216.png), [Aseprite art](docs/screenshots/aseprite_combat_384x216.png), [Milestone 4 combat room](docs/screenshots/milestone4_combat_384x216.png), [Milestone 3 platformer](docs/screenshots/milestone3_platformer_384x216.png), [Milestone 2 scroll scene](docs/screenshots/milestone2_scroll_debug_384x216.png), [Milestone 1 pattern](docs/screenshots/milestone1_pattern_384x216.png)
 
 Design documents:
 

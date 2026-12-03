@@ -7,6 +7,7 @@
 #include "debug/debug_text.h"
 #include "gfx/draw.h"
 #include "gfx/ui.h"
+#include "resources/image_io.h"
 #include "gfx/image.h"
 #include "scenes/menu_scenes.h"
 #include "scenes/platformer_scene.h"
@@ -20,6 +21,7 @@ constexpr const char* kEncounterPath = "content/test/encounters/combat_test.json
 constexpr const char* kHeroPath = "content/test/spritesheets/hero.json";
 constexpr const char* kRpgPath = "content/test/rpg/rpg.json";
 constexpr math::Rect kShopDoor{96, 160, 20, 32};  // on the floor near the start
+constexpr const char* kShopPath = "content/test/assets/shop.png";
 constexpr const char* kSwordPath = "content/test/spritesheets/sword.json";
 constexpr const char* kTuningPath = "content/test/player/tuning.json";
 
@@ -50,6 +52,7 @@ CombatScene::CombatScene(int view_width, int view_height, bool start_with_debug)
     if (!load_spritesheet_asset(kHeroPath, hero_, error)) throw std::runtime_error(error);
 
     if (!load_spritesheet_asset(kSwordPath, sword_, error)) throw std::runtime_error(error);
+    if (!load_png(kShopPath, shop_, error)) throw std::runtime_error(error);
     if (!hero_.animations.find("attack")) {
         throw std::runtime_error(std::format("{}: animations must include \"attack\"", kHeroPath));
     }
@@ -371,20 +374,23 @@ void CombatScene::render(Image& target, const FrameInfo& info) {
     for (const BackgroundLayer& layer : map_.backgrounds) {
         draw_background(target, layer, cam_x);
     }
+    // The shop building: its door is centred on the interaction area and it stands on the floor.
+    const int shop_x = kShopDoor.x + kShopDoor.w / 2 - shop_.width() / 2 - cam_x;
+    const int shop_y = kShopDoor.bottom() - shop_.height() - cam_y;
+    for (int y = 0; y < shop_.height(); ++y) {
+        for (int x = 0; x < shop_.width(); ++x) {
+            const Color c = shop_.get(x, y);
+            const int sx = shop_x + x;
+            const int sy = shop_y + y;
+            if (c.a != 0 && sx >= 0 && sx < target.width() && sy >= 0 && sy < target.height()) target.set(sx, sy, c);
+        }
+    }
     map_.tilemap.draw(target, map_.tileset, cam_x, cam_y, ticks_);
 
-    // Shop door under a hanging sign.
+    // Hanging sign above the door.
     const math::Rect door{kShopDoor.x - cam_x, kShopDoor.y - cam_y, kShopDoor.w, kShopDoor.h};
-    ui::gradient(target, math::Rect{door.x - 2, door.y - 2, door.w + 4, door.h + 2}, Color{196, 168, 140, 255},
-                 Color{84, 62, 70, 255});
-    ui::gradient(target, math::Rect{door.x + 1, door.y + 1, door.w - 2, door.h - 1}, Color{150, 92, 52, 255},
-                 Color{70, 38, 34, 255});
-    for (int x = door.x + 5; x < door.right() - 2; x += 5) {
-        draw::fill_rect(target, math::Rect{x, door.y + 1, 1, door.h - 1}, Color{60, 32, 32, 255});
-    }
-    draw::fill_rect(target, math::Rect{door.right() - 6, door.y + 17, 2, 2}, Color{255, 214, 110, 255});
-    ui::window(target, math::Rect{door.x - 6, door.y - 19, 32, 15});
-    ui::draw_text(target, door.x - 2, door.y - 15, "SHOP", Color{255, 214, 110, 255});
+    ui::window(target, math::Rect{door.x - 6, door.y - 27, 32, 15});
+    ui::draw_text(target, door.x - 2, door.y - 23, "SHOP", Color{255, 214, 110, 255});
 
     // Potions: a round flask with a cork and a glint.
     for (const Pickup& p : pickups_) {

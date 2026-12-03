@@ -9,6 +9,7 @@
 #include "gameplay/enemy.h"
 #include "gameplay/player_controller.h"
 #include "gfx/camera.h"
+#include "gfx/image.h"
 #include "math/rng.h"
 #include "resources/content_loader.h"
 #include "rpg/rpg.h"
@@ -87,6 +88,7 @@ private:
     MapAsset map_;
     SpriteSheetAsset hero_;
     SpriteSheetAsset sword_;
+    Image shop_;  // the building around the shop door
     PlayerController player_;
     std::array<const AnimationClip*, 6> clips_{};
     AnimationPlayer anim_;

@@ -92,9 +92,9 @@ def build_field():
             {"image": "../assets/sky.png", "parallax_num": 0, "parallax_den": 1,
              "repeat_x": True, "y": 0},
             {"image": "../assets/mountains.png", "parallax_num": 1, "parallax_den": 6,
-             "repeat_x": True, "y": 72},
+             "repeat_x": True, "y": 40},
             {"image": "../assets/hills.png", "parallax_num": 1, "parallax_den": 3,
-             "repeat_x": True, "y": 80},
+             "repeat_x": True, "y": 24},
         ],
         "spawn": {"x": 32, "y": 160},
     })
