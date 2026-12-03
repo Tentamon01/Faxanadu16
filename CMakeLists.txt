@@ -19,6 +19,7 @@ set(FAX_SDL3_DIR ${FAX_THIRD_PARTY}/SDL3)
 # ---------------------------------------------------------------------------
 add_library(faxanadu_engine STATIC
     engine/anim/animation.cpp
+    engine/combat/battle.cpp
     engine/combat/combat.cpp
     engine/core/application.cpp
     engine/core/config.cpp
@@ -117,6 +118,7 @@ add_executable(faxanadu_tests
     tests/unit/rpg_tests.cpp
     tests/unit/showcase_tests.cpp
     tests/unit/world_tests.cpp
+    tests/unit/battle_tests.cpp
 )
 target_include_directories(faxanadu_tests PRIVATE tests/unit)
 target_link_libraries(faxanadu_tests PRIVATE faxanadu_engine)

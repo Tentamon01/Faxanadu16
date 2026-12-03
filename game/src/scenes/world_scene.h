@@ -1,6 +1,9 @@
 #pragma once
 
+#include <map>
+
 #include "anim/animation.h"
+#include "combat/battle.h"
 #include "core/scene.h"
 #include "gfx/camera.h"
 #include "resources/content_loader.h"
@@ -11,6 +14,7 @@ namespace fax::game {
 
 // Walking the first playable section: content/world/maps, starting in the town.
 // Arrows move, Z jumps, Up in a doorway goes through it, Up beside a person talks, Escape quits.
+// X swings, C casts, V drinks a potion. A defeated hero wakes at the start map, restored, keeping gold and items.
 // Enter opens items and equipment. Shopkeepers and the healer offer their service when their talk ends.
 // Town doors have house fronts; other doors are placeholder frames with a sign above them.
 //
@@ -27,6 +31,9 @@ private:
     void reset_camera();
     void follow_player();
     void refresh_hero_art();
+    void load_enemy_art();
+    void draw_fight(Image& target) const;
+    void draw_status(Image& target) const;
 
     int view_width_;
     int view_height_;
@@ -35,6 +42,10 @@ private:
     Character character_;
     SpriteSheet hero_sheet_;  // layers for the current equipment
     std::string worn_;
+    std::string start_map_;
+    Battle battle_;
+    std::map<std::string, SpriteSheetAsset> enemy_art_;  // by sheet path
+    int wake_ticks_ = 0;                                 // message after being defeated
     AreaWalker walker_;
     AnimationPlayer anim_;
     Camera camera_;

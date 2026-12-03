@@ -76,7 +76,15 @@ struct MapNpc {
     int fee = 0;                     // gold, for "heal"
 };
 
+// An enemy placed in a map: faxanadu.map "enemies". x and y are the sprite's top-left, pixels.
+struct EnemySpawn {
+    EnemyTuning enemy;
+    int x = 0;
+    int y = 0;
+};
+
 struct MapAsset {
+    std::vector<EnemySpawn> enemies;
     std::vector<MapNpc> npcs;
     std::string name;  // shown to the player, may be empty
     std::vector<MapDoor> doors;

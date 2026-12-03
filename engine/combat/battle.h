@@ -1,0 +1,74 @@
+#pragma once
+
+#include <set>
+#include <string>
+#include <vector>
+
+#include "combat/combat.h"
+#include "gameplay/enemy.h"
+#include "gameplay/player_controller.h"
+#include "input/input_state.h"
+#include "math/rng.h"
+#include "resources/content_loader.h"
+#include "rpg/rpg.h"
+
+namespace fax {
+
+// A dropped item lying in the world.
+struct Pickup {
+    Pos pos;
+    math::Coord vy = 0;
+    std::string item;
+};
+
+// Fighting on one map of the world: the map's enemies, the hero's sword and magic, damage, drops and rewards.
+// Logic only. Enemies return each time a map is entered, except a defeated boss.
+//
+// The combat test scene (game/src/scenes/combat_scene.cpp) still has its own copy of these rules, with the
+// same numbers; change both, or move that scene onto this class.
+class Battle {
+public:
+    static constexpr int kPlayerInvulnTicks = 60;
+    static constexpr int kHurtPoseTicks = 24;
+    static constexpr int kMeleeDuration = 16;
+    static constexpr int kMeleeActiveFrom = 4;
+    static constexpr int kMeleeActiveTo = 10;
+    static constexpr int kManaRegenTicks = 120;
+    static constexpr int kMagicSpeed = 48;
+    static constexpr int kMagicTicks = 60;
+
+    void enter(const std::string& map_path, const MapAsset& map);
+
+    // One tick, after the player has moved. `reach` is the equipped weapon's reach in pixels.
+    // Attack swings, Magic casts, Item drinks the first useful potion.
+    void update(const InputState& input, const Tilemap& map, PlayerController& player, Character& hero,
+                const RpgData& rpg, int reach);
+
+    const std::vector<Enemy>& enemies() const { return enemies_; }
+    const std::vector<Projectile>& projectiles() const { return projectiles_; }
+    const std::vector<Pickup>& pickups() const { return pickups_; }
+    bool swinging() const { return melee_.in_progress(); }
+    int swing_ticks() const { return swing_ticks_; }  // since the swing started
+    int hurt_ticks() const { return hurt_ticks_; }    // left in the hurt pose
+    bool invulnerable() const { return invuln_.active(); }
+
+private:
+    void hurt(Character& hero, const RpgData& rpg, PlayerController& player, int damage, math::Coord kx,
+              math::Coord ky);
+    void reward(const Enemy& enemy, Character& hero, const RpgData& rpg);
+
+    std::string map_path_;
+    std::vector<Enemy> enemies_;
+    std::vector<bool> swing_hit_;
+    std::vector<Projectile> projectiles_;
+    std::vector<Pickup> pickups_;
+    std::set<std::string> defeated_bosses_;  // "<map path>/<enemy name>"
+    MeleeAttack melee_;
+    Timer invuln_;
+    math::Rng rng_{20261203u};
+    int swing_ticks_ = 0;
+    int hurt_ticks_ = 0;
+    int mana_regen_ = 0;
+};
+
+}  // namespace fax

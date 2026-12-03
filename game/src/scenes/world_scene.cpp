@@ -1,5 +1,6 @@
 #include "scenes/world_scene.h"
 
+#include <algorithm>
 #include <format>
 #include <stdexcept>
 
@@ -39,6 +40,7 @@ const char* clip_name(PlayerState state) {
 
 WorldScene::WorldScene(int view_width, int view_height, const std::string& start_map)
     : view_width_(view_width), view_height_(view_height), walker_(load_tuning_or_throw()) {
+    start_map_ = start_map;
     std::string error;
     if (!load_hero_look(kHeroPath, look_, error)) throw std::runtime_error(error);
     for (int i = 0; i <= static_cast<int>(PlayerState::Climb); ++i) {
@@ -65,6 +67,77 @@ void WorldScene::refresh_hero_art() {
     worn_ = worn;
 }
 
+void WorldScene::load_enemy_art() {
+    for (const EnemySpawn& spawn : walker_.map().enemies) {
+        const std::string& path = spawn.enemy.sprite;
+        if (path.empty() || enemy_art_.count(path)) continue;
+        SpriteSheetAsset art;
+        std::string error;
+        if (!load_spritesheet_asset(path, art, error)) throw std::runtime_error(error);
+        if (!art.animations.find("move") || !art.animations.find("attack")) {
+            throw std::runtime_error(path + ": animations must include \"move\" and \"attack\"");
+        }
+        enemy_art_.emplace(path, std::move(art));
+    }
+}
+
+void WorldScene::draw_fight(Image& target) const {
+    const int cam_x = camera_.x();
+    const int cam_y = camera_.y();
+    for (const Pickup& p : battle_.pickups()) {
+        const int x = math::coord_to_pixels(p.pos.x) - cam_x;
+        const int y = math::coord_to_pixels(p.pos.y) - cam_y;
+        draw::fill_rect(target, math::Rect{x + 3, y, 2, 3}, Color{180, 128, 72, 255});
+        draw::fill_rect(target, math::Rect{x + 1, y + 3, 6, 5}, Color{190, 36, 76, 255});
+        draw::fill_rect(target, math::Rect{x + 2, y + 4, 1, 2}, Color{255, 190, 200, 255});
+    }
+    for (const Enemy& e : battle_.enemies()) {
+        if (!e.alive()) continue;
+        const math::Rect b = e.box();
+        const bool blink = e.invulnerable() && (ticks_ / 3) % 2 == 0;
+        int top = b.y;
+        const auto art = enemy_art_.find(e.tuning().sprite);
+        if (art != enemy_art_.end()) {
+            // The attack pose also flickers during the windup, as a warning.
+            const bool warning = e.state() == EnemyState::Windup && (ticks_ / 4) % 2 == 0;
+            const AnimationClip* clip = art->second.animations.find((e.attack_active() || warning) ? "attack" : "move");
+            const auto step = static_cast<std::size_t>(ticks_ / clip->frames.front().ticks);
+            const int cell = clip->frames[step % clip->frames.size()].cell;
+            const math::Rect size = art->second.sheet.cell_rect(cell);
+            top = b.bottom() - size.h;
+            if (!blink) {
+                art->second.sheet.draw_cell(target, cell, b.x + b.w / 2 - size.w / 2 - cam_x, top - cam_y,
+                                            e.facing_left());
+            }
+        }
+        if (e.health().current < e.health().max) {
+            const int width = std::max(1, b.w * e.health().current / e.health().max);
+            draw::fill_rect(target, math::Rect{b.x - cam_x, top - 3 - cam_y, width, 2}, Color{255, 230, 90, 255});
+        }
+    }
+    for (const Projectile& p : battle_.projectiles()) {
+        const math::Rect r = p.rect();
+        draw::fill_rect(target, math::Rect{r.x - cam_x - 1, r.y - cam_y, r.w + 2, r.h}, Color{48, 90, 200, 255});
+        draw::fill_rect(target, math::Rect{r.x - cam_x, r.y - cam_y, r.w, r.h}, Color{90, 200, 255, 255});
+        draw::fill_rect(target, math::Rect{r.x - cam_x + 1, r.y - cam_y + 1, r.w - 2, r.h - 2},
+                        Color{236, 252, 255, 255});
+    }
+}
+
+// Place name, hit points, mana and gold, over a dark strip.
+void WorldScene::draw_status(Image& target) const {
+    const Color gold{236, 214, 150, 255};
+    ui::draw_text(target, 6, 4, "HP", gold);
+    ui::bar(target, math::Rect{22, 3, 80, 9}, character_.hp.current, character_.hp.max, Color{200, 48, 80, 255});
+    ui::draw_text(target, 6, 15, "MP", gold);
+    ui::bar(target, math::Rect{22, 14, 80, 9}, character_.mana.current, std::max(1, character_.mana.max),
+            Color{48, 150, 200, 255});
+    const std::string& name = walker_.map().name;
+    ui::draw_text(target, view_width_ / 2 - ui::text_width(name) / 2, 4, name, gold);
+    const std::string money = std::format("GOLD {}", character_.gold);
+    ui::draw_text(target, view_width_ - 6 - ui::text_width(money), 4, money, gold);
+}
+
 void WorldScene::reset_camera() {
     camera_.set_view_size(view_width_, view_height_);
     camera_.set_world_size(walker_.map().tilemap.pixel_width(), walker_.map().tilemap.pixel_height());
@@ -72,6 +145,8 @@ void WorldScene::reset_camera() {
     const math::Rect box = walker_.player().box();
     camera_.snap_to(box.x + box.w / 2, box.y + box.h / 2);
     seen_changes_ = walker_.map_changes();
+    load_enemy_art();
+    battle_.enter(walker_.map_path(), walker_.map());
 }
 
 void WorldScene::follow_player() {
@@ -87,6 +162,8 @@ void WorldScene::update(const InputState& input, SceneCommands& commands) {
         return;
     }
     std::string error;
+    const bool was_talking = walker_.speaker() != nullptr;
+    if (wake_ticks_ > 0) --wake_ticks_;
     if (!walker_.update(input, error)) throw std::runtime_error(error);
     if (walker_.map_changes() != seen_changes_) reset_camera();
     if (const MapNpc* npc = walker_.take_service()) {
@@ -98,6 +175,18 @@ void WorldScene::update(const InputState& input, SceneCommands& commands) {
             commands.push(std::make_unique<ShopScene>(*this, rpg_, character_, stock->second));
         }
         return;
+    }
+
+    // Time stands still for a fight while talking or passing through a door.
+    if (!was_talking && !walker_.speaker() && walker_.fade() == 0) {
+        const int reach = look_.weapon(character_.equipped(ItemCategory::Weapon)).reach;
+        battle_.update(input, walker_.map().tilemap, walker_.mutable_player(), character_, rpg_, reach);
+        if (!character_.hp.alive()) {
+            character_.restore_all(rpg_);
+            if (!walker_.start(start_map_, error)) throw std::runtime_error(error);
+            reset_camera();
+            wake_ticks_ = 180;
+        }
     }
 
     const PlayerState pose = walker_.speaker() ? PlayerState::Idle : walker_.player().state();
@@ -148,16 +237,37 @@ void WorldScene::render(Image& target, const FrameInfo&) {
         }
     }
 
+    draw_fight(target);
+
     const math::Rect body = walker_.player().box();
     const bool left = walker_.player().facing_left();
     const SpriteSheet& sheet = hero_sheet_;
     const int anchor = left ? sheet.cell_width() - look_.anchor_x : look_.anchor_x;
-    sheet.draw_cell(target, anim_.cell(), body.x + body.w / 2 - anchor - cam_x,
+    // The swing and hurt poses replace the movement pose; the hero blinks while safe from further hits.
+    int cell = anim_.cell();
+    const auto pose_at = [&](const char* name, int tick) {
+        const AnimationClip* clip = look_.base.animations.find(name);
+        if (!clip) return cell;
+        for (const auto& frame : clip->frames) {
+            if (tick < frame.ticks) return frame.cell;
+            tick -= frame.ticks;
+        }
+        return clip->frames.back().cell;
+    };
+    if (battle_.hurt_ticks() > 0) {
+        cell = pose_at("hurt", Battle::kHurtPoseTicks - battle_.hurt_ticks());
+    } else if (battle_.swinging()) {
+        cell = pose_at("attack", battle_.swing_ticks());
+    }
+    const bool blink = battle_.invulnerable() && battle_.hurt_ticks() == 0 && (ticks_ / 3) % 2 == 0;
+    if (!blink) sheet.draw_cell(target, cell, body.x + body.w / 2 - anchor - cam_x,
                     body.bottom() - look_.anchor_y - cam_y, left);
 
-    ui::draw_text(target, 6, 6, map.name, sign);
-    const std::string gold = std::format("GOLD {}", character_.gold);
-    ui::draw_text(target, view_width_ - 6 - ui::text_width(gold), 6, gold, sign);
+    draw_status(target);
+    if (wake_ticks_ > 0) {
+        const char* text = "YOU FELL. YOU WAKE IN TOWN.";
+        ui::draw_text(target, view_width_ / 2 - ui::text_width(text) / 2, 40, text, sign);
+    }
     const MapNpc* near = walker_.npc_here();
     const MapDoor* door = walker_.door_here();
     if (const MapNpc* speaker = walker_.speaker()) {

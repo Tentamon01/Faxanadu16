@@ -24,6 +24,7 @@ class Map:
         self.backgrounds = OUTDOOR if outdoor else []
         self.doors = []
         self.npcs = []
+        self.enemies = []
         self.fill(0, FLOOR, width, 1, GRASS if outdoor else EARTH)
         self.fill(0, FLOOR + 1, width, height - FLOOR - 1, EARTH)
         self.fill(0, 0, 1, FLOOR, EARTH)                  # side walls, so nobody walks off the map
@@ -49,11 +50,16 @@ class Map:
         self.npcs.append({"name": who, "title": title, "sprite": "../assets/npc_" + who + ".png",
                           "x": column * TILE, "floor": FLOOR * TILE, "dialogue": lines, "again": again, **service})
 
+    def enemy(self, kind, x, floor=FLOOR, lift=0):
+        """x in pixels; ground enemies start just above `floor` and drop onto it, fliers sit `lift` higher."""
+        self.enemies.append({"enemy": "../../test/enemies/" + kind + ".json", "x": x,
+                             "y": floor * TILE - (48 if kind == "boss" else 40) - lift})
+
     def save(self, file, spawn_column=3):
         doc = {"schema": "faxanadu.map", "version": 1, "name": self.name, "tileset": "../../test/tilesets/field.json",
                "width": self.w, "height": self.h, "tiles": self.tiles, "collision": self.collision,
                "backgrounds": self.backgrounds, "spawn": {"x": spawn_column * TILE, "y": (FLOOR - 2) * TILE},
-               "doors": self.doors, "npcs": self.npcs}
+               "doors": self.doors, "npcs": self.npcs, "enemies": self.enemies}
         (OUT / (file + ".json")).write_text(json.dumps(doc, separators=(",", ":")) + "\n", encoding="utf-8")
 
 
@@ -150,6 +156,9 @@ for x in (24, 50, 78):
     forest.fill(x, 9, 6, 1, LEDGE, collision=2)
 forest.fill(64, 10, 3, 2, EARTH)
 forest.door("cave_mouth", 122, "CAVES", "root_caves", "entrance")
+for kind, x, lift in (("grunt", 400, 0), ("bat", 680, 30), ("grunt", 900, 0), ("brute", 1200, 0),
+                      ("bat", 1420, 30), ("grunt", 1680, 0)):
+    forest.enemy(kind, x, lift=lift)
 forest.save("forest", spawn_column=7)
 
 # The caves climb: three floors joined by ladders.
@@ -165,6 +174,9 @@ for y, ladder_x in ((20, 38), (12, 8)):
     caves.fill(ladder_x, y, 1, 1, LADDER, collision=3)      # hole in the floor, filled by the ladder
     caves.fill(ladder_x, y + 1, 1, 7, LADDER, collision=3)
 caves.door("entrance", 3, "FOREST", "forest", "cave_mouth", floor=floor)
+for kind, x, level, lift in (("grunt", 360, floor, 0), ("bat", 520, floor, 30), ("brute", 330, 20, 0),
+                             ("bat", 180, 20, 30), ("grunt", 520, 20, 0), ("boss", 620, 12, 0)):
+    caves.enemy(kind, x, floor=level, lift=lift)
 caves.save("root_caves", spawn_column=7)
 doc = json.loads((OUT / "root_caves.json").read_text(encoding="utf-8"))
 doc["spawn"] = {"x": 7 * TILE, "y": (floor - 2) * TILE}

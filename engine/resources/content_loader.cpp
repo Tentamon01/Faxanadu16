@@ -608,6 +608,26 @@ bool load_map_asset(const std::string& path, MapAsset& out, std::string& error) 
         }
     }
 
+    if (doc.contains("enemies")) {
+        const json* enemies = nullptr;
+        if (!get_array(doc, "enemies", enemies, root, error)) return false;
+        for (std::size_t i = 0; i < enemies->size(); ++i) {
+            const json& item = (*enemies)[i];
+            const Loc at = root.child("enemies").index(i);
+            if (!item.is_object()) {
+                error = at.error("expected an object");
+                return false;
+            }
+            EnemySpawn spawn;
+            std::string file;
+            if (!get_string(item, "enemy", file, at, error)) return false;
+            if (!get_int(item, "x", 0, asset.tilemap.pixel_width(), spawn.x, at, error)) return false;
+            if (!get_int(item, "y", 0, asset.tilemap.pixel_height(), spawn.y, at, error)) return false;
+            if (!load_enemy_tuning(resolve_relative(path, file), spawn.enemy, error)) return false;
+            asset.enemies.push_back(std::move(spawn));
+        }
+    }
+
     out = std::move(asset);
     return true;
 }

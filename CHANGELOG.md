@@ -10,7 +10,9 @@
   What they have already said is remembered until the game closes.
 - Maps can have a name and doors; Up in a doorway fades to the linked map.
 - Four shops with their own stock and a herbalist who heals for 30 gold; Enter opens items and equipment.
-- No enemies or saving in this scene yet, so nothing earns gold or hurts the hero.
+- Enemies in the forest path and root caves, with the guardian at the top of the caves. Enemies return when a map
+  is re-entered; the guardian does not. A defeated hero wakes in town.
+- No saving yet.
 
 ## Unreleased - Art quality test
 

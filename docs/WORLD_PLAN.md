@@ -47,7 +47,7 @@ caves; the guardian there holds the key to the trunk.
 Steps 1-5 use placeholder tiles, so the section is playable before the art is finished. Each step ends with tests
 and a local commit.
 
-The four shops and the healer work (items and gold last until the game closes). The church save comes with step 5.
+Enemies are in the forest and caves (added ahead of step 3). The four shops and the healer work (items and gold last until the game closes). The church save comes with step 5.
 
 ## Art
 

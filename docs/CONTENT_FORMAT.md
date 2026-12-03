@@ -118,6 +118,9 @@ The font has A-Z, 0-9 and `: . , - / + ! ? '`. `again` is optional.
 Optional `service` opens when the talk ends: `"shop:<name>"` (a stock listed under `shops` in the RPG file,
 `content/world/rpg.json`) or `"heal"` with a `fee` in gold.
 
+Maps may have `enemies`: `[ { "enemy": "../../test/enemies/grunt.json", "x": 400, "y": 152 } ]`, with the path
+relative to the map and x, y the sprite's top-left in pixels.
+
 ## Player tuning: `faxanadu.player_tuning`
 
 Movement values for the player controller. Lives in `content/test/player/tuning.json`. Every field is required

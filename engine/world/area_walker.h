@@ -31,6 +31,7 @@ public:
     const MapAsset& map() const { return map_; }
     const std::string& map_path() const { return path_; }
     const PlayerController& player() const { return player_; }
+    PlayerController& mutable_player() { return player_; }  // for combat knockback
     // The door the player could use right now, or nullptr.
     const MapDoor* door_here() const;
     // The person the player could talk to right now, or nullptr.
