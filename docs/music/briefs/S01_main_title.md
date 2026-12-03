@@ -1,8 +1,8 @@
-# S01 Main title: "The World Tree" (sketch 5)
+# S01 Main title: "The World Tree" (sketch 6)
 
 Status: melody and arrangement **sketch**, awaiting the director's ears. Not approved.
 
-Build: `node tools/music/s01_title.mjs` writes `audio/renders/sketches/s01_title_sketch5.wav` (not committed).
+Build: `node tools/music/s01_title.mjs` writes `audio/renders/sketches/s01_title_sketch6.wav` (not committed).
 
 | Item | Value |
 |---|---|
@@ -69,3 +69,10 @@ Not yet heard, and not checked by ear for resemblance to existing tunes.
 The director heard a ticking loop in a long held instrument at the start. Likely cause: the double bass's attack noise
 reached into its short loop and repeated with it. Attack noise and harmonic swells now end before every loop point.
 Not yet confirmed by ear.
+
+## Changes in sketch 6
+
+The tick was still there in sketch 5. Measured cause: the BRR encoder forced the block at each loop point to filter 0,
+which made that block far noisier than the rest. It is now encoded to suit both ways of reaching it.
+RMS error of that block, before and after (typical block in brackets): strings 271 to 17 (16), bass 1197 to 164 (25),
+horn 1127 to 111 (30). The choir, harp and bell loop blocks are unchanged. Not yet confirmed by ear.

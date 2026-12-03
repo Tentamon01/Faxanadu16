@@ -1,5 +1,5 @@
 // S01 "The World Tree": sketch of the main title.
-//   node tools/music/s01_title.mjs   ->  audio/renders/sketches/s01_title_sketch5.wav
+//   node tools/music/s01_title.mjs   ->  audio/renders/sketches/s01_title_sketch6.wav
 // Original composition. Every instrument is synthesised here; nothing is sampled from anywhere.
 // The sound driver, BRR encoder and preview renderer in snes/ come from the owner's Anaroch SNES project,
 // as does the method of building looped instruments from partials.
@@ -320,7 +320,7 @@ for (const v of result.samples) {
   peak = Math.max(peak, Math.abs(v));
   if (Math.abs(v) >= 32760) clipped++;
 }
-fs.writeFileSync(path.join(outDir, 's01_title_sketch5.wav'), wav(result.samples));
+fs.writeFileSync(path.join(outDir, 's01_title_sketch6.wav'), wav(result.samples));
 const sectionLoudness = [0, 4, 12, 20, 28].map((bar) => {
   const from = bar * 3 * 64000;
   const part = result.samples.slice(from, from + 4 * 3 * 64000);

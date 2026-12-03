@@ -89,28 +89,68 @@ export function brrDecodeNibble(nyb, shift, filter, p1, p2full) {
 
 /** samples (16-bit, length a multiple of 16) -> BRR blocks. loopAt: sample index (multiple of 16) or -1 */
 export function brrEncode(samples, loopAt = -1) {
+  // The block at the loop point is reached two ways: from the head, and from the end of the loop. Forcing it to
+  // filter 0 (no history) is safe but much noisier than its neighbours, which ticks once every time round. So each
+  // pass encodes it to suit both histories, using the end-of-loop history found by the pass before.
+  let pass = encodePass(samples, loopAt, null);
+  if (loopAt < 0) return pass.out;
+  let best = pass;
+  for (let i = 0; i < 6; i++) {
+    pass = encodePass(samples, loopAt, pass.end);
+    const score = loopError(samples, loopAt, pass.out);
+    if (score < loopError(samples, loopAt, best.out)) best = pass;
+  }
+  return best.out;
+}
+
+function encodePass(samples, loopAt, wrap) {
   const n = samples.length / 16, out = Buffer.alloc(n * 9);
   let p1 = 0, p2 = 0;
   for (let b = 0; b < n; b++) {
-    const forced = b === 0 || b * 16 === loopAt;       // (no history to lean on at the start and the loop point)
+    const atLoop = b * 16 === loopAt;
+    const forced = b === 0 || (atLoop && !wrap);
+    const histories = atLoop && wrap && b > 0 ? [[p1, p2], wrap] : [[p1, p2]];
     let best = null;
     for (let filter = 0; filter < (forced ? 1 : 4); filter++) for (let shift = 0; shift <= 12; shift++) {
-      let q1 = p1, q2 = p2, err = 0; const nybs = [];
+      const q = histories.map((h) => [...h]);
+      let err = 0; const nybs = [];
       for (let i = 0; i < 16; i++) {
         const want = samples[b * 16 + i];
-        let bn = 0, bv = 0, be = Infinity;
-        for (let c = 0; c < 16; c++) { const v = brrDecodeNibble(c, shift, filter, q1, q2); const e = (v - want) * (v - want); if (e < be) { be = e; bn = c; bv = v; } }
-        err += be; nybs.push(bn); q2 = q1; q1 = bv;
+        let bn = 0, bv = null, be = Infinity;
+        for (let c = 0; c < 16; c++) {
+          const v = q.map(([a, z]) => brrDecodeNibble(c, shift, filter, a, z));
+          const e = v.reduce((sum, x) => sum + (x - want) * (x - want), 0);
+          if (e < be) { be = e; bn = c; bv = v; }
+        }
+        err += be; nybs.push(bn); q.forEach((h, k) => { h[1] = h[0]; h[0] = bv[k]; });
         if (best && err >= best.err) break;
       }
-      if (nybs.length === 16 && (!best || err < best.err)) best = { err, filter, shift, nybs, q1, q2 };
+      if (nybs.length === 16 && (!best || err < best.err)) best = { err, filter, shift, nybs, q: q[0] };
     }
     const end = b === n - 1;
     out[b * 9] = (best.shift << 4) | (best.filter << 2) | (end && loopAt >= 0 ? 2 : 0) | (end ? 1 : 0);
     for (let i = 0; i < 8; i++) out[b * 9 + 1 + i] = (best.nybs[i * 2] << 4) | best.nybs[i * 2 + 1];
-    p1 = best.q1; p2 = best.q2;
+    [p1, p2] = best.q;
   }
-  return out;
+  return { out, end: [p1, p2] };
+}
+
+/** Decode the head and then the loop four times; the worst squared error of any block on the later times round. */
+function loopError(samples, loopAt, brr) {
+  let p1 = 0, p2 = 0, worst = 0;
+  for (let turn = 0; turn < 5; turn++) {
+    for (let b = turn ? loopAt / 16 : 0; b < brr.length / 9; b++) {
+      const h = brr[b * 9];
+      let err = 0;
+      for (let j = 0; j < 16; j++) {
+        const byte = brr[b * 9 + 1 + (j >> 1)];
+        const x = brrDecodeNibble(j & 1 ? byte & 15 : byte >> 4, h >> 4, (h >> 2) & 3, p1, p2);
+        p2 = p1; p1 = x; err += (x - samples[b * 16 + j]) ** 2;
+      }
+      worst = Math.max(worst, err);
+    }
+  }
+  return worst;
 }
 
 // ---------------------------------------------------------------- the preview player
