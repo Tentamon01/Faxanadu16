@@ -71,3 +71,15 @@ composition uses more colours and layers than a SNES could show at once; this is
   and nothing showing a batch scripting equivalent to ours. I did not install or try it.
 - It is a reasonable free choice for a collaborator who paints by hand, as long as they deliver PNG
   sheets with the same cell sizes and colour limit.
+
+## Hero proportion study (awaiting approval)
+
+![Before and corrected](screenshots/hero_proportions_compare.png)
+
+`content/showcase/hero_proportions.png` is one standing frame: about 4.7 heads tall (was about 3), 42 pixels
+instead of 38, with a smaller head set on a neck, longer torso and legs. The animations and the game
+still use the old proportions. Once approved: redo idle, walk, run, attack, jump and damage, then check
+alignment against the unchanged collision box.
+
+The tavern was also corrected after review: its roof is one front-facing surface (a hard shading edge
+had made it look like two walls) and its windows and door are symmetrical.

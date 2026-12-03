@@ -11,7 +11,7 @@ using namespace fax;
 
 FAX_TEST(showcase_images_stay_within_fifteen_colours) {
     for (const char* name : {"hero", "enemy", "building", "ground", "sky", "clouds", "peaks", "ridge", "woods",
-                             "front", "brazier"}) {
+                             "front", "hero_proportions", "brazier"}) {
         Image rgba;
         IndexedImage indexed;
         Palette palette;

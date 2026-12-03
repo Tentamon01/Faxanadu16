@@ -320,6 +320,66 @@ local function build_hero()
             handx = 7, handy = 8 - k, blade = 1.9 + 0.2 * k, farx = -7 * k, fary = 2, cape = -1, hurt = true })
     end
 
+    -- Proportion study: about 4.7 heads tall. Same palette, clothing and weapon.
+    local small_head = {
+        "...iiii...",
+        ".iihhhhi..",
+        "ihhhhhhhh.",
+        "ghnnnnnnn.",
+        "ghhhcccgg.",
+        "ghhbccmoc.",
+        "gghbcccccc",
+        ".ggabcaab.",
+        "..g.abbb..",
+    }
+    local function study(g)
+        local chx = 22
+        paint(g, poly({}, { { chx - 3, 15 }, { chx + 1, 15 }, { chx - 3, 35 }, { chx - 9, 38 }, { chx - 10, 33 },
+            { chx - 7, 20 } }), cloak)
+        local function arm(sx, sy, ex, ey, hx, hy, sleeve, glove)
+            paint(g, limb({}, sx, sy, ex, ey, 2.2, 1.7), sleeve)
+            paint(g, limb({}, ex, ey, hx, hy, 1.9, 1.3), glove)
+            paint(g, limb({}, hx, hy, hx + 0.4, hy, 1.6, 1.6), skin)
+        end
+        local function leg(hipx, a1, a2, cloth, boot)
+            local kx, ky, fx, fy = chain(hipx, 28, a1, 8, a2, 8)
+            paint(g, limb({}, hipx, 28, kx, ky, 2.6, 1.9), cloth)
+            paint(g, limb({}, kx, ky + 0.5, fx, fy, 2.2, 1.8), boot)
+            paint(g, limb({}, fx, fy + 0.4, fx + 3.0, fy + 0.7, 1.8, 1.4), boot)
+            set(g, kx - 1, ky, boot[3]); set(g, kx, ky, boot[3]); set(g, kx + 1, ky, boot[3])
+        end
+        arm(chx - 5, 18, chx - 7.5, 23.5, chx - 7, 29, far_tunic, far_leather)
+        leg(chx - 2, -0.2, -0.14, far_tunic, far_leather)
+        -- neck, behind the collar so the head sits in the body
+        paint(g, limb({}, chx + 0.5, 12, chx + 0.5, 16, 1.9, 2.1), skin)
+        leg(chx + 2, 0.22, 0.1, far_tunic, leather)
+        -- broad shoulders, narrow waist, a short split hem so the thighs show
+        paint(g, poly({}, { { chx - 3, 15 }, { chx + 4, 15 }, { chx + 7, 17 }, { chx + 5, 22 }, { chx + 2.5, 25 },
+            { chx + 4.5, 30.5 }, { chx + 1, 29 }, { chx - 3.5, 30.5 }, { chx - 2.5, 25 }, { chx - 5, 22 },
+            { chx - 6.5, 17 } }), tunic)
+        paint(g, poly({}, { { chx - 2.5, 16.5 }, { chx + 4, 16.5 }, { chx + 3, 21 }, { chx + 1, 22.5 },
+            { chx - 2.5, 20.5 } }), steel)
+        for k = 0, 6 do set(g, chx - 3 + k, 17 + k, "h") end
+        paint(g, poly({}, { { chx - 3, 24.5 }, { chx + 3.5, 24.5 }, { chx + 3.5, 26.5 }, { chx - 3, 26.5 } }),
+            leather)
+        set(g, chx + 1, 25, "n"); set(g, chx + 2, 25, "n")
+        for k = -2, 3 do set(g, chx + k, 15, "n") end
+        stamp(g, small_head, chx - 4, 5)
+
+        local hx, hy, ang = chx + 9.5, 26.5, 0.55
+        local dx, dy = math.sin(ang), -math.cos(ang)
+        local tipx, tipy = hx + dx * 17, hy + dy * 17
+        paint(g, limb({}, hx + dx * 3, hy + dy * 3, tipx, tipy, 1.5, 0.6), steel)
+        for k = 4, 14 do set(g, hx + dx * k, hy + dy * k, "m") end
+        paint(g, limb({}, hx + dx * 2.4 - dy * 3, hy + dy * 2.4 + dx * 3, hx + dx * 2.4 + dy * 3,
+            hy + dy * 2.4 - dx * 3, 1.1, 1.1), { "h", "n", "n" })
+        paint(g, limb({}, hx - dx * 2.5, hy - dy * 2.5, hx, hy, 1.0, 1.0), leather)
+        set(g, hx - dx * 3.5, hy - dy * 3.5, "n")
+        arm(chx + 5, 18.5, chx + 4, 24, hx, hy, tunic, leather)
+        paint(g, limb({}, chx + 4.5, 17.2, chx + 5.5, 18, 2.1, 1.8), steel)
+    end
+    sheet("hero_proportions", palette, { { "study", 1, study } })
+
     sheet("hero", palette, { { "idle", 4, idle }, { "walk", 8, walk }, { "attack", 6, attack },
         { "hurt", 3, hurt } })
 end
@@ -527,7 +587,7 @@ local function build_building()
             for dx = -half, half do
                 local u = (dx + 512 + (row % 2) * 4) % 8
                 local v = (y - top) % 6
-                local lit = dx < half_bottom * 0.2
+                local lit = true -- one plane: the whole roof faces the viewer
                 local c = lit and r2 or w1
                 if v <= 1 then c = lit and r3 or r2 end
                 if hash((dx + 512) // 8, row) % 7 == 0 then c = (v <= 1) and r2 or w1 end
@@ -536,9 +596,11 @@ local function build_building()
             end
             for e = 0, 3 do
                 put(cx - half - e, y, e == 3 and ink or w3)
-                put(cx + half + e, y, e == 3 and ink or w2)
+                put(cx + half + e, y, e == 3 and ink or w3)
             end
         end
+        rect(cx - half_top, top, half_top * 2 + 1, 2, w1)
+        rect(cx - half_bottom, bottom - 1, half_bottom * 2 + 1, 2, w1)
         rect(cx - half_bottom - 4, bottom + 1, half_bottom * 2 + 9, 2, w3)
         rect(cx - half_bottom - 4, bottom + 3, half_bottom * 2 + 9, 2, w1)
     end
@@ -557,14 +619,13 @@ local function build_building()
     plaster(18, 74, 172, 36)
     timber(14, 72, 180, 5)
     timber(14, 108, 180, 7)
-    for _, x in ipairs({ 18, 52, 92, 112, 152, 184 }) do timber(x, 76, 6, 33) end
-    brace(26, 106, 46, 78); brace(178, 106, 158, 78)
-    brace(60, 78, 66, 106); brace(144, 78, 138, 106)
-    window(70, 83, 16, 18, false, true)
-    window(122, 83, 16, 18, true, true)
-    window(98, 85, 10, 14, true, false)
+    for _, x in ipairs({ 18, 54, 82, 120, 148, 184 }) do timber(x, 76, 6, 33) end
+    brace(26, 106, 48, 78); brace(179, 106, 157, 78)
+    window(62, 83, 14, 18, true, false)
+    window(97, 83, 14, 18, true, false)
+    window(132, 83, 14, 18, true, false)
     -- corbels under the jetty
-    for _, x in ipairs({ 22, 56, 148, 182 }) do
+    for _, x in ipairs({ 22, 54, 147, 179 }) do
         for i = 0, 6 do rect(x + i // 2, 115 + i, 8 - i, 1, i == 0 and w3 or w2) end
     end
 
@@ -578,7 +639,7 @@ local function build_building()
     end
 
     -- arched door with voussoirs, planks and iron hinges
-    local cx, spring = 92, 142
+    local cx, spring = 104, 142
     for y = 118, 170 do
         for x = cx - 22, cx + 22 do
             local dx, dy = x - cx, math.max(0, spring - y)
@@ -601,27 +662,27 @@ local function build_building()
     box(cx + 6, 151, 4, 6, s1, s3, ink); put(cx + 7, 154, lamp)
     box(cx - 22, 170, 44, 3, s3, s4, s1); box(cx - 26, 173, 52, 3, s2, s3, ink)
 
-    window(44, 132, 18, 20, true, false)
-    window(136, 132, 26, 20, true, false)
+    window(44, 134, 18, 18, true, false)
+    window(147, 134, 18, 18, true, false)
 
     -- hanging tankard sign on a wrought bracket
-    rect(116, 116, 20, 2, ink); rect(118, 118, 1, 4, ink); rect(132, 118, 1, 4, ink)
-    box(115, 122, 21, 17, w1, w3, ink)
-    box(120, 126, 9, 10, s3, s4, s1); rect(129, 128, 3, 1, s4); rect(131, 128, 1, 6, s4); rect(129, 133, 3, 1, s4)
-    rect(119, 125, 11, 2, p2); rect(121, 124, 3, 1, p2)
+    rect(127, 116, 20, 2, ink); rect(129, 118, 1, 4, ink); rect(143, 118, 1, 4, ink)
+    box(126, 122, 21, 17, w1, w3, ink)
+    box(131, 126, 9, 10, s3, s4, s1); rect(140, 128, 3, 1, s4); rect(142, 128, 1, 6, s4); rect(140, 133, 3, 1, s4)
+    rect(130, 125, 11, 2, p2); rect(132, 124, 3, 1, p2)
 
     -- wall lantern
-    rect(66, 128, 6, 1, ink)
-    box(67, 130, 7, 10, glow, w1, w1); rect(69, 132, 3, 6, lamp)
+    rect(72, 128, 6, 1, ink)
+    box(73, 130, 7, 10, glow, w1, w1); rect(75, 132, 3, 6, lamp)
 
     -- dormer window on the roof
     for i = 0, 15 do
-        rect(70 - i - 2, 32 + i, i * 2 + 5, 1, i % 5 == 4 and ink or r2)
-        put(70 - i - 3, 32 + i, w3); put(70 - i - 2, 32 + i, w3); put(70 + i + 2, 32 + i, w2); put(70 + i + 3, 32 + i, ink)
+        rect(104 - i - 2, 32 + i, i * 2 + 5, 1, i % 5 == 4 and ink or r2)
+        put(104 - i - 3, 32 + i, w3); put(104 - i - 2, 32 + i, w3); put(104 + i + 2, 32 + i, w2); put(104 + i + 3, 32 + i, ink)
     end
-    plaster(58, 48, 25, 16)
-    timber(56, 47, 29, 3); timber(56, 48, 3, 18); timber(82, 48, 3, 18); timber(54, 64, 33, 3)
-    window(65, 53, 11, 9, true, false)
+    plaster(92, 48, 25, 16)
+    timber(90, 47, 29, 3); timber(90, 48, 3, 18); timber(116, 48, 3, 18); timber(88, 64, 33, 3)
+    window(99, 53, 11, 9, true, false)
 
     -- barrel by the door
     for y = 152, 175 do
@@ -644,8 +705,8 @@ local function build_building()
         if i % 4 == 0 then put(x + 1, y + 1, ink) end
     end
     -- flower box under the upper window
-    box(68, 105, 20, 4, w2, w3, w1)
-    for x = 69, 86, 2 do put(x, 104, leaf); put(x + 1, 103 + x % 3, leaf); if x % 3 == 0 then put(x, 103, r3) end end
+    box(94, 105, 20, 4, w2, w3, w1)
+    for x = 95, 112, 2 do put(x, 104, leaf); put(x + 1, 103 + x % 3, leaf); if x % 3 == 0 then put(x, 103, r3) end end
     export(spr, "building")
 end
 
