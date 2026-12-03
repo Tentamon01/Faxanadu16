@@ -144,6 +144,7 @@ local function sheet(name, palette, clips)
             local g = {}
             clip[3](g, i)
             outline(g)
+            if clip[4] then clip[4](g) end
             for y = 0, H - 1 do
                 for x = 0, W - 1 do
                     local ch = g[key(x, y)]
@@ -320,8 +321,9 @@ local function build_hero()
             handx = 7, handy = 8 - k, blade = 1.9 + 0.2 * k, farx = -7 * k, fary = 2, cape = -1, hurt = true })
     end
 
-    -- Proportion study, placed pixel by pixel: about 5 heads tall. Same palette, clothing and weapon.
-    local figure = {
+    -- Layered standing hero, about 5 heads tall. Drawn back to front:
+    -- cloak, back arm, body, head, weapon, front arm. Armor changes the arms and body.
+    local head_rows = {
         "...........iiii",
         ".........iihhhhii",
         "........ihhhhhhhhh",
@@ -332,20 +334,65 @@ local function build_hero()
         "........ggg.bcaabb",
         ".........g..abbbb",
         ".............abb",
+        "....................",
+        ".......................",
+        "........................",
+        ".........................",
+        "..........................",
+        "........................",
+        "........................",
+        "........................",
+        "........................",
+        "..........................",
+        "...........................",
+        "............................",
+        "............................",
+        "...................",
+        "....................",
+        "....................",
+        "...................",
+        "...................",
+        "...................",
+        "...................",
+        "....................",
+        "...................",
+        ".....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        ".....................",
+        ".......................",
+        "........................",
+    }
+    local body_plate = {
+        "...............",
+        ".................",
+        "..................",
+        "..................",
+        "..................",
+        "..................",
+        "...................",
+        "..................",
+        ".................",
+        "................",
         "..........deonbbnoed",
-        "........deeennnnnnolmml",
-        ".......ghdolmmmmmlolmmml",
-        "......ghdeolmmmmlloolmmll",
-        "......ghdeolmmllllodollllo",
-        ".....ghgdeoollllllodoooo",
-        ".....hgodeeoolllleodfeeo",
-        ".....hgodedeoolleeodfeeo",
-        "....hgo.odddeeoeedodeeeo",
-        "....hgo..odddddddooiiihhoo",
-        "....bco..ohhhhhhhoohhhhhicc",
-        "...abbo..oggnnnggo.oggghnccb",
-        "...aab..odeeoooddo.......abb",
-        "....a...odeeedddeeo",
+        "........deeennnnnn.....",
+        "..........olmmmmml......",
+        "..........olmmmmllo......",
+        "..........olmmllllo.......",
+        "..........oollllllo.....",
+        "..........eoolllleo.....",
+        "..........deoolleeo.....",
+        "..........ddeeoeedo.....",
+        "..........dddddddoo.......",
+        "..........hhhhhhhoo........",
+        "..........ggnnnggo..........",
+        "..........eeoooddo..........",
+        "..........eeedddeeo",
         ".......odeeedoddeeeo",
         ".......odeedoooddeeo",
         "........odde...odee",
@@ -366,9 +413,236 @@ local function build_hero()
         "........ogghhh...ghhhii",
         "........ogggggg..ggggggg",
     }
-    local function study(g)
-        local ox, oy = 8, 3
-        -- Cloak: worn from both shoulders, drawn first so the body hangs in front of it.
+    local body_leather = {
+        "...............",
+        ".................",
+        "..................",
+        "..................",
+        "..................",
+        "..................",
+        "...................",
+        "..................",
+        ".................",
+        "................",
+        "..........deonbbnoed",
+        "........deeennnnnn.....",
+        "..........oghhhhhg......",
+        "..........oghiihggo......",
+        "..........oghhogggo.......",
+        "..........oogiigggo.....",
+        "..........eoogoggeo.....",
+        "..........deooigeeo.....",
+        "..........ddeeoeedo.....",
+        "..........dddddddoo.......",
+        "..........hhhhhhhoo........",
+        "..........ggnnnggo..........",
+        "..........eeoooddo..........",
+        "..........eeedddeeo",
+        ".......odeeedoddeeeo",
+        ".......odeedoooddeeo",
+        "........odde...odee",
+        "........odde...odee",
+        "........odde....dee",
+        "........odde....dee",
+        "........ohii....hiii",
+        "........ogh.....ghi",
+        "........ghhh....hiiii",
+        "........oggg....ohhh",
+        "........ogh......hhi",
+        "........ogh......hhi",
+        "........ogh......hhi",
+        "........ogg......hhi",
+        "........ogg......ghi",
+        "........ogg......ghi",
+        "........oggh.....ghhi",
+        "........ogghhh...ghhhii",
+        "........ogggggg..ggggggg",
+    }
+    local back_plate = {
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ".....olmmmm",
+        "....olmmmml",
+        "....olllllo",
+        "....oodddoo",
+        "....odeeeo",
+        "...odeeeo",
+        "...odeeeo",
+        "...odeeo",
+        "...ohiio",
+        "...ohhiio",
+        "...ohhio",
+        "...onnno",
+        "...obcco",
+        "...obbco",
+        "....ooo",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+    }
+    local back_leather = {
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        ".....odeeee",
+        "....oghhhhg",
+        "....odddddo",
+        "....oodddoo",
+        "....odeeeo",
+        "...odeeeo",
+        "...odeeeo",
+        "...odeeo",
+        "...ohiio",
+        "...ohhiio",
+        "...ohhio",
+        "...onnno",
+        "...obcco",
+        "...obbco",
+        "....ooo",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "",
+    }
+    local front_plate = {
+        "...............",
+        ".................",
+        "..................",
+        "..................",
+        "..................",
+        "..................",
+        "...................",
+        "..................",
+        ".................",
+        "................",
+        "....................",
+        "..................olmml",
+        "..................olmmml",
+        "...................olmmll",
+        "...................dollllo",
+        "...................doooo",
+        "...................dfeeo",
+        "...................dfeeo",
+        "...................deeeo",
+        "...................iiihhoo",
+        "...................hhhhhicc",
+        "...................oggghnccb",
+        ".........................abb",
+        "...................",
+        "....................",
+        "....................",
+        "...................",
+        "...................",
+        "...................",
+        "...................",
+        "....................",
+        "...................",
+        ".....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        ".....................",
+        ".......................",
+        "........................",
+    }
+    local front_leather = {
+        "...............",
+        ".................",
+        "..................",
+        "..................",
+        "..................",
+        "..................",
+        "...................",
+        "..................",
+        ".................",
+        "................",
+        "....................",
+        "..................odeed",
+        "..................oghhhg",
+        "...................odeedd",
+        "...................doddddo",
+        "...................doooo",
+        "...................dfeeo",
+        "...................dfeeo",
+        "...................deeeo",
+        "...................iiihhoo",
+        "...................hhhhhicc",
+        "...................oggghnccb",
+        ".........................abb",
+        "...................",
+        "....................",
+        "....................",
+        "...................",
+        "...................",
+        "...................",
+        "...................",
+        "....................",
+        "...................",
+        ".....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        "....................",
+        ".....................",
+        ".......................",
+        "........................",
+    }
+    local ox, oy = 8, 3
+    local function figure_layer(rows)
+        return function(g) stamp(g, rows, ox, oy) end
+    end
+    local function cloak_layer(g)
         local cape = poly({}, {
             { ox + 10, oy + 11 }, { ox + 18, oy + 12 }, { ox + 17, oy + 20 }, { ox + 16, oy + 30 },
             { ox + 15, oy + 37 }, { ox + 12, oy + 35 }, { ox + 9, oy + 38 }, { ox + 6, oy + 36 },
@@ -392,19 +666,53 @@ local function build_hero()
         fold(9, 18, 7, 35, "j")
         fold(9, 20, 8, 35, "o")
         fold(13, 28, 12, 35, "o")
-        stamp(g, figure, ox, oy)
-        -- clasp where the cloak is fastened
-        set(g, ox + 11, oy + 12, "n"); set(g, ox + 11, oy + 13, "h")
-        -- sword: rises from the near hand, two pixels of steel with a gold crossguard and pommel
+        set(g, ox + 11, oy + 12, "n")
+    end
+    local function short_sword(g)
         for k = 0, 13 do
             local x, y = ox + 26 + math.floor(k * 0.55 + 0.5), oy + 19 - k
             set(g, x, y, "m")
             if k < 12 then set(g, x + 1, y, "l") end
         end
         for k = -2, 3 do set(g, ox + 25 + k, oy + 20 + math.floor(k * 0.5), "n") end
-        set(g, ox + 24, oy + 24, "n")
+        set(g, ox + 24, oy + 23, "h"); set(g, ox + 24, oy + 24, "n")
     end
-    sheet("hero_proportions", palette, { { "study", 1, study } })
+    local function long_sword(g)
+        for k = 0, 19 do
+            local x, y = ox + 26 + math.floor(k * 0.5 + 0.5), oy + 19 - k
+            set(g, x, y, "m")
+            if k < 18 then set(g, x + 1, y, "m"); set(g, x + 2, y, "l") end
+        end
+        for k = -4, 5 do
+            local x, y = ox + 26 + k, oy + 20 + math.floor(k * 0.5)
+            set(g, x, y, math.abs(k) > 2 and "n" or "l")
+        end
+        set(g, ox + 24, oy + 23, "h"); set(g, ox + 23, oy + 24, "n"); set(g, ox + 23, oy + 25, "n")
+    end
+    -- The head layer has no outline below the chin, so no line cuts across the neck.
+    local function open_neck(g)
+        for y = oy + 10, H - 1 do
+            for x = 0, W - 1 do g[key(x, y)] = nil end
+        end
+    end
+    local layers = {
+        { "cloak", cloak_layer },
+        { "arm_back_plate", figure_layer(back_plate) }, { "arm_back_leather", figure_layer(back_leather) },
+        { "body_plate", figure_layer(body_plate) }, { "body_leather", figure_layer(body_leather) },
+        { "head", figure_layer(head_rows), open_neck },
+        { "weapon_short_sword", short_sword }, { "weapon_long_sword", long_sword },
+        { "arm_front_plate", figure_layer(front_plate) }, { "arm_front_leather", figure_layer(front_leather) },
+    }
+    for _, layer in ipairs(layers) do
+        sheet("layers/" .. layer[1], palette, { { layer[1], 1, layer[2], layer[3] } })
+    end
+    -- The default combination, flattened.
+    local spr, img = canvas(W, H)
+    for _, name in ipairs({ "cloak", "arm_back_plate", "body_plate", "head", "weapon_short_sword",
+        "arm_front_plate" }) do
+        img:drawImage(Image { fromFile = out .. "/layers/" .. name .. ".png" })
+    end
+    export(spr, "hero_proportions")
 
     sheet("hero", palette, { { "idle", 4, idle }, { "walk", 8, walk }, { "attack", 6, attack },
         { "hurt", 3, hurt } })

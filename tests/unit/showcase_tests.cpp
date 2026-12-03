@@ -11,7 +11,17 @@ using namespace fax;
 
 FAX_TEST(showcase_images_stay_within_fifteen_colours) {
     for (const char* name : {"hero", "enemy", "building", "ground", "sky", "clouds", "peaks", "ridge", "woods",
-                             "front", "hero_proportions", "brazier"}) {
+                             "front", "hero_proportions", "brazier",
+                             "layers/cloak",
+                             "layers/arm_back_plate",
+                             "layers/arm_back_leather",
+                             "layers/body_plate",
+                             "layers/body_leather",
+                             "layers/head",
+                             "layers/weapon_short_sword",
+                             "layers/weapon_long_sword",
+                             "layers/arm_front_plate",
+                             "layers/arm_front_leather"}) {
         Image rgba;
         IndexedImage indexed;
         Palette palette;

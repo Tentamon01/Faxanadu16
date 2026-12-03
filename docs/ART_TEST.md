@@ -84,17 +84,27 @@ alignment against the unchanged collision box.
 The tavern was also corrected after review: its roof is one front-facing surface (a hard shading edge
 had made it look like two walls) and its windows and door are symmetrical.
 
-## Equipment looks (requirement, not built yet)
+## Equipment looks (standing pose only)
 
-The hero must look different for each equipped weapon and armor. Proposed approach, to settle before
-the animations are redrawn:
+The hero must look different for each equipped weapon and armor. The standing pose is split into 48x48 layers in
+`content/showcase/layers/`, all with the same origin, drawn back to front:
 
-- Separate sheets with the same 48x48 cells and frame order, composited when drawn, back to front:
-  cloak, body with armor, weapon, front arm and hand.
-- A new weapon then needs one weapon sheet, and a new armor one body sheet and one front-arm sheet,
-  instead of a full sheet for every combination.
-- The weapon sits under the front hand so the grip looks held. Weapons of different lengths may need
-  their own attack timing and reach.
+1. `cloak`
+2. `arm_back_<armor>`
+3. `body_<armor>`
+4. `head`
+5. `weapon_<weapon>`
+6. `arm_front_<armor>` (drawn over the grip, so the weapon looks held)
+
+Test options: armors `plate` and `leather`, weapons `short_sword` and `long_sword`.
+
+![All combinations](screenshots/hero_equipment_combos.png)
+
+![Layers](screenshots/hero_layers.png)
+
+- A new weapon needs one layer; a new armor needs a body and both arms.
+- The back arm is built like the sword arm (shoulder, sleeve, forearm, cuff, hand).
 - Each layer keeps to 15 colours plus transparency.
-
-The engine does not composite layers yet.
+- `hero_proportions.png` is the plate and short sword combination, flattened.
+- Not built: compositing in the engine, and animation frames for the layers. Weapons of different lengths may need
+  their own attack timing and reach.
