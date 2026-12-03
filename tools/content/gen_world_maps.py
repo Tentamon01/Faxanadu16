@@ -129,6 +129,7 @@ for i, (file, sign, title) in enumerate(BUILDINGS):
     room.backgrounds = [{"image": "../assets/room_" + file + ".png", "parallax_num": 1, "parallax_den": 1,
                          "repeat_x": False, "y": -8}]
     room.door("exit", 3, "OUT", "town", file, facade="room_exit")
+    room.tiles = [0] * len(room.tiles)      # walls and floor are in the picture; collision stays
     keeper = {"general_store": "storekeeper", "weapon_smith": "smith", "armorer": "armorer", "magic_shop": "mage",
               "inn": "innkeeper", "tavern": "barkeep", "elder_house": "elder", "church": "priest",
               "healer": "herbalist"}[file]
