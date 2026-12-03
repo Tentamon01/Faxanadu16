@@ -1,8 +1,8 @@
-# S01 Main title: "The World Tree" (sketch 2)
+# S01 Main title: "The World Tree" (sketch 4)
 
 Status: melody and arrangement **sketch**, awaiting the director's ears. Not approved.
 
-Build: `node tools/music/s01_title.mjs` writes `audio/renders/sketches/s01_title_sketch2.wav` (not committed).
+Build: `node tools/music/s01_title.mjs` writes `audio/renders/sketches/s01_title_sketch4.wav` (not committed).
 
 | Item | Value |
 |---|---|
@@ -52,3 +52,14 @@ Same notes as sketch 1. Not yet listened to by the author of the code.
 
 Sketch 3 replaced seven instruments with CC0 recordings (commit f2baeb9). The director preferred sketch 2, so the
 synthesised instruments are current. The recordings and `prepare_samples.py` are kept but not used.
+
+## Changes in sketch 4
+
+The director asked for a better melody. Sketch 2 instruments, chords and form are unchanged.
+
+- The theme's first two bars (M1) now return unchanged in A and A'.
+- A is a question ending open and an answer ending on D.
+- B is a two-bar call, repeated higher.
+- A' climbs to the horn's one high point (E5) in its sixth bar; the oboe counter-melody is rewritten to fit.
+
+Not yet heard, and not checked by ear for resemblance to existing tunes.

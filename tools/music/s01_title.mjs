@@ -1,5 +1,5 @@
 // S01 "The World Tree": sketch of the main title.
-//   node tools/music/s01_title.mjs   ->  audio/renders/sketches/s01_title_sketch2.wav
+//   node tools/music/s01_title.mjs   ->  audio/renders/sketches/s01_title_sketch4.wav
 // Original composition. Every instrument is synthesised here; nothing is sampled from anywhere.
 // The sound driver, BRR encoder and preview renderer in snes/ come from the owner's Anaroch SNES project,
 // as does the method of building looped instruments from partials.
@@ -207,24 +207,24 @@ for (const [b, n, pan] of [[1, 'D5', -0.4], [3, 'A5', 0.35], [8, 'G5', 0.2], [10
   note(7, b, 2, n, I.bell, 34, env(15, 6, 5, 17), pan, 0xb4);
 }
 
-// M1, "The World Tree": up a fifth, sinking, trying to rise again.
-const THEME = [['D4', 2], ['A4', 1.5], ['G4', 0.5], ['E4', 2], ['F4', 2], ['G4', 1.5], ['A4', 0.5], ['C5', 2], ['B4', 1], ['G4', 1], ['A4', 2]];
-line(5, 4, THEME, I.horn, 46, env(10, 3, 6, 4), 0.05);
-line(5, 8, [['D4', 2], ['A4', 1.5], ['G4', 0.5], ['E4', 2], ['F4', 1], ['G4', 1], ['A4', 1.5], ['B4', 0.5], ['C5', 1], ['E4', 1], ['D4', 4]],
-  I.horn, 46, env(10, 3, 6, 4), 0.05);
+// M1, "The World Tree": up a fifth, sinking, trying to rise again. A asks (ending open on the G chord) and answers
+// (reaching D5, then settling home). The first two bars return unchanged each time so the theme can be remembered.
+const OPENING = [['D4', 2], ['A4', 1.5], ['G4', 0.5], ['E4', 2], ['F4', 2],
+  ['E4', 2], ['C5', 1.5], ['B4', 0.5]];                 // the same rise and fall, from higher up
+line(5, 4, [...OPENING, ['G4', 3], ['A4', 1]], I.horn, 46, env(10, 3, 6, 4), 0.05);
+line(5, 8, [['D4', 2], ['A4', 1], ['D5', 1], ['C5', 1.5], ['G4', 0.5], ['E4', 2],
+  ['E4', 1.5], ['F4', 0.5], ['G4', 1], ['E4', 1], ['D4', 4]], I.horn, 46, env(10, 3, 6, 4), 0.05);
 
-// B: the oboe climbs.
-line(5, 12, [['F5', 2], ['D5', 2], ['E5', 1.5], ['D5', 0.5], ['C5', 2], ['D5', 3], ['A4', 1], ['A4', 2], ['C5', 2],
-  ['D5', 1.5], ['F5', 0.5], ['A5', 2], ['G5', 2], ['E5', 2], ['D5', 1.5], ['Bb4', 0.5], ['G4', 2], ['A4', 2], ['C#5', 2]],
+// B: the oboe states a two-bar call, then repeats it higher.
+line(5, 12, [['F5', 2], ['D5', 1], ['C5', 1], ['E5', 3], ['C5', 1], ['D5', 2], ['A4', 2], ['A4', 3], ['C5', 1],
+  ['F5', 2], ['D5', 1], ['F5', 1], ['G5', 3], ['E5', 1], ['G5', 2], ['D5', 2], ['E5', 2], ['C#5', 2]],
   I.oboe, 32, env(10, 3, 6, 3), 0.15);
 
-// A': horn theme again, oboe answering above its long notes.
-line(5, 20, THEME, I.horn, 50, env(10, 3, 6, 4), -0.1);
-line(5, 24, [['D4', 2], ['A4', 1.5], ['G4', 0.5], ['E4', 2], ['G4', 2], ['A4', 1.5], ['B4', 0.5], ['C5', 1], ['D5', 1], ['E5', 2], ['C#5', 2]],
-  I.horn, 50, env(10, 3, 6, 4), -0.1);
-line(7, 20, [[null, 2], ['F5', 1], ['E5', 1], ['C5', 3], ['D5', 1], ['E5', 2], ['G5', 2], ['D5', 2], [null, 1], ['E5', 1],
-  ['F5', 2], ['D5', 2], ['G5', 3], ['E5', 1], ['F5', 2], ['A5', 2], ['A5', 2], ['G5', 2]],
-  I.oboe, 20, env(9, 3, 6, 3), 0.5);
+// A': the theme returns and this time keeps climbing, to its one high point (E5); the oboe moves while the horn holds.
+line(5, 20, [...OPENING, ['G4', 2], ['B4', 2], ['D5', 3], ['C5', 1], ['E5', 3], ['D5', 1],
+  ['D5', 2], ['A4', 2], ['A4', 2], ['C#5', 2]], I.horn, 50, env(10, 3, 6, 4), -0.1);
+line(7, 20, [[null, 2], ['F5', 2], ['E5', 3], ['C5', 1], ['G5', 2], ['E5', 2], ['D5', 4],
+  ['F5', 2], ['A5', 2], ['G5', 4], ['F5', 4], ['E5', 4]], I.oboe, 20, env(9, 3, 6, 3), 0.5);
 
 // Harp arpeggios in B and A'.
 for (let bar = 12; bar < BARS; bar++) {
@@ -319,7 +319,7 @@ for (const v of result.samples) {
   peak = Math.max(peak, Math.abs(v));
   if (Math.abs(v) >= 32760) clipped++;
 }
-fs.writeFileSync(path.join(outDir, 's01_title_sketch2.wav'), wav(result.samples));
+fs.writeFileSync(path.join(outDir, 's01_title_sketch4.wav'), wav(result.samples));
 const sectionLoudness = [0, 4, 12, 20, 28].map((bar) => {
   const from = bar * 3 * 64000;
   const part = result.samples.slice(from, from + 4 * 3 * 64000);
