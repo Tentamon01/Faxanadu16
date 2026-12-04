@@ -1,13 +1,20 @@
 # Changelog
 
+## Milestone 6 art: the outdoors
+
+- Snowy mountains repainted as two irregular, shaded ranges (`tools/art/build_mountains.py`).
+- Timber gates between town and forest, rocky openings into and out of the caves (`build_gates.py`).
+- Forest path: pine ranks, old trees and undergrowth (`build_forest.py`), and its own ground, log ledges, raised
+  bank, end trunks and plants (`build_forest_tiles.py`, `content/world/tilesets/forest.json`). Collision unchanged.
+
 ## Milestone 6, step 1: maps and doors
 
 - `--scene world`: walk the town, nine building interiors, the forest path and the root caves (placeholder maps).
 - The nine town doors have house fronts with picture signs (`tools/art/aseprite/build_houses.lua`).
 - Twelve townsfolk with dialogue: one in each building and three in the street (`build_townsfolk.lua`).
+  What they have already said is remembered until the game closes.
 - The nine building interiors are furnished and painted with the same stone, timber and colours as the house fronts,
   lit by their lamps and fires (`build_interiors.lua`).
-  What they have already said is remembered until the game closes.
 - Maps can have a name and doors; Up in a doorway fades to the linked map.
 - Four shops with their own stock and a herbalist who heals for 30 gold; Enter opens items and equipment.
 - Enemies in the forest path and root caves, with the guardian at the top of the caves. Enemies return when a map

@@ -6,6 +6,7 @@ Overwrites the maps. Retire this once maps are edited by hand or in an editor.
 """
 import json
 import pathlib
+import random
 
 OUT = pathlib.Path(__file__).resolve().parents[2] / "content" / "world" / "maps"
 TILE, FLOOR = 16, 12                    # the floor surface is row 12
@@ -27,6 +28,7 @@ class Map:
         self.doors = []
         self.npcs = []
         self.enemies = []
+        self.tileset = "../../test/tilesets/field.json"
         self.fill(0, FLOOR, width, 1, GRASS if outdoor else EARTH)
         self.fill(0, FLOOR + 1, width, height - FLOOR - 1, EARTH)
         self.fill(0, 0, 1, FLOOR, EARTH)                  # side walls, so nobody walks off the map
@@ -58,11 +60,43 @@ class Map:
                              "y": floor * TILE - (48 if kind == "boss" else 40) - lift})
 
     def save(self, file, spawn_column=3):
-        doc = {"schema": "faxanadu.map", "version": 1, "name": self.name, "tileset": "../../test/tilesets/field.json",
+        doc = {"schema": "faxanadu.map", "version": 1, "name": self.name, "tileset": self.tileset,
                "width": self.w, "height": self.h, "tiles": self.tiles, "collision": self.collision,
                "backgrounds": self.backgrounds, "spawn": {"x": spawn_column * TILE, "y": (FLOOR - 2) * TILE},
                "doors": self.doors, "npcs": self.npcs, "enemies": self.enemies}
         (OUT / (file + ".json")).write_text(json.dumps(doc, separators=(",", ":")) + "\n", encoding="utf-8")
+
+
+def dress_forest(m):
+    """Give the forest its own tiles (tools/art/build_forest_tiles.py). What is solid stays as built."""
+    rng = random.Random(5)
+    built = list(m.tiles)
+
+    def was(x, y):
+        return built[y * m.w + x]
+
+    for y in range(m.h):
+        for x in range(m.w):
+            if was(x, y) == 0:
+                continue
+            if y >= FLOOR:                                    # turf and soil: a strip sixteen tiles long
+                tile = 32 + (y - FLOOR) * 16 + x % 16
+            elif x in (0, m.w - 1):                           # a great trunk closes each end
+                side = 0 if x == 0 else 1
+                tile = 28 + side if y == FLOOR - 1 else 24 + side * 2 + y % 2
+            elif was(x, y) == LEDGE:                          # a mossy log with two broken ends
+                tile = 10 if was(x - 1, y) != LEDGE else 15 if was(x + 1, y) != LEDGE else 11 + x % 4
+            else:                                             # the raised bank
+                column = 0 if was(x - 1, y) == 0 else 2 if was(x + 1, y) == 0 else 1
+                tile = (16 if was(x, y - 1) == 0 else 19) + column
+            m.tiles[y * m.w + x] = tile
+    # Plants and stones stand on the ground. They are scenery only.
+    for x in range(1, m.w - 1):
+        ground = next(y for y in range(m.h) if m.collision[y * m.w + x] == 1)
+        rounded = ground < FLOOR and m.tiles[ground * m.w + x] in (16, 18)   # nothing hangs off a bank's corner
+        if rng.random() < 0.42 and not rounded:
+            m.fill(x, ground - 1, 1, 1, rng.choice((1, 1, 1, 2, 2, 3, 4, 5, 8, 9)), collision=0)
+    m.tileset = "../tilesets/forest.json"
 
 
 # who -> title, first conversation, what they say afterwards
@@ -165,6 +199,7 @@ forest.door("cave_mouth", 122, "CAVES", "root_caves", "entrance", facade="cave_m
 for kind, x, lift in (("grunt", 400, 0), ("bat", 680, 30), ("grunt", 900, 0), ("brute", 1200, 0),
                       ("bat", 1420, 30), ("grunt", 1680, 0)):
     forest.enemy(kind, x, lift=lift)
+dress_forest(forest)
 forest.save("forest", spawn_column=7)
 
 # The caves climb: three floors joined by ladders.
