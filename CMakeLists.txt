@@ -101,6 +101,18 @@ add_custom_command(TARGET faxanadu POST_BUILD
 )
 
 # ---------------------------------------------------------------------------
+# Screenshot tool: plays a script of key presses on the world scene, no window.
+# ---------------------------------------------------------------------------
+add_executable(faxanadu_shots
+    tools/shots/shots.cpp
+    game/src/scenes/menu_scenes.cpp
+    game/src/scenes/world_scene.cpp
+)
+target_include_directories(faxanadu_shots PRIVATE game/src)
+target_link_libraries(faxanadu_shots PRIVATE faxanadu_engine)
+add_dependencies(faxanadu_shots faxanadu)   # uses the content copied next to the game
+
+# ---------------------------------------------------------------------------
 # Unit tests: engine only, no SDL. Run: faxanadu_tests
 # ---------------------------------------------------------------------------
 add_executable(faxanadu_tests
