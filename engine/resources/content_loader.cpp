@@ -372,6 +372,11 @@ bool load_hero_look(const std::string& path, HeroLook& out, std::string& error) 
     }
     try {
         for (const json& layer : doc.at("layers")) look.layers.push_back(layer.get<std::string>());
+        if (doc.contains("layers_facing_left")) {
+            for (const json& layer : doc.at("layers_facing_left")) {
+                look.layers_facing_left.push_back(layer.get<std::string>());
+            }
+        }
         look.anchor_x = doc.at("anchor").at(0).get<int>();
         look.anchor_y = doc.at("anchor").at(1).get<int>();
         for (const auto& [item, art] : doc.at("armor").items()) look.armor[item] = art.get<std::string>();
@@ -396,7 +401,7 @@ bool load_hero_look(const std::string& path, HeroLook& out, std::string& error) 
 }
 
 bool compose_hero_sheet(const HeroLook& look, const std::string& weapon_item, const std::string& armor_item,
-                        SpriteSheet& out, std::string& error, const std::string& shield_item) {
+                        SpriteSheet& out, std::string& error, const std::string& shield_item, bool facing_left) {
     const auto replace = [](std::string text, const std::string& token, const std::string& value) {
         const auto at = text.find(token);
         if (at != std::string::npos) text.replace(at, token.size(), value);
@@ -404,7 +409,8 @@ bool compose_hero_sheet(const HeroLook& look, const std::string& weapon_item, co
     };
     Image stacked;
     const auto shield = look.shields.find(shield_item);
-    for (const std::string& name : look.layers) {
+    const bool own_left_side = facing_left && !look.layers_facing_left.empty();
+    for (const std::string& name : own_left_side ? look.layers_facing_left : look.layers) {
         std::string file = replace(replace(name, "{armor}", look.armor_art(armor_item)), "{weapon}",
                                    look.weapon(weapon_item).art);
         if (file.find("{shield}") != std::string::npos) {

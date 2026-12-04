@@ -82,7 +82,8 @@ private:
     std::vector<Color> shot_light_;  // by spell picture row
     RpgData rpg_;
     Character character_;
-    SpriteSheet hero_sheet_;  // layers for the current equipment
+    SpriteSheet hero_sheet_;       // layers for the current equipment, facing right
+    SpriteSheet hero_sheet_left_;  // the same facing left, still to be mirrored
     std::string worn_;
     std::string start_map_;
     Battle battle_;

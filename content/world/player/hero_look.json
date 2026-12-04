@@ -6,12 +6,22 @@
  "layers": [
   "cloak",
   "shield_{shield}",
+  "weapon_{weapon}",
   "arm_back_{armor}",
   "body_{armor}",
   "collar",
   "head",
-  "weapon_{weapon}",
   "arm_front_{armor}"
+ ],
+ "layers_facing_left": [
+  "cloak",
+  "shield_{shield}",
+  "left/arm_back_{armor}",
+  "body_{armor}",
+  "collar",
+  "head",
+  "left/weapon_{weapon}",
+  "left/arm_front_{armor}"
  ],
  "anchor": [
   26,

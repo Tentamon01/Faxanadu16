@@ -41,6 +41,9 @@ struct HeroLook {
     SpriteSheetAsset base;     // cell size and animations; its pixels are the default combination
     std::string layer_folder;  // resolved path
     std::vector<std::string> layers;  // back to front; "{armor}", "{weapon}" and "{shield}" are replaced
+    // The layers for facing left, drawn facing right and mirrored like the rest, for a hero who is not the
+    // same both ways (a sword held in one hand). Empty: `layers` is mirrored.
+    std::vector<std::string> layers_facing_left;
     int anchor_x = 0;  // cell pixel that sits at the bottom centre of the collision box
     int anchor_y = 0;
     std::string default_armor;
@@ -56,9 +59,11 @@ struct HeroLook {
 
 bool load_hero_look(const std::string& path, HeroLook& out, std::string& error);
 // Stacks the layers for this equipment into one sheet with the same cells as `look.base`.
-// A "{shield}" layer is left out when `shield_item` has no art.
+// A "{shield}" layer is left out when `shield_item` has no art. With `facing_left` the sheet is the one to
+// mirror for a hero facing left.
 bool compose_hero_sheet(const HeroLook& look, const std::string& weapon_item, const std::string& armor_item,
-                        SpriteSheet& out, std::string& error, const std::string& shield_item = {});
+                        SpriteSheet& out, std::string& error, const std::string& shield_item = {},
+                        bool facing_left = false);
 
 // A doorway in a map: faxanadu.map "doors". `target` is a map path, `target_door` a door in it.
 struct MapDoor {

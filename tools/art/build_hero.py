@@ -6,8 +6,10 @@ Writes content/world/player/: one sheet per layer in layers/, the default combin
 its animations (hero.json) and the look file (hero_look.json). Cells are 72 x 52, facing right,
 soles on row 50, anchored at (26, 51). All layers together use at most 15 colours. All art is original.
 
-Layers, back to front: cloak, shield_<shield>, arm_back_<armor>, body_<armor>, collar, head,
-weapon_<weapon>, arm_front_<armor>. Every layer holds the same cells in the same order.
+The hero holds the sword in the left hand, so one mirrored picture would not do: facing right the sword
+and its arm are behind the body and the free arm in front; facing left it is the other way round. The
+layers, back to front, are RIGHT_LAYERS and LEFT_LAYERS below. Arm and sword layers for facing left are in
+layers/left/, drawn facing right: the game mirrors them. Every layer holds the same cells in the same order.
 """
 import json
 import math
@@ -160,7 +162,9 @@ def run(i):
     p = dict(dx=1, dy=dy, lean=lean, twist=swing, headx=1 + lean, heady=dy, trail=7.5, fly=RUN_FLY[step],
              running=True, solved=True, wave=math.sin(i / 5 * 2 * math.pi) * 2.5,
              # Running, the sword arm is carried behind with the blade trailing, and the free arm reaches ahead.
-             shoulders=((13, 1.0), (18.5, -0.8)),
+             # The far arm of the two cannot reach back from the front of the chest, so facing right both
+             # shoulders sit mid-back.
+             shoulders={"right": ((13, 1.0), (13, -0.8)), "left": ((13, 1.0), (18.5, -0.8))},
              hand=[7.5 + 2.5 * swing, 23.5 + dy], blade=-2.15 + 0.2 * swing,
              backhand=[25 - 4 * swing, 18 + 2.5 * swing + dy])
     for name, hip, frame in (("near", 16, i), ("far", 15, i + 5)):
@@ -214,7 +218,9 @@ CLIPS = (("idle", 4, idle), ("walk", 8, walk), ("attack", 6, listed(ATTACK)), ("
          ("run", 10, run), ("jump", 3, listed(JUMP)), ("land", 1, listed(LAND)), ("climb", 2, listed(CLIMB)))
 
 
-def solved_poses():
+def solved_poses(facing):
+    """Every frame for the hero facing "right" or "left". The sword is held in the left hand, so the sword
+    arm is the one on the far side facing right and the near one facing left."""
     out = []
     for name, count, make in CLIPS:
         for i in range(count):
@@ -222,15 +228,18 @@ def solved_poses():
             if not p.get("solved"):
                 p = solve(p)
             # Where each shoulder sits and how far it turns: the sword arm's first, then the free arm's.
-            shoulders = p.get("shoulders", ((20, 1.2), (9.5, -0.8)))
-            for key, (shoulder, turn), hand in zip(("front_arm", "back_arm"), shoulders, (p["hand"], p["backhand"])):
+            shoulders = p.get("shoulders", {}).get(facing, ((20, 1.2), (9.5, -0.8)))
+            arms = []
+            for (shoulder, turn), hand in zip(shoulders, (p["hand"], p["backhand"])):
                 # The shoulders lean with the body and turn against the hips.
                 sx = OX + shoulder + p["dx"] + p.get("lean", 0) + turn * p.get("twist", 0)
                 sy = OY + 13.5 + p["dy"]
                 bend = pumping_arm if p.get("running") else solve_arm
                 ex, ey, hx, hy = bend(sx, sy, OX + hand[0], OY + hand[1])
-                p[key] = (sx, sy, ex, ey, hx, hy)
-            p["hand"] = [p["front_arm"][4] - OX, p["front_arm"][5] - OY]
+                arms.append((sx, sy, ex, ey, hx, hy))
+            sword_arm, free_arm = arms
+            p["front_arm"], p["back_arm"] = (free_arm, sword_arm) if facing == "right" else (sword_arm, free_arm)
+            p["hand"] = [sword_arm[4] - OX, sword_arm[5] - OY]
             out.append(p)
     return out
 
@@ -544,7 +553,12 @@ LAYERS = (
     ("arm_front_tunic", arm("tunic", "front_arm"), None),
     ("arm_front_leather", arm("leather", "front_arm"), None),
 )
-DEFAULT = ("cloak", "arm_back_tunic", "body_tunic", "collar", "head", "weapon_short_sword", "arm_front_tunic")
+HANDED = ("arm_back_", "arm_front_", "weapon_")  # drawn again for facing left; the rest serve both ways
+# Back to front. Facing right the sword and its arm are behind the body; facing left they are in front.
+RIGHT_LAYERS = ("cloak", "shield_{shield}", "weapon_{weapon}", "arm_back_{armor}", "body_{armor}", "collar", "head",
+                "arm_front_{armor}")
+LEFT_LAYERS = ("cloak", "shield_{shield}", "left/arm_back_{armor}", "body_{armor}", "collar", "head",
+               "left/weapon_{weapon}", "left/arm_front_{armor}")
 
 
 def ticks(cells, count):
@@ -571,23 +585,31 @@ def animations():
     return out
 
 
+def render(poses, draw, after):
+    canvas = Canvas(W * len(poses), H)
+    for i, p in enumerate(poses):
+        f = Figure(W, H)
+        draw(f, p)
+        f.outline()
+        if after:
+            after(f, p)
+        canvas.paste(f.picture(PALETTE), i * W, 0)
+    return canvas
+
+
 def main():
-    poses = solved_poses()
     sheets = {}
-    for name, draw, after in LAYERS:
-        canvas = Canvas(W * len(poses), H)
-        for i, p in enumerate(poses):
-            f = Figure(W, H)
-            draw(f, p)
-            f.outline()
-            if after:
-                after(f, p)
-            canvas.paste(f.picture(PALETTE), i * W, 0)
-        sheets[name] = canvas
-        canvas.save(name, folder=OUT / "layers")
+    for facing, folder, prefix in (("right", OUT / "layers", ""), ("left", OUT / "layers" / "left", "left/")):
+        poses = solved_poses(facing)
+        for name, draw, after in LAYERS:
+            if prefix and not name.startswith(HANDED):
+                continue
+            sheets[prefix + name] = render(poses, draw, after)
+            sheets[prefix + name].save(name, folder=folder)
     combined = Canvas(W * len(poses), H)
-    for name in DEFAULT:
-        combined.paste(sheets[name], 0, 0)
+    for entry in RIGHT_LAYERS:                       # the default kit, facing right; no shield
+        if "{shield}" not in entry:
+            combined.paste(sheets[entry.format(armor="tunic", weapon="short_sword")], 0, 0)
     combined.save("hero", folder=OUT)
     total = set()
     for canvas in sheets.values():
@@ -598,8 +620,7 @@ def main():
              "animations": animations()}
     (OUT / "hero.json").write_text(json.dumps(sheet, indent=1) + "\n", encoding="utf-8")
     look = {"schema": "faxanadu.hero_look", "version": 1, "sheet": "hero.json", "layer_folder": "layers",
-            "layers": ["cloak", "shield_{shield}", "arm_back_{armor}", "body_{armor}", "collar", "head",
-                       "weapon_{weapon}", "arm_front_{armor}"],
+            "layers": list(RIGHT_LAYERS), "layers_facing_left": list(LEFT_LAYERS),
             "anchor": [26, 51], "default_armor": "tunic", "armor": {"leather_armor": "leather"},
             "shields": {"wood_shield": "wood"},
             "weapons": {"short_sword": {"art": "short_sword", "reach": 24},

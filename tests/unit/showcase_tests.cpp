@@ -1,11 +1,30 @@
 #include <string>
+#include <vector>
 
+#include "gfx/image.h"
 #include "gfx/palette.h"
 #include "resources/content_loader.h"
 #include "resources/image_io.h"
 #include "test_framework.h"
 
 using namespace fax;
+
+namespace {
+
+bool same_cell(const SpriteSheet& a, const SpriteSheet& b, int cell) {
+    Image first(a.cell_width(), a.cell_height());
+    Image second(a.cell_width(), a.cell_height());
+    a.draw_cell(first, cell, 0, 0);
+    b.draw_cell(second, cell, 0, 0);
+    for (int y = 0; y < first.height(); ++y) {
+        for (int x = 0; x < first.width(); ++x) {
+            if (!(first.get(x, y) == second.get(x, y))) return false;
+        }
+    }
+    return true;
+}
+
+}  // namespace
 
 // The candidate art must obey the same limits as production art.
 
@@ -68,6 +87,45 @@ FAX_TEST(world_hero_composes_every_equipment_combination_with_and_without_a_shie
     }
     FAX_CHECK(look.armor_art("") == "tunic" && look.armor_art("leather_armor") == "leather");
     FAX_CHECK(look.anchor_y == look.base.sheet.cell_height() - 1);  // the soles stand on the floor
+}
+
+// The world hero holds the sword in the left hand: on the far side facing right, on the near side facing left.
+FAX_TEST(world_hero_keeps_the_sword_in_the_same_hand_whichever_way_the_hero_faces) {
+    HeroLook look;
+    std::string error;
+    FAX_REQUIRE(load_hero_look("content/world/player/hero_look.json", look, error));
+    const auto place = [](const std::vector<std::string>& layers, const std::string& part) {
+        for (std::size_t i = 0; i < layers.size(); ++i) {
+            if (layers[i].find(part) != std::string::npos) return static_cast<int>(i);
+        }
+        return -1;
+    };
+    FAX_CHECK(place(look.layers, "weapon_") >= 0);
+    FAX_CHECK(place(look.layers, "weapon_") < place(look.layers, "body_"));  // behind the body
+    FAX_CHECK(place(look.layers_facing_left, "weapon_") > place(look.layers_facing_left, "body_"));
+
+    for (const char* weapon : {"short_sword", "long_sword"}) {
+        for (const char* armor : {"", "leather_armor"}) {
+            SpriteSheet right;
+            SpriteSheet left;
+            FAX_REQUIRE(compose_hero_sheet(look, weapon, armor, right, error));
+            FAX_REQUIRE(compose_hero_sheet(look, weapon, armor, left, error, {}, true));
+            FAX_CHECK(left.cell_count() == right.cell_count());
+            FAX_CHECK(!same_cell(right, left, 0));
+        }
+    }
+}
+
+FAX_TEST(a_hero_without_art_of_its_own_for_facing_left_is_simply_mirrored) {
+    HeroLook look;
+    std::string error;
+    FAX_REQUIRE(load_hero_look("content/test/player/hero_look.json", look, error));
+    FAX_CHECK(look.layers_facing_left.empty());
+    SpriteSheet right;
+    SpriteSheet left;
+    FAX_REQUIRE(compose_hero_sheet(look, "short_sword", "", right, error));
+    FAX_REQUIRE(compose_hero_sheet(look, "short_sword", "", left, error, {}, true));
+    for (int cell = 0; cell < right.cell_count(); ++cell) FAX_CHECK(same_cell(right, left, cell));
 }
 
 FAX_TEST(showcase_sheets_have_the_expected_animations) {

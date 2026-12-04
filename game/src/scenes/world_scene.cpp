@@ -124,7 +124,10 @@ void WorldScene::refresh_hero_art() {
     const std::string worn = weapon + "|" + armor + "|" + shield;
     if (worn == worn_) return;
     std::string error;
-    if (!compose_hero_sheet(look_, weapon, armor, hero_sheet_, error, shield)) throw std::runtime_error(error);
+    if (!compose_hero_sheet(look_, weapon, armor, hero_sheet_, error, shield) ||
+        !compose_hero_sheet(look_, weapon, armor, hero_sheet_left_, error, shield, true)) {
+        throw std::runtime_error(error);
+    }
     worn_ = worn;
 }
 
@@ -611,7 +614,7 @@ void WorldScene::render(Image& target, const FrameInfo&) {
 
     const math::Rect body = walker_.player().box();
     const bool left = walker_.player().facing_left();
-    const SpriteSheet& sheet = hero_sheet_;
+    const SpriteSheet& sheet = left ? hero_sheet_left_ : hero_sheet_;
     const int anchor = left ? sheet.cell_width() - look_.anchor_x : look_.anchor_x;
     // The swing and hurt poses replace the movement pose; the hero blinks while safe from further hits.
     int cell = anim_.cell();

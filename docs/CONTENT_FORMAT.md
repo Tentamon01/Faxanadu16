@@ -247,6 +247,10 @@ python tools/content/gen_test_assets.py
 `sheet` (a spritesheet giving cell size and animations), `layer_folder`, `layers` (file names back to front, with
 `{armor}`, `{weapon}` and `{shield}` replaced), `anchor` (cell pixel placed at the bottom centre of the collision
 box), `default_armor`, `armor` (item id to art name), `default_weapon`, `weapons` (item id to `art` and melee
-`reach` in pixels) and, optionally, `shields` (item id to art name; a `{shield}` layer is left out without one).
+`reach` in pixels) and, optionally, `shields` (item id to art name; a `{shield}` layer is left out without one)
+and `layers_facing_left`: the layers used when the hero faces left, drawn facing right and mirrored like the
+others, for a hero who is not the same both ways. Without it, `layers` is mirrored. The game's hero holds the
+sword in the left hand, so the sword layers are behind the body in `layers` and in front of it in
+`layers_facing_left`.
 All layers together must use at most 15 colours. The game's hero is `content/world/player/hero_look.json`;
 the test scenes use `content/test/player/hero_look.json`.

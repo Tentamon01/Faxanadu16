@@ -7,6 +7,9 @@
 - The torso leans into each push-off, the shoulders turn against the hips, both arms swing opposite the legs
   and the cloak lifts and flutters with the bounce (`tools/art/build_hero.py`).
 - Running, the sword arm is carried behind with the blade trailing and the free arm reaches ahead.
+- The hero holds the sword in the left hand whichever way they face: facing right the sword arm is behind the
+  body, facing left in front of it. Facing left has art of its own (`layers_facing_left`) instead of a mirror
+  image. 196 tests in Debug and Release.
 - Verified: 194 tests in Debug and Release, every map runs, headless screenshots mid-run. Not yet judged in a
   live window.
 
