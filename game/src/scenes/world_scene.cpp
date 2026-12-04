@@ -25,6 +25,33 @@ PlayerTuning load_tuning_or_throw() {
     return tuning;
 }
 
+// The clip for what an enemy is doing. "windup" and "hurt" are optional; without them the enemy
+// flickers its attack pose as a warning and keeps walking when hit.
+const AnimationClip* enemy_clip(const AnimationSet& clips, const Enemy& enemy, long long ticks) {
+    const AnimationClip* clip = nullptr;
+    if (enemy.state() == EnemyState::Attack) {
+        clip = clips.find("attack");
+    } else if (enemy.state() == EnemyState::Windup) {
+        clip = clips.find("windup");
+        if (!clip && (ticks / 4) % 2 == 0) clip = clips.find("attack");
+    } else if (enemy.state() == EnemyState::Hurt) {
+        clip = clips.find("hurt");
+    }
+    return clip ? clip : clips.find("move");
+}
+
+// The frame `tick` updates into a clip: a looping clip wraps, others hold their last frame.
+int cell_at(const AnimationClip& clip, long long tick) {
+    long long length = 0;
+    for (const AnimationFrame& frame : clip.frames) length += frame.ticks;
+    if (clip.loop) tick %= length;
+    for (const AnimationFrame& frame : clip.frames) {
+        if (tick < frame.ticks) return frame.cell;
+        tick -= frame.ticks;
+    }
+    return clip.frames.back().cell;
+}
+
 const char* clip_name(PlayerState state) {
     switch (state) {
         case PlayerState::Idle: return "idle";
@@ -82,28 +109,20 @@ void WorldScene::load_enemy_art() {
     }
 }
 
-void WorldScene::draw_fight(Image& target) const {
+void WorldScene::draw_enemies(Image& target, bool flying) const {
     const int cam_x = camera_.x();
     const int cam_y = camera_.y();
-    for (const Pickup& p : battle_.pickups()) {
-        const int x = math::coord_to_pixels(p.pos.x) - cam_x;
-        const int y = math::coord_to_pixels(p.pos.y) - cam_y;
-        draw::fill_rect(target, math::Rect{x + 3, y, 2, 3}, Color{180, 128, 72, 255});
-        draw::fill_rect(target, math::Rect{x + 1, y + 3, 6, 5}, Color{190, 36, 76, 255});
-        draw::fill_rect(target, math::Rect{x + 2, y + 4, 1, 2}, Color{255, 190, 200, 255});
-    }
     for (const Enemy& e : battle_.enemies()) {
-        if (!e.alive()) continue;
+        if (!e.alive() || (e.tuning().gravity == 0) != flying) continue;
         const math::Rect b = e.box();
         const bool blink = e.invulnerable() && (ticks_ / 3) % 2 == 0;
         int top = b.y;
         const auto art = enemy_art_.find(e.tuning().sprite);
         if (art != enemy_art_.end()) {
-            // The attack pose also flickers during the windup, as a warning.
-            const bool warning = e.state() == EnemyState::Windup && (ticks_ / 4) % 2 == 0;
-            const AnimationClip* clip = art->second.animations.find((e.attack_active() || warning) ? "attack" : "move");
-            const auto step = static_cast<std::size_t>(ticks_ / clip->frames.front().ticks);
-            const int cell = clip->frames[step % clip->frames.size()].cell;
+            const AnimationClip* clip = enemy_clip(art->second.animations, e, ticks_);
+            // Walking runs on the world clock; the other poses start with the state that shows them.
+            const bool walking = clip == art->second.animations.find("move");
+            const int cell = cell_at(*clip, walking ? ticks_ : e.state_age());
             const math::Rect size = art->second.sheet.cell_rect(cell);
             top = b.bottom() - size.h;
             if (!blink) {
@@ -116,12 +135,27 @@ void WorldScene::draw_fight(Image& target) const {
             draw::fill_rect(target, math::Rect{b.x - cam_x, top - 3 - cam_y, width, 2}, Color{255, 230, 90, 255});
         }
     }
+}
+
+void WorldScene::draw_shots(Image& target) const {
+    const int cam_x = camera_.x();
+    const int cam_y = camera_.y();
     for (const Projectile& p : battle_.projectiles()) {
         const math::Rect r = p.rect();
         draw::fill_rect(target, math::Rect{r.x - cam_x - 1, r.y - cam_y, r.w + 2, r.h}, Color{48, 90, 200, 255});
         draw::fill_rect(target, math::Rect{r.x - cam_x, r.y - cam_y, r.w, r.h}, Color{90, 200, 255, 255});
         draw::fill_rect(target, math::Rect{r.x - cam_x + 1, r.y - cam_y + 1, r.w - 2, r.h - 2},
                         Color{236, 252, 255, 255});
+    }
+}
+
+void WorldScene::draw_pickups(Image& target) const {
+    for (const Pickup& p : battle_.pickups()) {
+        const int x = math::coord_to_pixels(p.pos.x) - camera_.x();
+        const int y = math::coord_to_pixels(p.pos.y) - camera_.y();
+        draw::fill_rect(target, math::Rect{x + 3, y, 2, 3}, Color{180, 128, 72, 255});
+        draw::fill_rect(target, math::Rect{x + 1, y + 3, 6, 5}, Color{190, 36, 76, 255});
+        draw::fill_rect(target, math::Rect{x + 2, y + 4, 1, 2}, Color{255, 190, 200, 255});
     }
 }
 
@@ -186,6 +220,16 @@ void WorldScene::draw_light(Image& target) const {
     if (map.ambient.r + map.ambient.g + map.ambient.b < 600) {  // in a dark place the hero carries a faint light
         const math::Rect body = walker_.player().box();
         lights.push_back(Light{body.x + body.w / 2, body.y + body.h / 2, 84, Color{150, 140, 130, 255}, 12, 0});
+    }
+    for (const Enemy& e : battle_.enemies()) {
+        const auto art = enemy_art_.find(e.tuning().sprite);
+        if (!e.alive() || art == enemy_art_.end() || !art->second.light) continue;
+        const math::Rect b = e.box();
+        const int width = art->second.sheet.cell_width();
+        Light light = *art->second.light;
+        light.x = b.x + b.w / 2 - width / 2 + (e.facing_left() ? width - light.x : light.x);
+        light.y += b.bottom() - art->second.sheet.cell_height();
+        lights.push_back(light);
     }
     for (const Projectile& p : battle_.projectiles()) {
         const math::Rect r = p.rect();
@@ -289,7 +333,9 @@ void WorldScene::render(Image& target, const FrameInfo&) {
         }
     }
 
-    draw_fight(target);
+    draw_pickups(target);
+    draw_enemies(target, false);
+    draw_shots(target);
 
     const math::Rect body = walker_.player().box();
     const bool left = walker_.player().facing_left();
@@ -314,6 +360,7 @@ void WorldScene::render(Image& target, const FrameInfo&) {
     const bool blink = battle_.invulnerable() && battle_.hurt_ticks() == 0 && (ticks_ / 3) % 2 == 0;
     if (!blink) sheet.draw_cell(target, cell, body.x + body.w / 2 - anchor - cam_x,
                     body.bottom() - look_.anchor_y - cam_y, left);
+    draw_enemies(target, true);
 
     draw_props(target, true);
     for (const BackgroundLayer& layer : map.backgrounds) {

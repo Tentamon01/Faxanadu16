@@ -16,6 +16,12 @@
 - The nine house fronts repainted with shingles, stonework, timber, glowing windows, hanging picture signs and a
   shape of their own each; chimneys smoke, and windows, lanterns and the forge cast light
   (`tools/art/build_houses.py`, which replaces the earlier Aseprite script).
+- The twelve townsfolk repainted part by part with faces, clothes and a small habit each
+  (`tools/art/build_people.py`, which replaces `build_townsfolk.lua`).
+- The game's own enemies: a thorn goblin, a cave bat, a mossy troll and a towering root guardian whose heart
+  lights the cave, each with walking, warning, striking and hurt poses (`tools/art/build_enemies.py`,
+  `content/world/enemies/`, `content/world/spritesheets/`). Their statistics are unchanged. Sprites can carry a
+  light, and flying enemies are drawn in front of the hero.
 
 ## Milestone 6 art: the outdoors
 
@@ -28,7 +34,7 @@
 
 - `--scene world`: walk the town, nine building interiors, the forest path and the root caves (placeholder maps).
 - The nine town doors have house fronts with picture signs.
-- Twelve townsfolk with dialogue: one in each building and three in the street (`build_townsfolk.lua`).
+- Twelve townsfolk with dialogue: one in each building and three in the street (first painted by `build_townsfolk.lua`, since replaced).
   What they have already said is remembered until the game closes.
 - The nine building interiors are furnished and painted with the same stone, timber and colours as the house fronts,
   lit by their lamps and fires (`build_interiors.lua`).

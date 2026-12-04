@@ -33,7 +33,9 @@ private:
     void follow_player();
     void refresh_hero_art();
     void load_enemy_art();
-    void draw_fight(Image& target) const;
+    void draw_pickups(Image& target) const;
+    void draw_enemies(Image& target, bool flying) const;  // flying ones are drawn over the hero
+    void draw_shots(Image& target) const;
     void draw_status(Image& target) const;
     void start_ambience();
     void draw_props(Image& target, bool front) const;

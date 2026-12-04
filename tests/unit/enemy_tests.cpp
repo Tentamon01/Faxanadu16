@@ -164,6 +164,20 @@ FAX_TEST(hit_damages_knocks_back_and_grants_invulnerability) {
     FAX_CHECK(e.position().x > before);  // pushed away to the right
 }
 
+FAX_TEST(state_age_counts_updates_since_the_state_began) {
+    const Tilemap map = ground_map();
+    Enemy e(grunt(), 40, kGruntStandingY);
+    for (int i = 0; i < 3; ++i) e.update(map, player_at(600));
+    FAX_CHECK(e.state() == EnemyState::Patrol);
+    FAX_CHECK(e.state_age() == 3);
+
+    FAX_CHECK(e.take_hit(hit_at(e.box().x + 4, kGruntStandingY + 2, 1)));
+    FAX_CHECK(e.state_age() == 0);  // a hit starts the hurt pose from its first frame
+    e.update(map, player_at(600));
+    FAX_CHECK(e.state() == EnemyState::Hurt);
+    FAX_CHECK(e.state_age() == 1);
+}
+
 FAX_TEST(hit_that_misses_does_nothing) {
     Enemy e(grunt(), 40, kGruntStandingY);
     FAX_CHECK(!e.take_hit(hit_at(300, 20, 3)));

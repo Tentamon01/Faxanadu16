@@ -194,6 +194,21 @@ bool load_frames(const json& clip, int cell_count, AnimationClip& out, const Loc
     return true;
 }
 
+// A [r, g, b] array.
+bool get_color(const json& obj, const char* key, Color& out, const Loc& at, std::string& error) {
+    const json* parts = nullptr;
+    if (!get_array(obj, key, parts, at, error)) return false;
+    const bool valid = parts->size() == 3 && std::all_of(parts->begin(), parts->end(), [](const json& v) {
+                           return v.is_number_integer() && v.get<long long>() >= 0 && v.get<long long>() <= 255;
+                       });
+    if (!valid) {
+        error = at.child(key).error("expected [red, green, blue], each 0 to 255");
+        return false;
+    }
+    out = Color{(*parts)[0].get<std::uint8_t>(), (*parts)[1].get<std::uint8_t>(), (*parts)[2].get<std::uint8_t>(), 255};
+    return true;
+}
+
 constexpr int kMaxCollisionValue = 4;
 
 }  // namespace
@@ -312,8 +327,24 @@ bool load_spritesheet_asset(const std::string& path, SpriteSheetAsset& out, std:
         animations.add(std::move(clip));
     }
 
+    std::optional<Light> light;
+    if (doc.contains("light")) {
+        const json* item = nullptr;
+        if (!get_object(doc, "light", item, root, error)) return false;
+        const Loc at = root.child("light");
+        Light l;
+        if (!get_int(*item, "x", 0, static_cast<int>(cell_w), l.x, at, error)) return false;
+        if (!get_int(*item, "y", 0, static_cast<int>(cell_h), l.y, at, error)) return false;
+        if (!get_int(*item, "radius", 1, 512, l.radius, at, error)) return false;
+        if (item->contains("color") && !get_color(*item, "color", l.color, at, error)) return false;
+        if (!get_int_or(*item, "flicker", 0, 100, 0, l.flicker, at, error)) return false;
+        if (!get_int_or(*item, "glow", 0, 255, 0, l.glow, at, error)) return false;
+        light = l;
+    }
+
     out.sheet = std::move(sheet);
     out.animations = std::move(animations);
+    out.light = light;
     return true;
 }
 
@@ -404,21 +435,6 @@ bool compose_hero_sheet(const HeroLook& look, const std::string& weapon_item, co
 }
 
 namespace {
-
-// A [r, g, b] array.
-bool get_color(const json& obj, const char* key, Color& out, const Loc& at, std::string& error) {
-    const json* parts = nullptr;
-    if (!get_array(obj, key, parts, at, error)) return false;
-    const bool valid = parts->size() == 3 && std::all_of(parts->begin(), parts->end(), [](const json& v) {
-                           return v.is_number_integer() && v.get<long long>() >= 0 && v.get<long long>() <= 255;
-                       });
-    if (!valid) {
-        error = at.child(key).error("expected [red, green, blue], each 0 to 255");
-        return false;
-    }
-    out = Color{(*parts)[0].get<std::uint8_t>(), (*parts)[1].get<std::uint8_t>(), (*parts)[2].get<std::uint8_t>(), 255};
-    return true;
-}
 
 // The optional parts of a map that only change how it looks: props, light and air effects.
 bool load_map_scenery(const json& doc, const std::string& path, MapAsset& asset, std::string& error) {

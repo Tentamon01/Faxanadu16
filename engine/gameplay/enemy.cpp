@@ -41,18 +41,23 @@ Hitbox Enemy::attack_hitbox() const {
     return out;
 }
 
+void Enemy::enter(EnemyState next) {
+    state_ = next;
+    state_age_ = 0;
+}
+
 bool Enemy::take_hit(const Hitbox& hit) {
     if (!alive() || invuln_.active() || !hitbox_overlaps(hit, box())) return false;
 
     health_.take(compute_damage(hit.damage, tuning_.defence));
     invuln_.start(tuning_.invuln_ticks);
     if (!health_.alive()) {
-        state_ = EnemyState::Dead;
+        enter(EnemyState::Dead);
         return true;
     }
     if (tuning_.boss && tuning_.phase2_hp > 0 && health_.current <= tuning_.phase2_hp) phase2_ = true;
 
-    state_ = EnemyState::Hurt;
+    enter(EnemyState::Hurt);
     timer_.start(tuning_.hurt_ticks);
     vx_ = hit.knockback_x;
     vy_ = hit.knockback_y;
@@ -64,16 +69,16 @@ bool Enemy::take_hit(const Hitbox& hit) {
 void Enemy::advance_timed_state(bool aggro) {
     switch (state_) {
         case EnemyState::Windup:
-            state_ = EnemyState::Attack;
+            enter(EnemyState::Attack);
             timer_.start(tuning_.attack_ticks);
             break;
         case EnemyState::Attack:
-            state_ = EnemyState::Recover;
+            enter(EnemyState::Recover);
             timer_.start(tuning_.recover_ticks);
             break;
         case EnemyState::Recover:
         case EnemyState::Hurt:
-            state_ = aggro ? EnemyState::Chase : EnemyState::Patrol;
+            enter(aggro ? EnemyState::Chase : EnemyState::Patrol);
             break;
         default:
             break;
@@ -83,6 +88,7 @@ void Enemy::advance_timed_state(bool aggro) {
 void Enemy::update(const Tilemap& map, const math::Rect& player) {
     if (!alive()) return;
     invuln_.tick();
+    ++state_age_;
 
     const math::Rect me = box();
     const int dx = (player.x + player.w / 2) - (me.x + me.w / 2);
@@ -91,8 +97,8 @@ void Enemy::update(const Tilemap& map, const math::Rect& player) {
     const bool aggro = std::abs(dx) <= tuning_.aggro_range && std::abs(dy) <= tuning_.aggro_range;
     const int speed_pct = phase2_ ? tuning_.phase2_speed_pct : 100;
 
-    if (state_ == EnemyState::Patrol && aggro) state_ = EnemyState::Chase;
-    if (state_ == EnemyState::Chase && !aggro) state_ = EnemyState::Patrol;
+    if (state_ == EnemyState::Patrol && aggro) enter(EnemyState::Chase);
+    if (state_ == EnemyState::Chase && !aggro) enter(EnemyState::Patrol);
 
     if (state_ == EnemyState::Windup || state_ == EnemyState::Attack || state_ == EnemyState::Recover ||
         state_ == EnemyState::Hurt) {
@@ -112,7 +118,7 @@ void Enemy::update(const Tilemap& map, const math::Rect& player) {
             if (dx != 0) facing_left_ = dx < 0;
             const int gap = std::abs(dx) - (me.w + player.w) / 2;
             if (gap <= tuning_.attack_range && std::abs(dy) <= 24) {
-                state_ = EnemyState::Windup;
+                enter(EnemyState::Windup);
                 timer_.start(tuning_.windup_ticks);
                 break;
             }
@@ -169,7 +175,7 @@ void Enemy::update(const Tilemap& map, const math::Rect& player) {
     // Anything that falls out of the map is gone.
     if (box().y > map.pixel_height() + 64) {
         health_.current = 0;
-        state_ = EnemyState::Dead;
+        enter(EnemyState::Dead);
     }
 }
 

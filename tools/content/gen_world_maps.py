@@ -76,7 +76,7 @@ class Map:
 
     def enemy(self, kind, x, floor=FLOOR, lift=0):
         """x in pixels; ground enemies start just above `floor` and drop onto it, fliers sit `lift` higher."""
-        self.enemies.append({"enemy": "../../test/enemies/" + kind + ".json", "x": x,
+        self.enemies.append({"enemy": "../enemies/" + kind + ".json", "x": x,
                              "y": floor * TILE - (48 if kind == "boss" else 40) - lift})
 
     def save(self, file, spawn_column=3):

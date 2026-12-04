@@ -1,6 +1,7 @@
 #pragma once
 
 #include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -26,6 +27,7 @@ namespace fax {
 struct SpriteSheetAsset {
     SpriteSheet sheet;
     AnimationSet animations;
+    std::optional<Light> light;  // carried by the sprite; x and y are from a cell's top-left, facing right
 };
 
 // The hero drawn as stacked layer sheets chosen by equipment: faxanadu.hero_look.

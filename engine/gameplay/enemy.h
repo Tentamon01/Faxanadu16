@@ -66,6 +66,7 @@ public:
     const EnemyTuning& tuning() const { return tuning_; }
     const Health& health() const { return health_; }
     EnemyState state() const { return state_; }
+    int state_age() const { return state_age_; }  // updates since the state began, for animation
     Pos position() const { return pos_; }
     bool facing_left() const { return facing_left_; }
     bool phase2() const { return phase2_; }
@@ -73,11 +74,13 @@ public:
 
 private:
     void advance_timed_state(bool aggro);
+    void enter(EnemyState next);
 
     EnemyTuning tuning_;
     Pos pos_;
     Health health_;
     EnemyState state_ = EnemyState::Patrol;
+    int state_age_ = 0;
     Timer timer_;
     Timer invuln_;
     math::Coord vx_ = 0;

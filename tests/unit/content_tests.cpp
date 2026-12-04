@@ -297,6 +297,21 @@ FAX_TEST(every_encounter_enemy_has_a_loadable_sprite_with_move_and_attack) {
     }
 }
 
+FAX_TEST(world_enemies_have_all_four_poses_and_the_guardian_carries_a_light) {
+    for (const char* name : {"grunt", "bat", "brute", "boss"}) {
+        EnemyTuning tuning;
+        std::string error;
+        FAX_REQUIRE(load_enemy_tuning(std::string("content/world/enemies/") + name + ".json", tuning, error));
+        SpriteSheetAsset sheet;
+        FAX_REQUIRE(load_spritesheet_asset(tuning.sprite, sheet, error));
+        for (const char* clip : {"move", "windup", "attack", "hurt"}) {
+            FAX_CHECK(sheet.animations.find(clip) != nullptr);
+        }
+        FAX_CHECK(sheet.light.has_value() == tuning.boss);
+        if (sheet.light) FAX_CHECK(sheet.light->radius == 62 && sheet.light->color.g > sheet.light->color.r);
+    }
+}
+
 FAX_TEST(enemy_reports_out_of_range_field) {
     const fs::path path = scratch_dir() / "enemy_range.json";
     write_text(path, grunt_with("\"max_hp\": 3", "\"max_hp\": 0"));

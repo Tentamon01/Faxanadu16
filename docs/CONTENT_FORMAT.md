@@ -54,6 +54,9 @@ Loader: `engine/resources/content_loader.cpp`. Test content: `content/test/`.
 - `loop` defaults to `true`. A non-looping clip stops on its last frame.
 - Every frame needs `cell` (0 up to the cell count minus one) and `ticks` (1 to 600).
 - Animations are data. Game code asks for them by name (`"idle"`, `"walk"`) and never hardcodes frame numbers.
+- `light` is optional: a light the sprite carries, `{ "x": 43, "y": 30, "radius": 62, "color": [96, 232, 176],
+  "glow": 70, "flicker": 8 }`, with `x` and `y` measured from a cell's top-left for a sprite facing right. The
+  fields mean what they do for a map's lights. The world scene draws it for enemies.
 
 ## Map: `faxanadu.map`
 
@@ -139,7 +142,7 @@ The font has A-Z, 0-9 and `: . , - / + ! ? '`. `again` is optional.
 Optional `service` opens when the talk ends: `"shop:<name>"` (a stock listed under `shops` in the RPG file,
 `content/world/rpg.json`) or `"heal"` with a `fee` in gold.
 
-Maps may have `enemies`: `[ { "enemy": "../../test/enemies/grunt.json", "x": 400, "y": 152 } ]`, with the path
+Maps may have `enemies`: `[ { "enemy": "../enemies/grunt.json", "x": 400, "y": 152 } ]`, with the path
 relative to the map and x, y the sprite's top-left in pixels.
 
 ## Player tuning: `faxanadu.player_tuning`
@@ -168,11 +171,11 @@ and must be an integer within the range the loader enforces.
 
 ## Enemy: `faxanadu.enemy`
 
-One enemy type. Example: `content/test/enemies/grunt.json`. Speeds are 1/16 px per tick, times are logic ticks, ranges are pixels.
+One enemy type. Example: `content/test/enemies/grunt.json`; the game's own are in `content/world/enemies/`. Speeds are 1/16 px per tick, times are logic ticks, ranges are pixels.
 
 - `name` (required, text), `box` and `hitbox` (`offset_x`, `offset_y`, `width`, `height`). `box` is the collision box relative to the sprite's top-left. `hitbox` is the attack box relative to the collision box's top-left and mirrors when the enemy faces left.
 - Required integers: `max_hp` (1..999), `defence` (0..99), `attack_power`, `contact_damage`, `patrol_speed`, `chase_speed`, `gravity` (0 = flying), `max_fall_speed`, `aggro_range`, `attack_range`, `windup_ticks`, `attack_ticks` (at least 1), `recover_ticks`, `hurt_ticks` (at least 1), `invuln_ticks`, `knockback_x`, `knockback_y`.
-- `sprite` (optional): path, relative to the enemy file, of a sprite sheet with `move` and `attack` clips. Sprites face right; each cell is centred on the collision box with the bottom edges aligned.
+- `sprite` (optional): path, relative to the enemy file, of a sprite sheet with `move` and `attack` clips. Sprites face right; each cell is centred on the collision box with the bottom edges aligned. In the world, optional `windup` and `hurt` clips play during those states (without `windup`, the attack pose flickers as the warning); `windup`, `attack` and `hurt` start when the state does.
 - `experience` and `gold` (optional, 0..99999): awarded when the player defeats the enemy.
 - `drop` (optional item id) and `drop_chance_pct` (0..100): the item the enemy may leave behind.
 - `boss` (true or false, default false). A boss may set `phase2_hp` (phase 2 starts at or below this many hit points; 0 means none), `phase2_speed_pct` (default 100) and `phase2_attack_bonus` (default 0). `phase2_hp` on a non-boss is an error.

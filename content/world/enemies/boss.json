@@ -1,0 +1,16 @@
+{
+  "schema": "faxanadu.enemy",
+  "version": 1,
+  "name": "Guardian",
+  "sprite": "../spritesheets/boss.json",
+  "box": { "offset_x": 0, "offset_y": 0, "width": 24, "height": 28 },
+  "hitbox": { "offset_x": 20, "offset_y": 6, "width": 20, "height": 18 },
+  "experience": 2000, "gold": 500,
+  "drop": "long_sword", "drop_chance_pct": 100,
+  "max_hp": 24, "defence": 2, "attack_power": 6, "contact_damage": 2,
+  "patrol_speed": 16, "chase_speed": 28, "gravity": 10, "max_fall_speed": 200,
+  "aggro_range": 200, "attack_range": 30,
+  "windup_ticks": 40, "attack_ticks": 14, "recover_ticks": 40,
+  "hurt_ticks": 8, "invuln_ticks": 24, "knockback_x": 28, "knockback_y": -40,
+  "boss": true, "phase2_hp": 12, "phase2_speed_pct": 150, "phase2_attack_bonus": 2
+}
