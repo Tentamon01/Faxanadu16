@@ -1,5 +1,18 @@
 # Changelog
 
+## Weapons put away, and straight blades
+
+- The town and its houses are `safe` maps: the weapon is sheathed there and Attack does nothing (magic still
+  works). It is also put away while climbing a ladder.
+- Each weapon has its own put-away look: the short sword hangs at the hip, the long sword rides on the back with
+  its hilt above the shoulder (`tools/art/build_hero.py`, `layers_sheathed` in `docs/CONTENT_FORMAT.md`).
+- Drawn, the sword is carried in front, ready, instead of trailing behind while running.
+- Blades and scabbards keep to slopes that step evenly in pixels, so a straight sword looks straight in every pose.
+- Facing left, the sword arm's shoulder sits just under the head.
+- A shield is no longer drawn on the hero: slung on the back it is not shown. It still adds its defence.
+- 199 tests in Debug and Release, every map renders, headless screenshots of town, forest and caves. Not yet judged
+  in a live window.
+
 ## The hero's run, redone
 
 - Ten frames set by where the feet go, so a planted foot stays put on the ground at running speed.

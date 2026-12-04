@@ -99,6 +99,8 @@ Loader: `engine/resources/content_loader.cpp`. Test content: `content/test/`.
   - Optional `"blend": "add"` adds the layer's colours to what is behind it (mist, light shafts); the default
     `"normal"` covers it.
 - `spawn` is optional and in pixels. It defaults to (0, 0).
+- `safe` is optional (default `false`): a place where nobody fights, such as the town and its houses. The hero's
+  weapon is put away there and Attack does nothing.
 
 Scenery (all optional; it changes only how a map looks):
 
@@ -247,10 +249,25 @@ python tools/content/gen_test_assets.py
 `sheet` (a spritesheet giving cell size and animations), `layer_folder`, `layers` (file names back to front, with
 `{armor}`, `{weapon}` and `{shield}` replaced), `anchor` (cell pixel placed at the bottom centre of the collision
 box), `default_armor`, `armor` (item id to art name), `default_weapon`, `weapons` (item id to `art` and melee
-`reach` in pixels) and, optionally, `shields` (item id to art name; a `{shield}` layer is left out without one)
-and `layers_facing_left`: the layers used when the hero faces left, drawn facing right and mirrored like the
-others, for a hero who is not the same both ways. Without it, `layers` is mirrored. The game's hero holds the
-sword in the left hand, so the sword layers are behind the body in `layers` and in front of it in
-`layers_facing_left`.
-All layers together must use at most 15 colours. The game's hero is `content/world/player/hero_look.json`;
-the test scenes use `content/test/player/hero_look.json`.
+`reach` in pixels) and, optionally, `shields` (item id to art name; a `{shield}` layer is left out without one).
+
+Three more layer lists are optional, for a hero who does not look the same in every view:
+
+| Key | Used when | Without it |
+|---|---|---|
+| `layers_facing_left` | the hero faces left | `layers` is mirrored |
+| `layers_sheathed` | the weapon is put away: in `safe` maps and on ladders | the drawn weapon is shown |
+| `layers_sheathed_facing_left` | both at once | `layers_sheathed` is mirrored |
+
+Left-facing layers are drawn facing right and mirrored like the others. All layers together must use at most 15
+colours. The test scenes use `content/test/player/hero_look.json`, the game `content/world/player/hero_look.json`
+(written by `tools/art/build_hero.py`):
+
+- The hero holds the sword in the left hand, so the sword layers are behind the body in `layers` and in front of
+  it in `layers_facing_left`.
+- Put away, a short sword hangs at the hip and a long sword rides on the back, its hilt above the shoulder.
+- A shield has no layer: slung on the back, it is not shown.
+- A new straight sword takes a line in the script's `WEAPONS` (long or short, worn at the hip or on the back) and
+  one in the `weapons` table it writes. The script then draws it in the hand (`layers/`, `layers/left/`) and put
+  away (`behind_` and `front_` pictures in `layers/sheathed/` and `layers/sheathed/left/`). A weapon of another
+  shape (sabre, axe, spear, bow) needs drawing code of its own.

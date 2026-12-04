@@ -124,8 +124,12 @@ void WorldScene::refresh_hero_art() {
     const std::string worn = weapon + "|" + armor + "|" + shield;
     if (worn == worn_) return;
     std::string error;
-    if (!compose_hero_sheet(look_, weapon, armor, hero_sheet_, error, shield) ||
-        !compose_hero_sheet(look_, weapon, armor, hero_sheet_left_, error, shield, true)) {
+    const auto compose = [&](SpriteSheet& into, HeroView view) {
+        return compose_hero_sheet(look_, weapon, armor, into, error, shield, view);
+    };
+    if (!compose(hero_sheet_, {}) || !compose(hero_sheet_left_, {.facing_left = true}) ||
+        !compose(hero_sheathed_, {.sheathed = true}) ||
+        !compose(hero_sheathed_left_, {.facing_left = true, .sheathed = true})) {
         throw std::runtime_error(error);
     }
     worn_ = worn;
@@ -614,7 +618,10 @@ void WorldScene::render(Image& target, const FrameInfo&) {
 
     const math::Rect body = walker_.player().box();
     const bool left = walker_.player().facing_left();
-    const SpriteSheet& sheet = left ? hero_sheet_left_ : hero_sheet_;
+    // The weapon is put away in safe places and on ladders, but a swing always shows it.
+    const bool sheathed = (map.safe || walker_.player().climbing()) && !battle_.swinging();
+    const SpriteSheet& sheet = sheathed ? (left ? hero_sheathed_left_ : hero_sheathed_)
+                                        : (left ? hero_sheet_left_ : hero_sheet_);
     const int anchor = left ? sheet.cell_width() - look_.anchor_x : look_.anchor_x;
     // The swing and hurt poses replace the movement pose; the hero blinks while safe from further hits.
     int cell = anim_.cell();

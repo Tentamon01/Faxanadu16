@@ -94,6 +94,17 @@ InputState press(Action action) { return InputState{action_bit(action), action_b
 
 }  // namespace
 
+FAX_TEST(battle_leaves_the_sword_sheathed_in_town_and_in_houses) {
+    for (const char* name : {"town", "inn", "weapon_smith", "church", "forest", "root_caves"}) {
+        Setup s;
+        FAX_REQUIRE(s.start(std::string("content/world/maps/") + name + ".json"));
+        const bool wild = std::string(name) == "forest" || std::string(name) == "root_caves";
+        FAX_CHECK(s.walker.map().safe == !wild);
+        s.tick(press(Action::Attack));
+        FAX_CHECK(s.battle.swinging() == wild);
+    }
+}
+
 FAX_TEST(battle_reports_the_blow_the_defeat_the_drop_taken_and_the_new_rank) {
     Setup s;
     FAX_REQUIRE(s.start("content/world/maps/forest.json"));

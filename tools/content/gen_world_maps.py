@@ -42,6 +42,7 @@ class Map:
         self.npcs = []
         self.enemies = []
         self.tileset = "../../test/tilesets/field.json"
+        self.safe = False                                 # a town or a house: weapons stay sheathed
         # Scenery: it changes only how a map looks (docs/CONTENT_FORMAT.md).
         self.props, self.lights, self.weather, self.emitters = [], [], [], []
         self.ambient = None
@@ -88,7 +89,7 @@ class Map:
                "width": self.w, "height": self.h, "tiles": self.tiles, "collision": self.collision,
                "backgrounds": self.backgrounds, "spawn": {"x": spawn_column * TILE, "y": (FLOOR - 2) * TILE},
                "doors": self.doors, "npcs": self.npcs, "enemies": self.enemies}
-        for key in ("props", "ambient", "lights", "weather", "emitters"):
+        for key in ("safe", "props", "ambient", "lights", "weather", "emitters"):
             if getattr(self, key):
                 doc[key] = getattr(self, key)
         (OUT / (file + ".json")).write_text(json.dumps(doc, separators=(",", ":")) + "\n", encoding="utf-8")
@@ -362,12 +363,14 @@ BUILDINGS = [
 
 OUT.mkdir(parents=True, exist_ok=True)
 town = Map("Root Town", 138, height=14, outdoor=True)
+town.safe = True
 for i, (file, sign, title) in enumerate(BUILDINGS):
     column = 8 + i * 14
     town.door(file, column, sign, file, "exit", facade=file)
     dress_house(town, file, column)
     # A furnished backdrop fills the room; 14 tiles tall, so it sits 8 pixels above the view.
     room = Map(title, 24, height=14)
+    room.safe = True
     room.backgrounds = [{"image": "../assets/room_" + file + ".png", "parallax_num": 1, "parallax_den": 1,
                          "repeat_x": False, "y": -8}]
     room.door("exit", 3, "Out", "town", file, facade="room_exit")

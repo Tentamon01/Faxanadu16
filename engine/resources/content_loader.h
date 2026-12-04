@@ -44,6 +44,10 @@ struct HeroLook {
     // The layers for facing left, drawn facing right and mirrored like the rest, for a hero who is not the
     // same both ways (a sword held in one hand). Empty: `layers` is mirrored.
     std::vector<std::string> layers_facing_left;
+    // The same two with the weapon put away. Empty: the hero looks the same either way; an empty list for
+    // facing left mirrors `layers_sheathed`.
+    std::vector<std::string> layers_sheathed;
+    std::vector<std::string> layers_sheathed_facing_left;
     int anchor_x = 0;  // cell pixel that sits at the bottom centre of the collision box
     int anchor_y = 0;
     std::string default_armor;
@@ -57,13 +61,18 @@ struct HeroLook {
     const HeroWeaponLook& weapon(const std::string& item) const;
 };
 
+// Which sheet of the hero is wanted. The one for facing left is the one to mirror.
+struct HeroView {
+    bool facing_left = false;
+    bool sheathed = false;  // the weapon put away
+};
+
 bool load_hero_look(const std::string& path, HeroLook& out, std::string& error);
 // Stacks the layers for this equipment into one sheet with the same cells as `look.base`.
-// A "{shield}" layer is left out when `shield_item` has no art. With `facing_left` the sheet is the one to
-// mirror for a hero facing left.
+// A "{shield}" layer is left out when `shield_item` has no art.
 bool compose_hero_sheet(const HeroLook& look, const std::string& weapon_item, const std::string& armor_item,
                         SpriteSheet& out, std::string& error, const std::string& shield_item = {},
-                        bool facing_left = false);
+                        HeroView view = {});
 
 // A doorway in a map: faxanadu.map "doors". `target` is a map path, `target_door` a door in it.
 struct MapDoor {
@@ -109,6 +118,7 @@ struct MapAsset {
     std::vector<EnemySpawn> enemies;
     std::vector<MapNpc> npcs;
     std::string name;  // shown to the player, may be empty
+    bool safe = false;  // a town or a house: the hero keeps the weapon sheathed
     std::vector<MapDoor> doors;
     const MapDoor* find_door(const std::string& door) const;
     Tileset tileset;

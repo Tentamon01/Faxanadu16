@@ -15,6 +15,7 @@ constexpr math::Coord kMeleeKnockY = -32;
 
 void Battle::enter(const std::string& map_path, const MapAsset& map) {
     map_path_ = map_path;
+    safe_ = map.safe;
     enemies_.clear();
     projectiles_.clear();
     pickups_.clear();
@@ -70,7 +71,7 @@ void Battle::update(const InputState& input, const Tilemap& map, PlayerControlle
     ++swing_ticks_;
 
     // sword
-    if (input.just_pressed(Action::Attack) && !melee_.in_progress()) {
+    if (!safe_ && input.just_pressed(Action::Attack) && !melee_.in_progress()) {
         melee_.start(kMeleeDuration, kMeleeActiveFrom, kMeleeActiveTo);
         swing_hit_.assign(enemies_.size(), false);
         swing_ticks_ = 0;

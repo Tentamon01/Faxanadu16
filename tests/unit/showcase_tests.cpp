@@ -109,23 +109,65 @@ FAX_TEST(world_hero_keeps_the_sword_in_the_same_hand_whichever_way_the_hero_face
             SpriteSheet right;
             SpriteSheet left;
             FAX_REQUIRE(compose_hero_sheet(look, weapon, armor, right, error));
-            FAX_REQUIRE(compose_hero_sheet(look, weapon, armor, left, error, {}, true));
+            FAX_REQUIRE(compose_hero_sheet(look, weapon, armor, left, error, {}, {.facing_left = true}));
             FAX_CHECK(left.cell_count() == right.cell_count());
             FAX_CHECK(!same_cell(right, left, 0));
         }
     }
 }
 
-FAX_TEST(a_hero_without_art_of_its_own_for_facing_left_is_simply_mirrored) {
+// Put away, no weapon is in the hand, and each weapon still looks like itself on the body.
+FAX_TEST(world_hero_sheathes_every_weapon_whichever_way_the_hero_faces) {
+    HeroLook look;
+    std::string error;
+    FAX_REQUIRE(load_hero_look("content/world/player/hero_look.json", look, error));
+    for (const auto* layers : {&look.layers_sheathed, &look.layers_sheathed_facing_left}) {
+        FAX_CHECK(!layers->empty());
+        for (const std::string& layer : *layers) FAX_CHECK(layer.find("weapon_") == std::string::npos);
+    }
+    for (const bool facing_left : {false, true}) {
+        SpriteSheet drawn;
+        SpriteSheet short_sword;
+        SpriteSheet long_sword;
+        const HeroView away{.facing_left = facing_left, .sheathed = true};
+        FAX_REQUIRE(compose_hero_sheet(look, "short_sword", "", drawn, error, {}, {.facing_left = facing_left}));
+        FAX_REQUIRE(compose_hero_sheet(look, "short_sword", "", short_sword, error, {}, away));
+        FAX_REQUIRE(compose_hero_sheet(look, "long_sword", "leather_armor", long_sword, error, {}, away));
+        FAX_REQUIRE(compose_hero_sheet(look, "long_sword", "", long_sword, error, {}, away));
+        FAX_CHECK(short_sword.cell_count() == drawn.cell_count() && long_sword.cell_count() == drawn.cell_count());
+        FAX_CHECK(!same_cell(drawn, short_sword, 0));
+        FAX_CHECK(!same_cell(short_sword, long_sword, 0));
+    }
+}
+
+// Slung on the back, a shield is not shown: carrying one does not change the picture.
+FAX_TEST(world_hero_does_not_show_a_shield_slung_on_the_back) {
+    HeroLook look;
+    std::string error;
+    FAX_REQUIRE(load_hero_look("content/world/player/hero_look.json", look, error));
+    for (const HeroView view : {HeroView{}, HeroView{.facing_left = true}, HeroView{.sheathed = true},
+                                HeroView{.facing_left = true, .sheathed = true}}) {
+        SpriteSheet without;
+        SpriteSheet with;
+        FAX_REQUIRE(compose_hero_sheet(look, "short_sword", "", without, error, {}, view));
+        FAX_REQUIRE(compose_hero_sheet(look, "short_sword", "", with, error, "wood_shield", view));
+        for (int cell = 0; cell < without.cell_count(); ++cell) FAX_CHECK(same_cell(without, with, cell));
+    }
+}
+
+FAX_TEST(a_hero_without_art_of_its_own_for_a_view_looks_the_same_in_it) {
     HeroLook look;
     std::string error;
     FAX_REQUIRE(load_hero_look("content/test/player/hero_look.json", look, error));
-    FAX_CHECK(look.layers_facing_left.empty());
-    SpriteSheet right;
-    SpriteSheet left;
-    FAX_REQUIRE(compose_hero_sheet(look, "short_sword", "", right, error));
-    FAX_REQUIRE(compose_hero_sheet(look, "short_sword", "", left, error, {}, true));
-    for (int cell = 0; cell < right.cell_count(); ++cell) FAX_CHECK(same_cell(right, left, cell));
+    FAX_CHECK(look.layers_facing_left.empty() && look.layers_sheathed.empty());
+    SpriteSheet drawn;
+    FAX_REQUIRE(compose_hero_sheet(look, "short_sword", "", drawn, error));
+    for (const HeroView view : {HeroView{.facing_left = true}, HeroView{.sheathed = true},
+                                HeroView{.facing_left = true, .sheathed = true}}) {
+        SpriteSheet other;
+        FAX_REQUIRE(compose_hero_sheet(look, "short_sword", "", other, error, {}, view));
+        for (int cell = 0; cell < drawn.cell_count(); ++cell) FAX_CHECK(same_cell(drawn, other, cell));
+    }
 }
 
 FAX_TEST(showcase_sheets_have_the_expected_animations) {

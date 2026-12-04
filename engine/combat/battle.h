@@ -53,7 +53,8 @@ public:
     void enter(const std::string& map_path, const MapAsset& map);
 
     // One tick, after the player has moved. `reach` is the equipped weapon's reach in pixels.
-    // Attack swings, Magic casts, Item drinks the first useful potion.
+    // Attack swings (not in a safe map, where the weapon stays sheathed), Magic casts, Item drinks the first
+    // useful potion.
     void update(const InputState& input, const Tilemap& map, PlayerController& player, Character& hero,
                 const RpgData& rpg, int reach);
 
@@ -73,6 +74,7 @@ private:
     void reward(std::size_t enemy, Character& hero, const RpgData& rpg);
 
     std::string map_path_;
+    bool safe_ = false;  // the map's own
     std::vector<Enemy> enemies_;
     std::vector<bool> swing_hit_;
     std::vector<Projectile> projectiles_;

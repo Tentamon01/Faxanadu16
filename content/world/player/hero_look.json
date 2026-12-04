@@ -5,7 +5,6 @@
  "layer_folder": "layers",
  "layers": [
   "cloak",
-  "shield_{shield}",
   "weapon_{weapon}",
   "arm_back_{armor}",
   "body_{armor}",
@@ -15,13 +14,32 @@
  ],
  "layers_facing_left": [
   "cloak",
-  "shield_{shield}",
   "left/arm_back_{armor}",
   "body_{armor}",
   "collar",
   "head",
   "left/weapon_{weapon}",
   "left/arm_front_{armor}"
+ ],
+ "layers_sheathed": [
+  "cloak",
+  "sheathed/behind_{weapon}",
+  "sheathed/arm_back_{armor}",
+  "body_{armor}",
+  "collar",
+  "head",
+  "sheathed/front_{weapon}",
+  "sheathed/arm_front_{armor}"
+ ],
+ "layers_sheathed_facing_left": [
+  "cloak",
+  "sheathed/left/behind_{weapon}",
+  "sheathed/left/arm_back_{armor}",
+  "body_{armor}",
+  "collar",
+  "head",
+  "sheathed/left/front_{weapon}",
+  "sheathed/left/arm_front_{armor}"
  ],
  "anchor": [
   26,
@@ -30,9 +48,6 @@
  "default_armor": "tunic",
  "armor": {
   "leather_armor": "leather"
- },
- "shields": {
-  "wood_shield": "wood"
  },
  "weapons": {
   "short_sword": {

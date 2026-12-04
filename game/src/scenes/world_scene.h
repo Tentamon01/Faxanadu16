@@ -18,6 +18,8 @@ namespace fax::game {
 // Walking the first playable section: content/world/maps, starting in the town.
 // Arrows move, Z jumps, Up in a doorway goes through it, Up beside a person talks, Escape quits.
 // X swings, C casts, V drinks a potion. A defeated hero wakes at the start map, restored, keeping gold and items.
+// In safe maps (the town and its houses) the weapon is sheathed and X does nothing; it is also put away on
+// ladders.
 // Enter opens items and equipment. Shopkeepers and the healer offer their service when their talk ends.
 // Town doors have house fronts; other doors are placeholder frames with a sign above them.
 // A new place shows its name for a moment; talk appears in a box at the top with the speaker's portrait.
@@ -84,6 +86,8 @@ private:
     Character character_;
     SpriteSheet hero_sheet_;       // layers for the current equipment, facing right
     SpriteSheet hero_sheet_left_;  // the same facing left, still to be mirrored
+    SpriteSheet hero_sheathed_;       // both again with the weapon put away
+    SpriteSheet hero_sheathed_left_;
     std::string worn_;
     std::string start_map_;
     Battle battle_;

@@ -4,6 +4,13 @@ Status as of the Milestone 6 redraw. Items are removed when fixed; new items go 
 
 ## Open
 
+0000000. **Weapons put away**
+   - There is no drawing or sheathing animation: the sword is simply in the hand on leaving town.
+   - A shield changes defence but is not shown on the hero. Showing it raised would need new poses.
+   - The status screen's portrait shows the weapon drawn, in town too.
+   - Only Attack is held back in `safe` maps; magic can still be cast there.
+   - Apart from `redraw_hero`, the screenshots in `docs/screenshots/` were taken before weapons were put away.
+
 000000. **Redraw limitations (Milestone 6 art)**
    - Checked with headless screenshots and unit tests only. Scrolling, animation and combat effects have not been judged in a live window, and there has been no full playthrough.
    - Combat numbers, prices and drops are unchanged and still not balanced.

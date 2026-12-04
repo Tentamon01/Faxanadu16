@@ -10,6 +10,9 @@ The hero holds the sword in the left hand, so one mirrored picture would not do:
 and its arm are behind the body and the free arm in front; facing left it is the other way round. The
 layers, back to front, are RIGHT_LAYERS and LEFT_LAYERS below. Arm and sword layers for facing left are in
 layers/left/, drawn facing right: the game mirrors them. Every layer holds the same cells in the same order.
+
+In safe places the weapon is put away: SHEATHED_RIGHT and SHEATHED_LEFT swap the arms and the weapon for
+the layers in layers/sheathed/ (and layers/sheathed/left/). WEAPONS says where each one rides.
 """
 import json
 import math
@@ -45,6 +48,10 @@ def chain(x, y, a1, l1, a2, l2):
 # Coordinates are relative to (OX, OY); the soles rest on relative row 42 with the outline below.
 
 UPPER, FORE = 7.5, 7.0
+# (where across the body, how far it turns against the hips): the sword arm's shoulder, then the free arm's.
+# The near shoulder sits just under the head and the far one towards the front of the chest, so the two change
+# places with the side the hero shows.
+SHOULDERS = {"right": ((20, 1.2), (9.5, -0.8)), "left": ((10.5, 1.2), (19, -0.8))}
 
 
 def solve_arm(sx, sy, hx, hy):
@@ -103,7 +110,9 @@ def solve(p):
 def idle(i):
     dy = (0, 0, 1, 1)[i]
     return dict(dy=dy, wave=(0, 1, 1, 0)[i], legs=((0.24, 0.06), (-0.28, -0.34)),
-                hand=[27, 21 + dy], backhand=[7, 26 + dy])
+                hand=[27, 21 + dy], backhand=[7, 26 + dy],
+                # Put away, the free hand hangs a little back, clear of a scabbard at the hip.
+                sheathed_hand=[21, 27 + dy], sheathed_backhand=[6, 25.5 + dy])
 
 
 # One leg through a whole cycle as (thigh angle, knee bend); the other is half a cycle behind.
@@ -150,23 +159,24 @@ def walk(i):
     swing = math.cos(i / 8 * 2 * math.pi)
     bob = (0, 1, 0, 0)[i % 4]
     return dict(dx=1, trail=3, wave=math.sin(i / 8 * 4 * math.pi), legs=(gait(WALK_LEG, i), gait(WALK_LEG, i + 4)),
-                backhand=[10 + swing * 6, 26 + bob - abs(swing)], hand=[28 - swing * 1.5, 21 + bob], blade=0.6)
+                backhand=[10 + swing * 6, 26 + bob - abs(swing)], hand=[28 - swing * 1.5, 21 + bob], blade=0.6,
+                sheathed_hand=[21 - swing * 5, 26 + bob - abs(swing)])
 
 
 def run(i):
     step = i % 5
     height = RUN_HIP[step]
     dy, lean = 16 - height, RUN_LEAN[step]
-    # Arms swing against the legs: at +1 both are at the forward end of their swing, as the near leg is back.
+    # Arms swing against the legs: at +1 the sword hand is forward, as the near leg is back.
     swing = math.cos((i - 3) / 10 * 2 * math.pi)
+    # The free hand swings like a pendulum: up in front of the chest, low past the hip, up behind.
+    free = [13 - 9.25 * swing + 2.25 * swing * swing, 26.5 + 3 * swing - 7.5 * swing * swing + dy]
     p = dict(dx=1, dy=dy, lean=lean, twist=swing, headx=1 + lean, heady=dy, trail=7.5, fly=RUN_FLY[step],
              running=True, solved=True, wave=math.sin(i / 5 * 2 * math.pi) * 2.5,
-             # Running, the sword arm is carried behind with the blade trailing, and the free arm reaches ahead.
-             # The far arm of the two cannot reach back from the front of the chest, so facing right both
-             # shoulders sit mid-back.
-             shoulders={"right": ((13, 1.0), (13, -0.8)), "left": ((13, 1.0), (18.5, -0.8))},
-             hand=[7.5 + 2.5 * swing, 23.5 + dy], blade=-2.15 + 0.2 * swing,
-             backhand=[25 - 4 * swing, 18 + 2.5 * swing + dy])
+             # The sword is carried in front, ready, and moves less than the free arm.
+             hand=[27 + 2.5 * swing, 21 - swing + dy], blade=0.95 - 0.2 * swing, backhand=free,
+             # Put away, the same hand swings like the other one, half a stride apart.
+             sheathed_hand=[22.5 + 7.5 * swing + 0.5 * swing * swing, 25 - 3 * swing - 6 * swing * swing + dy])
     for name, hip, frame in (("near", 16, i), ("far", 15, i + 5)):
         ahead, off, toe = RUN_FOOT[frame % 10]
         p[name] = knee(hip, 41 - height, hip + ahead, 41 - off)
@@ -175,23 +185,29 @@ def run(i):
 
 
 JUMP = (
-    dict(dx=1, dy=-2, air=True, legs=((0.9, -0.6), (-0.3, -0.5)), trail=2, hand=[29, 12], blade=0.4,
-         backhand=[4, 18]),
+    dict(dx=1, dy=-2, air=True, legs=((0.9, -0.6), (-0.3, -0.5)), trail=2, hand=[29, 13], blade=0.4,
+         backhand=[4, 18], sheathed_hand=[27, 15]),
     dict(dx=1, dy=-4, air=True, legs=((1.2, -0.4), (0.6, -1.0)), trail=6, hand=[30, 13], blade=0.8,
-         backhand=[0, 15]),
+         backhand=[0, 15], sheathed_hand=[29, 13]),
     dict(dy=-2, air=True, legs=((0.4, 0.05), (-0.3, -0.55)), trail=7, wave=-2, hand=[29, 15], blade=0.9,
-         backhand=[0, 14]),
+         backhand=[0, 14], sheathed_hand=[28, 16]),
 )
+# Swinging or reaching turns the body: facing left, where the sword shoulder is the near one, it drives forward
+# (which also keeps a raised arm clear of the face).
+REACH = {"left": ((16, 1.2), (13, -0.8))}
 # ready, wind up, cut, thrust through with the front knee bent, follow through, recover
 ATTACK = (
-    dict(dx=-1, legs=((0.3, 0.0), (-0.35, -0.55)), hand=[27, 16], blade=-0.1, backhand=[14, 22]),
-    dict(dx=-2, legs=((0.35, 0.1), (-0.3, -0.75)), hand=[29, 7], blade=-0.8, trail=1, backhand=[15, 20]),
-    dict(dx=3, legs=((0.7, 0.0), (-0.55, -0.7)), hand=[33, 10], blade=0.8, trail=6, backhand=[5, 20],
-         swipe=(-0.65, 0.8)),
+    dict(dx=-1, legs=((0.3, 0.0), (-0.35, -0.55)), hand=[27, 17], blade=-0.1, backhand=[14, 22], shoulders=REACH),
+    dict(dx=-2, legs=((0.35, 0.1), (-0.3, -0.75)), hand=[29, 9], blade=-0.8, trail=1, backhand=[15, 20],
+         shoulders=REACH),
+    dict(dx=3, legs=((0.7, 0.0), (-0.55, -0.7)), hand=[33, 11], blade=0.8, trail=6, backhand=[5, 20],
+         swipe=(-0.65, 0.8), shoulders=REACH),
     dict(dx=4, legs=((0.95, -0.05), (-0.7, -0.75)), hand=[35, 22], blade=1.57, trail=7, backhand=[2, 18],
-         swipe=(0.1, 1.57)),
-    dict(dx=3, legs=((0.85, -0.05), (-0.6, -0.7)), hand=[30, 26], blade=2.2, trail=4, backhand=[4, 22]),
-    dict(dx=1, legs=((0.45, 0.05), (-0.4, -0.45)), hand=[29, 21], blade=1.0, trail=2, backhand=[7, 25]),
+         swipe=(0.1, 1.57), shoulders=REACH),
+    dict(dx=3, legs=((0.85, -0.05), (-0.6, -0.7)), hand=[30, 26], blade=2.2, trail=4, backhand=[4, 22],
+         shoulders=REACH),
+    dict(dx=1, legs=((0.45, 0.05), (-0.4, -0.45)), hand=[29, 21], blade=1.0, trail=2, backhand=[7, 25],
+         shoulders=REACH),
 )
 # The blow throws the chest and head back and the arms out for balance.
 HURT = (
@@ -200,15 +216,17 @@ HURT = (
          trail=-1, hurt=True),
     dict(dx=-1, headx=-2, legs=((0.35, -0.1), (-0.25, -0.55)), hand=[26, 22], blade=1.6, backhand=[3, 23], hurt=True),
 )
-LAND = (dict(legs=((0.95, -0.6), (0.15, -1.2)), hand=[28, 26], blade=1.2, backhand=[2, 22], trail=2),)
-# Side view with the sword put away, hands and feet alternating.
+LAND = (dict(legs=((0.95, -0.6), (0.15, -1.2)), hand=[28, 26], blade=1.2, backhand=[2, 22], trail=2,
+             sheathed_hand=[24, 27]),)
+# Side view with the sword put away, hands and feet alternating. `sheathed`: put away whatever the view.
 CLIMB = (
-    dict(air=True, legs=((1.1, -0.3), (0.1, -0.1)), hand=[28, 8], backhand=[5, 18], sheathed=True),
-    dict(air=True, legs=((0.1, -0.1), (1.1, -0.3)), hand=[28, 17], backhand=[4, 6], sheathed=True),
+    dict(air=True, legs=((1.1, -0.3), (0.1, -0.1)), hand=[28, 8], backhand=[5, 18], sheathed=True, shoulders=REACH),
+    dict(air=True, legs=((0.1, -0.1), (1.1, -0.3)), hand=[28, 17], backhand=[4, 6], sheathed=True, shoulders=REACH),
 )
 
 
 def listed(poses):
+    """A copy of one of the poses, so that solving it leaves the table alone."""
     def pose(i):
         return {k: list(v) if isinstance(v, list) else v for k, v in poses[i].items()}
     return pose
@@ -218,24 +236,29 @@ CLIPS = (("idle", 4, idle), ("walk", 8, walk), ("attack", 6, listed(ATTACK)), ("
          ("run", 10, run), ("jump", 3, listed(JUMP)), ("land", 1, listed(LAND)), ("climb", 2, listed(CLIMB)))
 
 
-def solved_poses(facing):
+def solved_poses(facing, sheathed=False):
     """Every frame for the hero facing "right" or "left". The sword is held in the left hand, so the sword
-    arm is the one on the far side facing right and the near one facing left."""
+    arm is the one on the far side facing right and the near one facing left. With `sheathed` the weapon is
+    put away and the sword arm moves as an empty one does."""
     out = []
     for name, count, make in CLIPS:
         for i in range(count):
             p = make(i)
             if not p.get("solved"):
                 p = solve(p)
-            # Where each shoulder sits and how far it turns: the sword arm's first, then the free arm's.
-            shoulders = p.get("shoulders", {}).get(facing, ((20, 1.2), (9.5, -0.8)))
+            own = p.get("shoulders", {}).get(facing)
+            held = p.get("sheathed_hand", p["hand"]) if sheathed else p["hand"]
+            free = p.get("sheathed_backhand", p["backhand"]) if sheathed else p["backhand"]
             arms = []
-            for (shoulder, turn), hand in zip(shoulders, (p["hand"], p["backhand"])):
+            for (shoulder, turn), hand, written_for in zip(own or SHOULDERS[facing], (held, free), SHOULDERS["right"]):
+                # Hands are written for the shoulders facing right. A shoulder that sits elsewhere takes its
+                # hand half the way along, unless the pose places that shoulder itself.
+                reach = hand[0] + (0 if own else (shoulder - written_for[0]) * 0.5)
                 # The shoulders lean with the body and turn against the hips.
                 sx = OX + shoulder + p["dx"] + p.get("lean", 0) + turn * p.get("twist", 0)
                 sy = OY + 13.5 + p["dy"]
                 bend = pumping_arm if p.get("running") else solve_arm
-                ex, ey, hx, hy = bend(sx, sy, OX + hand[0], OY + hand[1])
+                ex, ey, hx, hy = bend(sx, sy, OX + reach, OY + hand[1])
                 arms.append((sx, sy, ex, ey, hx, hy))
             sword_arm, free_arm = arms
             p["front_arm"], p["back_arm"] = (free_arm, sword_arm) if facing == "right" else (sword_arm, free_arm)
@@ -280,25 +303,6 @@ def collar(f, p):
         f.set(x + k, y + 12, "j")
     f.set(x + 11, y + 11, "n")
     f.set(x + 12, y + 11, "n")
-
-
-def shield_wood(f, p):
-    """A round wooden shield slung on the back: planks, an iron rim and a boss."""
-    x, y = OX + p["dx"], OY + p["dy"]
-    trail = p.get("trail", 0)
-    cx, cy = x + 7 - trail * 0.3 + p.get("lean", 0) * 0.7, y + 19 + (1 if trail > 5 else 0)
-    f.paint(f.ellipse(cx, cy, 6.4, 7.0), ("l", "l", "m"), line=False)
-    face = f.ellipse(cx, cy, 4.8, 5.4)
-    f.fill(face, "h")
-    for fx, fy in face:
-        if (fx - int(cx)) % 3 == 0:
-            f.g[(fx, fy)] = "g"
-        elif fx < cx - 2 and fy < cy:
-            f.g[(fx, fy)] = "i"
-    for ax, ay in ((-4, -4), (3, -5), (-5, 3), (3, 4)):
-        f.set(cx + ax, cy + ay, "m")
-    f.paint(f.ellipse(cx, cy, 2.0, 2.0), ("l", "l", "m"), line=False)
-    f.set(cx - 1, cy - 1, "m")
 
 
 HEAD_ROWS = (
@@ -477,38 +481,68 @@ def arm(armor, side):
     return paint
 
 
+# A straight thing has to look straight. At this size only a few slopes step evenly; at any other angle the
+# runs of pixels come out in mixed lengths and a blade looks bent, so blades and scabbards keep to these.
+SLOPES = ((0, 1), (1, 2), (1, 1), (2, 1), (1, 0))
+
+
+class Straight:
+    """A line of evenly stepping pixels from (x, y), pointing as near to `angle` (a blade's) as it can."""
+
+    def __init__(self, x, y, angle):
+        dx, dy = math.sin(angle), -math.cos(angle)
+        self.ax, self.ay = max(((a * i, b * j) for a, b in SLOPES for i in (1, -1) for j in (1, -1)),
+                               key=lambda v: (v[0] * dx + v[1] * dy) / math.hypot(*v))
+        self.x, self.y = math.floor(x), math.floor(y)
+        self.sx, self.sy = (self.ax > 0) - (self.ax < 0), (self.ay > 0) - (self.ay < 0)
+        self.flat = abs(self.ax) >= abs(self.ay)            # stepping along x, thickness along y
+        self.major, self.minor = max(abs(self.ax), abs(self.ay)), min(abs(self.ax), abs(self.ay))
+
+    def steps(self, distance):
+        return round(distance * self.major / math.hypot(self.major, self.minor))
+
+    def width(self, thick):
+        """Pixels to stack, up and down or side by side, for the line to look `thick`."""
+        return max(1, round(thick * math.hypot(self.major, self.minor) / self.major))
+
+    def at(self, step, side=0):
+        """The pixel `step` along the line, `side` pixels below it (or to its right)."""
+        drift = step * self.minor // self.major
+        if self.flat:
+            return self.x + self.sx * step, self.y + self.sy * drift + side
+        return self.x + self.sx * drift + side, self.y + self.sy * step
+
+    def across(self, step):
+        """The line at right angles to this one, through the pixel `step` along it."""
+        return Straight(*self.at(step), math.atan2(self.ax, -self.ay) + math.pi / 2)
+
+
 def sword(long):
+    """A straight sword in the hand. A curved kind (sabre, falchion) would need a picture of its own."""
     def paint(f, p):
         if p.get("sheathed"):
             return
-        hx, hy = OX + p["hand"][0], OY + p["hand"][1]
-        dx, dy = math.sin(p["blade"]), -math.cos(p["blade"])
-        px, py = -dy, dx
+        line = Straight(OX + p["hand"][0], OY + p["hand"][1], p["blade"])
         length = 20 if long else 14
-        half = 1.4 if long else 1.15
-        blade = f.poly([(hx + dx * 2.5 + px * half, hy + dy * 2.5 + py * half),
-                        (hx + dx * (length - 2) + px * half, hy + dy * (length - 2) + py * half),
-                        (hx + dx * (length + 1.5), hy + dy * (length + 1.5)),
-                        (hx + dx * (length - 2) - px * half, hy + dy * (length - 2) - py * half),
-                        (hx + dx * 2.5 - px * half, hy + dy * 2.5 - py * half)])
-        f.fill(blade, "m")
-        for step in range(5, int(length * 2)):
-            d = step / 2
-            f.set(hx + dx * d + px * (half - 0.4), hy + dy * d + py * (half - 0.4), "l")
-            if long and 6 < d < length - 5:
-                f.set(hx + dx * d, hy + dy * d, "l")                    # a fuller down the middle
-        f.set(hx + dx * (length + 1), hy + dy * (length + 1), "m")
-        guard = 4 if long else 3
-        for t in range(-guard, guard + 1):
-            gx, gy = hx + dx * 2.2 + px * t, hy + dy * 2.2 + py * t
-            f.set(gx, gy, "n" if (not long or abs(t) >= 3) else "l")
-        if long:
-            for t in (-guard, guard):
-                f.set(hx + dx * 3.2 + px * t, hy + dy * 3.2 + py * t, "n")
-        for d in (-1.0, -2.0):
-            f.set(hx + dx * d, hy + dy * d, "h")
-        f.set(hx - dx * 3.2, hy - dy * 3.2, "n")
-        f.set(hx - dx * 3.2 + px, hy - dy * 3.2 + py, "n")
+        wide = line.width(2.9 if long else 2.2)
+        first = -((wide - 1) // 2)
+        point = line.steps(length + 1.5)
+        for step in range(line.steps(2.5), point + 1):
+            for k in range(wide):
+                if (step == point and first + k != 0) or (step == point - 1 and wide > 2 and k == wide - 1):
+                    continue                                        # the point
+                f.set(*line.at(step, first + k), "m" if k < (wide + 1) // 2 else "l")  # lit face, shaded face
+        guard = line.across(line.steps(2.2))
+        half = guard.steps(4 if long else 3)
+        for t in range(-half, half + 1):
+            gx, gy = guard.at(t)
+            f.set(gx, gy, "n" if not long or abs(t) >= half - 1 else "l")
+            if long and abs(t) == half:
+                f.set(gx + line.sx, gy + line.sy, "n")              # the ends turn towards the point
+        for step in (-1, -2):
+            f.set(*line.at(step), "h")
+        f.set(*line.at(-3), "n")
+        f.set(*line.at(-3, 1), "n")
     return paint
 
 
@@ -537,28 +571,98 @@ def swipe(long):
     return paint
 
 
+# ---- Put away -----------------------------------------------------------------------------------
+
+# How each weapon looks and where it rides when it is not in the hand. A new straight sword is a line here
+# and one in the `weapons` table main() writes; another kind (sabre, axe, spear, bow) also needs its own two
+# pictures, in the hand and put away.
+WEAPONS = {"short_sword": {"long": False, "carry": "hip"}, "long_sword": {"long": True, "carry": "back"}}
+
+
+def scabbard(f, mx, my, angle, long):
+    """A straight sword in its scabbard. (mx, my) is the mouth, where the hilt meets it; `angle` points to the
+    tip, measured as a blade's. The guard is kept short, so that hilt and scabbard never read as a cross."""
+    line = Straight(mx, my, angle)
+    wide = line.width(2.4)
+    first = -((wide - 1) // 2)
+    tip = line.steps(21 if long else 14)
+    for step in range(tip + 1):
+        for k in range(wide):
+            if step == tip and first + k != 0:
+                continue
+            key = "i" if k == 0 else "g" if k == wide - 1 else "h"
+            if long and step == line.steps(2):                          # a gold band below the mouth
+                key = "n"
+            f.set(*line.at(step, first + k), key)
+    for step, key in ((tip - 2, "l"), (tip - 1, "m"), (tip, "l")):     # the chape
+        f.set(*line.at(step), key)
+    end = line.steps(6.0 if long else 4.8)                              # the grip and pommel
+    light, shade = ("f", "d") if long else ("i", "g")                   # the long sword's is wrapped in blue
+    for step in range(1, end):
+        f.set(*line.at(-step), light)
+        f.set(*line.at(-step, 1), shade)
+    px, py = line.at(-end)
+    for ox, oy in ((0, 0), (1, 0), (0, 1), (1, 1)):                     # a square pommel: round ones read as "+"
+        f.set(px + ox, py + oy, "n")
+    guard = line.across(0)
+    half = guard.steps(2.2 if long else 1.1)
+    for t in range(-half, half + 1):
+        f.set(*guard.at(t), "m" if long and abs(t) < half else "n")
+
+
+def sheathed(name, slot, facing):
+    """The put-away weapon for one slot: "behind" the body or in "front" of it. A sword worn on the right hip
+    is near the viewer facing right and on the far side facing left; one on the back is always behind."""
+    weapon = WEAPONS[name]
+
+    def paint(f, p):
+        x, y = OX + p["dx"], OY + p["dy"]
+        if weapon["carry"] == "back":
+            if slot == "behind":        # across the back, the hilt clear above the shoulder
+                leaning(f, p, lambda part: scabbard(part, x + 5, y + 9.5, 2.7, weapon["long"]))
+        elif slot == ("front" if facing == "right" else "behind"):
+            # At the hip, from the belt. On the near side it hangs down over the thigh and its tip lifts when
+            # running; on the far side the body hides the hilt and the tail shows behind.
+            angle = -2.36 if facing == "right" and not p.get("running") else -2.03    # one down in one, or in two
+            scabbard(f, x + (12.5 if facing == "right" else 12), y + 23.2, angle, weapon["long"])
+    return paint
+
+
 # ---- Sheets -------------------------------------------------------------------------------------
 
 LAYERS = (
     ("cloak", cloak, None),
-    ("shield_wood", shield_wood, None),
     ("arm_back_tunic", arm("tunic", "back_arm"), None),
     ("arm_back_leather", arm("leather", "back_arm"), None),
     ("body_tunic", body("tunic"), None),
     ("body_leather", body("leather"), None),
     ("collar", collar, None),
     ("head", head, open_neck),
-    ("weapon_short_sword", sword(False), swipe(False)),
-    ("weapon_long_sword", sword(True), swipe(True)),
+) + tuple(
+    (f"weapon_{name}", sword(w["long"]), swipe(w["long"])) for name, w in WEAPONS.items()
+) + (
     ("arm_front_tunic", arm("tunic", "front_arm"), None),
     ("arm_front_leather", arm("leather", "front_arm"), None),
 )
 HANDED = ("arm_back_", "arm_front_", "weapon_")  # drawn again for facing left; the rest serve both ways
-# Back to front. Facing right the sword and its arm are behind the body; facing left they are in front.
-RIGHT_LAYERS = ("cloak", "shield_{shield}", "weapon_{weapon}", "arm_back_{armor}", "body_{armor}", "collar", "head",
-                "arm_front_{armor}")
-LEFT_LAYERS = ("cloak", "shield_{shield}", "left/arm_back_{armor}", "body_{armor}", "collar", "head",
-               "left/weapon_{weapon}", "left/arm_front_{armor}")
+
+
+def sheathed_layers(facing):
+    """The layers that differ with the weapon put away: the arms and the weapon on the body."""
+    arms = tuple(entry for entry in LAYERS if entry[0].startswith("arm_"))
+    return arms + tuple((f"{slot}_{name}", sheathed(name, slot, facing), None)
+                        for name in WEAPONS for slot in ("behind", "front"))
+
+
+# Back to front. Facing right the sword and its arm are behind the body; facing left they are in front. A
+# shield has no layer: slung on the back it is not shown.
+RIGHT_LAYERS = ("cloak", "weapon_{weapon}", "arm_back_{armor}", "body_{armor}", "collar", "head", "arm_front_{armor}")
+LEFT_LAYERS = ("cloak", "left/arm_back_{armor}", "body_{armor}", "collar", "head", "left/weapon_{weapon}",
+               "left/arm_front_{armor}")
+SHEATHED_RIGHT = ("cloak", "sheathed/behind_{weapon}", "sheathed/arm_back_{armor}", "body_{armor}", "collar", "head",
+                  "sheathed/front_{weapon}", "sheathed/arm_front_{armor}")
+SHEATHED_LEFT = ("cloak", "sheathed/left/behind_{weapon}", "sheathed/left/arm_back_{armor}", "body_{armor}", "collar",
+                 "head", "sheathed/left/front_{weapon}", "sheathed/left/arm_front_{armor}")
 
 
 def ticks(cells, count):
@@ -606,10 +710,15 @@ def main():
                 continue
             sheets[prefix + name] = render(poses, draw, after)
             sheets[prefix + name].save(name, folder=folder)
+    for facing, folder, prefix in (("right", OUT / "layers" / "sheathed", "sheathed/"),
+                                   ("left", OUT / "layers" / "sheathed" / "left", "sheathed/left/")):
+        put_away = solved_poses(facing, sheathed=True)
+        for name, draw, after in sheathed_layers(facing):
+            sheets[prefix + name] = render(put_away, draw, after)
+            sheets[prefix + name].save(name, folder=folder)
     combined = Canvas(W * len(poses), H)
-    for entry in RIGHT_LAYERS:                       # the default kit, facing right; no shield
-        if "{shield}" not in entry:
-            combined.paste(sheets[entry.format(armor="tunic", weapon="short_sword")], 0, 0)
+    for entry in RIGHT_LAYERS:                       # the default kit, facing right
+        combined.paste(sheets[entry.format(armor="tunic", weapon="short_sword")], 0, 0)
     combined.save("hero", folder=OUT)
     total = set()
     for canvas in sheets.values():
@@ -621,8 +730,8 @@ def main():
     (OUT / "hero.json").write_text(json.dumps(sheet, indent=1) + "\n", encoding="utf-8")
     look = {"schema": "faxanadu.hero_look", "version": 1, "sheet": "hero.json", "layer_folder": "layers",
             "layers": list(RIGHT_LAYERS), "layers_facing_left": list(LEFT_LAYERS),
+            "layers_sheathed": list(SHEATHED_RIGHT), "layers_sheathed_facing_left": list(SHEATHED_LEFT),
             "anchor": [26, 51], "default_armor": "tunic", "armor": {"leather_armor": "leather"},
-            "shields": {"wood_shield": "wood"},
             "weapons": {"short_sword": {"art": "short_sword", "reach": 24},
                         "long_sword": {"art": "long_sword", "reach": 30}},
             "default_weapon": "short_sword"}

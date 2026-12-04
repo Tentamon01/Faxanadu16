@@ -372,11 +372,13 @@ bool load_hero_look(const std::string& path, HeroLook& out, std::string& error) 
     }
     try {
         for (const json& layer : doc.at("layers")) look.layers.push_back(layer.get<std::string>());
-        if (doc.contains("layers_facing_left")) {
-            for (const json& layer : doc.at("layers_facing_left")) {
-                look.layers_facing_left.push_back(layer.get<std::string>());
-            }
-        }
+        const auto optional_layers = [&](const char* key, std::vector<std::string>& into) {
+            if (!doc.contains(key)) return;
+            for (const json& layer : doc.at(key)) into.push_back(layer.get<std::string>());
+        };
+        optional_layers("layers_facing_left", look.layers_facing_left);
+        optional_layers("layers_sheathed", look.layers_sheathed);
+        optional_layers("layers_sheathed_facing_left", look.layers_sheathed_facing_left);
         look.anchor_x = doc.at("anchor").at(0).get<int>();
         look.anchor_y = doc.at("anchor").at(1).get<int>();
         for (const auto& [item, art] : doc.at("armor").items()) look.armor[item] = art.get<std::string>();
@@ -401,7 +403,7 @@ bool load_hero_look(const std::string& path, HeroLook& out, std::string& error) 
 }
 
 bool compose_hero_sheet(const HeroLook& look, const std::string& weapon_item, const std::string& armor_item,
-                        SpriteSheet& out, std::string& error, const std::string& shield_item, bool facing_left) {
+                        SpriteSheet& out, std::string& error, const std::string& shield_item, HeroView view) {
     const auto replace = [](std::string text, const std::string& token, const std::string& value) {
         const auto at = text.find(token);
         if (at != std::string::npos) text.replace(at, token.size(), value);
@@ -409,8 +411,10 @@ bool compose_hero_sheet(const HeroLook& look, const std::string& weapon_item, co
     };
     Image stacked;
     const auto shield = look.shields.find(shield_item);
-    const bool own_left_side = facing_left && !look.layers_facing_left.empty();
-    for (const std::string& name : own_left_side ? look.layers_facing_left : look.layers) {
+    const bool put_away = view.sheathed && !look.layers_sheathed.empty();
+    const std::vector<std::string>& right_side = put_away ? look.layers_sheathed : look.layers;
+    const std::vector<std::string>& left_side = put_away ? look.layers_sheathed_facing_left : look.layers_facing_left;
+    for (const std::string& name : view.facing_left && !left_side.empty() ? left_side : right_side) {
         std::string file = replace(replace(name, "{armor}", look.armor_art(armor_item)), "{weapon}",
                                    look.weapon(weapon_item).art);
         if (file.find("{shield}") != std::string::npos) {
@@ -662,6 +666,8 @@ bool load_map_asset(const std::string& path, MapAsset& out, std::string& error) 
     if (doc.contains("name")) {
         if (!get_string(doc, "name", asset.name, root, error)) return false;
     }
+
+    if (!get_bool_or(doc, "safe", false, asset.safe, root, error)) return false;
 
     if (doc.contains("doors")) {
         const json* doors = nullptr;
