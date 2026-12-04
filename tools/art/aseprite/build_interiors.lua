@@ -1,5 +1,5 @@
 -- Room backdrops for the nine buildings of content/world: 384x224, the walking floor at row 192. They are painted
--- with the same materials and colours as the house fronts (build_houses.lua): bevelled stone, plaster between
+-- with the same materials and colours as the house fronts (tools/art/build_houses.py): bevelled stone, plaster between
 -- timbers, leaded windows, arched stone doorways; each room's cloth takes its house's roof colour. Light falls
 -- from lamps and fires and the corners sink into night. At most 15 opaque colours each. All art is original.
 --

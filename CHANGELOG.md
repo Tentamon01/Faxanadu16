@@ -13,6 +13,9 @@
 - Town: cobbled paving, rooftops and garden walls behind the street, lamp posts that light it, the foul well,
   barrels, crates, a cart, a bench, a notice board, a signpost and a watch tower
   (`tools/art/build_town.py`, `content/world/tilesets/town.json`). Collision unchanged.
+- The nine house fronts repainted with shingles, stonework, timber, glowing windows, hanging picture signs and a
+  shape of their own each; chimneys smoke, and windows, lanterns and the forge cast light
+  (`tools/art/build_houses.py`, which replaces the earlier Aseprite script).
 
 ## Milestone 6 art: the outdoors
 
@@ -24,7 +27,7 @@
 ## Milestone 6, step 1: maps and doors
 
 - `--scene world`: walk the town, nine building interiors, the forest path and the root caves (placeholder maps).
-- The nine town doors have house fronts with picture signs (`tools/art/aseprite/build_houses.lua`).
+- The nine town doors have house fronts with picture signs.
 - Twelve townsfolk with dialogue: one in each building and three in the street (`build_townsfolk.lua`).
   What they have already said is remembered until the game closes.
 - The nine building interiors are furnished and painted with the same stone, timber and colours as the house fronts,

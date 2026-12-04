@@ -209,6 +209,18 @@ def dress_caves(m, floors, ladders):
 
 
 LAMP_LIGHT, FOUL_LIGHT = (255, 184, 104), (96, 220, 130)
+# Where each house front smokes and glows, written by tools/art/build_houses.py.
+HOUSE_POINTS = json.loads((pathlib.Path(__file__).parent / "house_points.json").read_text(encoding="utf-8"))
+
+
+def dress_house(town, file, column):
+    """Chimney smoke, sparks and the light from windows and lanterns of the house standing at `column`."""
+    points = HOUSE_POINTS[file]
+    left, top = (column + 1) * TILE - points["width"] // 2, FLOOR * TILE - points["height"]
+    for kind in ("smoke", "embers"):
+        town.emitters += [{"kind": kind, "x": left + x, "y": top + y} for x, y in points[kind]]
+    for x, y, radius, red, green, blue, glow in points["glows"]:
+        town.light(left + x, top + y, radius, (red, green, blue), flicker=6, glow=glow)
 
 
 def dress_town(m):
@@ -235,10 +247,10 @@ def dress_town(m):
     m.light(29, floor - 101, 34, LAMP_LIGHT, flicker=8, glow=40)
     m.light(29, floor - 53, 34, LAMP_LIGHT, flicker=8, glow=40)
     # Everything stands in the gaps between the houses.
-    for name, x in (("flowers", 250), ("barrels", 468), ("crates", 905), ("bush", 1150), ("bench", 1606),
+    for name, x in (("flowers", 250), ("barrels", 478), ("crates", 898), ("bush", 1150), ("bench", 1606),
                     ("board", 1814), ("cart", 2038), ("signpost", 2078)):
         m.prop(name, x, floor)
-    for x in (272, 498, 932, 1382, 1842):
+    for x in (266, 500, 925, 1382, 1842):
         m.prop("lamp", x, floor, frames=4, ticks=7)
         m.light(x, floor - 49, 104, LAMP_LIGHT, flicker=10, glow=96)
         m.light(x, floor - 2, 52, LAMP_LIGHT, flicker=10, glow=44)      # pooled on the paving
@@ -315,6 +327,7 @@ town = Map("ROOT TOWN", 138, height=14, outdoor=True)
 for i, (file, sign, title) in enumerate(BUILDINGS):
     column = 8 + i * 14
     town.door(file, column, sign, file, "exit", facade=file)
+    dress_house(town, file, column)
     # A furnished backdrop fills the room; 14 tiles tall, so it sits 8 pixels above the view.
     room = Map(title, 24, height=14)
     room.backgrounds = [{"image": "../assets/room_" + file + ".png", "parallax_num": 1, "parallax_den": 1,
