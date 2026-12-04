@@ -71,6 +71,8 @@ private:
     void draw_enemies(Image& target, bool flying) const;  // flying ones are drawn over the hero
     void draw_shots(Image& target) const;
     void draw_status(Image& target) const;
+    void draw_boxes(Image& target) const;  // F1: what can strike and be struck
+    void meet_priest();
     void draw_banner(Image& target, const std::string& text, int y, int alpha) const;
     void draw_speech(Image& target, const MapNpc& speaker) const;
     void draw_prompt(Image& target, const std::string& label) const;
@@ -107,6 +109,7 @@ private:
     std::vector<Fallen> fallen_;
     std::vector<Floating> floating_;
     math::Rng effects_rng_{9001};  // for looks only, never the game's dice
+    bool show_boxes_ = false;
     bool boss_raged_ = false;      // the second phase has been announced
     std::string notice_;           // a message under the place name
     int notice_ticks_ = 0;

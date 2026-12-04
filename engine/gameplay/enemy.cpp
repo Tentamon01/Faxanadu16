@@ -46,8 +46,15 @@ void Enemy::enter(EnemyState next) {
     state_age_ = 0;
 }
 
+math::Rect Enemy::body() const {
+    const math::Rect me = box();
+    const int w = tuning_.body_width > 0 ? tuning_.body_width : me.w;
+    const int h = tuning_.body_height > 0 ? tuning_.body_height : me.h;
+    return math::Rect{me.x + (me.w - w) / 2, me.y + me.h - h, w, h};
+}
+
 bool Enemy::take_hit(const Hitbox& hit) {
-    if (!alive() || invuln_.active() || !hitbox_overlaps(hit, box())) return false;
+    if (!alive() || invuln_.active() || !hitbox_overlaps(hit, body())) return false;
 
     health_.take(compute_damage(hit.damage, tuning_.defence));
     invuln_.start(tuning_.invuln_ticks);

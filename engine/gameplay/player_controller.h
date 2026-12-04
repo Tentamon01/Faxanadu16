@@ -15,8 +15,10 @@ namespace fax {
 struct PlayerTuning {
     BoxShape box{6, 4, 12, 20};
     int run_speed = 32;          // max horizontal speed
+    int walk_speed = 16;         // speed until the run begins
+    int run_delay_ticks = 0;     // ticks of walking one way before running; the hero's rank sets it
     int ground_accel = 8;        // change in speed per tick on the ground
-    int air_accel = 4;           // change in speed per tick in the air
+    int air_accel = 4;           // unused: a jump cannot be steered
     int ground_friction = 8;     // slow-down per tick on the ground with no input
     int gravity = 10;            // added to fall speed per tick
     int max_fall_speed = 200;
@@ -47,6 +49,7 @@ public:
 
     const PlayerTuning& tuning() const { return tuning_; }
     void set_tuning(const PlayerTuning& tuning) { tuning_ = tuning; }
+    void set_run_delay(int ticks) { tuning_.run_delay_ticks = ticks; }
     Pos position() const { return pos_; }
     math::Rect box() const { return box_at(pos_, tuning_.box); }
     math::Coord vx() const { return vx_; }
@@ -66,6 +69,9 @@ private:
     Pos pos_;
     math::Coord vx_ = 0;
     math::Coord vy_ = 0;
+    math::Coord air_vx_ = 0;  // sideways speed fixed at takeoff
+    int stride_ = 0;          // the way walked: -1, 0 or 1
+    int stride_ticks_ = 0;
     bool on_ground_ = false;
     bool climbing_ = false;
     bool facing_left_ = false;

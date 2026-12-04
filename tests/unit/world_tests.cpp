@@ -172,10 +172,10 @@ FAX_TEST(world_every_service_has_what_it_needs) {
             if (npc.service.empty()) continue;
             offered.insert(npc.service);
             if (npc.service == "heal") FAX_CHECK(npc.fee > 0);
-            else FAX_CHECK(rpg.shops.count(npc.service.substr(5)) == 1 && !rpg.shops[npc.service.substr(5)].empty());
+            else if (npc.service != "rank") FAX_CHECK(rpg.shops.count(npc.service.substr(5)) == 1 && !rpg.shops[npc.service.substr(5)].empty());
         }
     }
-    FAX_CHECK((offered == std::set<std::string>{"heal", "shop:general", "shop:weapons", "shop:armor", "shop:magic"}));
+    FAX_CHECK((offered == std::set<std::string>{"heal", "rank", "shop:general", "shop:weapons", "shop:armor", "shop:magic"}));
 }
 
 FAX_TEST(world_a_shopkeeper_offers_the_shop_once_when_the_talk_ends) {

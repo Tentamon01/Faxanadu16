@@ -145,7 +145,7 @@ lines of the dialogue box, 280 pixels wide (a test checks this). The font has A-
 `. , : ; ! ? ' " - + = / ( ) % < >`; anything else shows as a space. `again` is optional.
 
 Optional `service` opens when the talk ends: `"shop:<name>"` (a stock listed under `shops` in the RPG file,
-`content/world/rpg.json`) or `"heal"` with a `fee` in gold.
+`content/world/rpg.json`), `"heal"` with a `fee` in gold, or `"rank"` (the priest grants the rank earned).
 
 Maps may have `enemies`: `[ { "enemy": "../enemies/grunt.json", "x": 400, "y": 152 } ]`, with the path
 relative to the map and x, y the sprite's top-left in pixels.
@@ -171,6 +171,7 @@ and must be an integer within the range the loader enforces.
 - `box` is the collision box in whole pixels, relative to the sprite's top-left corner.
 - Speeds and accelerations are in 1/16 pixel units per logic tick (60 ticks per second). `run_speed` 32 is 2 px per tick.
 - Times are logic ticks. `jump_cut_speed` must not exceed `jump_speed`.
+- `walk_speed` (optional): the speed before momentum builds; half of `run_speed` if absent. How long the walk lasts is the rank's `run_delay`.
 - Ranges: `box` values 0..256 (width and height at least 1); speeds 0..4096 (see the loader for each field); ticks 0..600 (`drop_through_ticks` at least 1).
 - A jump with `jump_speed` 112 and `gravity` 10 rises about 39 px.
 
@@ -180,6 +181,7 @@ One enemy type. Example: `content/test/enemies/grunt.json`; the game's own are i
 
 - `name` (required, text), `box` and `hitbox` (`offset_x`, `offset_y`, `width`, `height`). `box` is the collision box relative to the sprite's top-left. `hitbox` is the attack box relative to the collision box's top-left and mirrors when the enemy faces left.
 - Required integers: `max_hp` (1..999), `defence` (0..99), `attack_power`, `contact_damage`, `patrol_speed`, `chase_speed`, `gravity` (0 = flying), `max_fall_speed`, `aggro_range`, `attack_range`, `windup_ticks`, `attack_ticks` (at least 1), `recover_ticks`, `hurt_ticks` (at least 1), `invuln_ticks`, `knockback_x`, `knockback_y`.
+- `body_width`, `body_height` (optional, 0..256): what blows and the hero touch, standing on the middle of the bottom of `box`; 0 means the box itself.
 - `sprite` (optional): path, relative to the enemy file, of a sprite sheet with `move` and `attack` clips. Sprites face right; each cell is centred on the collision box with the bottom edges aligned. In the world, optional `windup` and `hurt` clips play during those states (without `windup`, the attack pose flickers as the warning); `windup`, `attack` and `hurt` start when the state does.
 - `experience` and `gold` (optional, 0..99999): awarded when the player defeats the enemy.
 - `drop` (optional item id) and `drop_chance_pct` (0..100): the item the enemy may leave behind.
@@ -206,9 +208,9 @@ Example: `content/test/rpg/rpg.json`.
 
 - `items`: each has `id`, `name`, `category` (`weapon`, `armor`, `shield`, `magic` or `consumable`) and `price`; optional `attack`, `defence`, `power`, `mana_cost`, `heal`, `restore`, `max_stack`, `icon` (cell of the interface
   icons; 8, a bag, if absent) and, for magic, `shot` (row of the spell pictures).
-- `ranks`: `name`, `experience`, `max_hp`, `max_mana`, `attack`, `defence`. The first needs 0 experience; each later one more.
+- `ranks`: `name`, `experience`, `max_hp`, `max_mana`, and optional `gold` (carried at the start and after a death) and `run_delay` (ticks of walking before the run, default 72). The first needs 0 experience; each later one more.
 - `shop`: item ids for sale. `sell_percent`: share of the price paid when selling.
-- `start`: `gold`, `equipment` (item ids) and `items` (item ids).
+- `start`: `equipment` (item ids) and `items` (item ids).
 
 ## Interface pictures
 

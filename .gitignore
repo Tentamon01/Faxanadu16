@@ -19,3 +19,4 @@ Thumbs.db
 
 # Third-party debug symbols (large; regenerate by re-downloading the SDL release)
 *.pdb
+config/rpg_your_save_*.json

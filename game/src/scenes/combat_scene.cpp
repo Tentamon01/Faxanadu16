@@ -197,7 +197,7 @@ void CombatScene::refresh_hero_art() {
 
 void CombatScene::reward_if_defeated(const Enemy& enemy) {
     if (enemy.alive()) return;
-    character_.gain_experience(rpg_, enemy.tuning().experience);
+    character_.gain_experience(enemy.tuning().experience);
     character_.gold += enemy.tuning().gold;
     if (!enemy.tuning().drop.empty() && rng_.range(1, 100) <= enemy.tuning().drop_chance_pct) {
         const math::Rect b = enemy.box();

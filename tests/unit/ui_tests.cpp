@@ -146,6 +146,9 @@ FAX_TEST(battle_a_spell_takes_its_picture_from_the_equipped_magic) {
     battle.enter(walker.map_path(), walker.map());
     battle.update(InputState{action_bit(Action::Magic), action_bit(Action::Magic)}, walker.map().tilemap,
                   walker.mutable_player(), hero, rpg, 24);
+    for (int i = 0; i < Battle::kCastRelease; ++i) {  // the spell leaves the hand partway into the cast
+        battle.update(InputState{}, walker.map().tilemap, walker.mutable_player(), hero, rpg, 24);
+    }
     FAX_REQUIRE(battle.projectiles().size() == 1);
     FAX_CHECK(battle.projectiles().front().shot == rpg.find("flame")->shot);
     FAX_CHECK(rpg.find("flame")->shot != rpg.find("spark")->shot);

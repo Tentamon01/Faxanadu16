@@ -4,6 +4,11 @@ Status as of the Milestone 6 redraw. Items are removed when fixed; new items go 
 
 ## Open
 
+00000000000. **Ranks and movement**
+   - The gold and run-wait numbers for each rank are placeholders.
+   - Jumps from a walk are shorter than from a run; the maps have not been played through to check every gap.
+   - Walking, committed jumps and casting have been checked by tests and pictures, not played in a live window.
+
 0000000000. **Hero editor**
    - Checked by unit tests and pictures; the mouse and typing have not been tried in a live window.
    - Only the hero. No skills learned by level, no classes, and the hero's pictures are not editable.

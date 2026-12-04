@@ -22,7 +22,7 @@ constexpr std::size_t kNameLength = 14;
 constexpr std::size_t kHistory = 64;
 constexpr math::Rect kGraph{20, 52, 344, 112};
 
-constexpr const char* kStatNames[] = {"EXP", "HP", "MP", "Attack", "Defence"};
+constexpr const char* kStatNames[] = {"EXP", "HP", "MP", "Gold", "Run wait"};
 
 // Characters the game's font can draw.
 bool printable(char c) {
@@ -167,9 +167,6 @@ void EditorScene::layout_hero() {
     labels_.push_back({20, 50, "Start level", false});
     number({96, 46, 50, 14}, "level", sheet_.start_level, [this](int v) { sheet_.start_level = v; }, 1,
            static_cast<int>(sheet_.levels.size()));
-    labels_.push_back({20, 66, "Gold", false});
-    number({96, 62, 50, 14}, "gold", sheet_.gold, [this](int v) { sheet_.gold = v; }, 0, 9999999);
-
     const char* slots[] = {"Weapon", "Armor", "Shield", "Magic"};
     for (std::size_t s = 0; s < kEquipSlots; ++s) {
         const int y = 82 + static_cast<int>(s) * 16;
@@ -214,7 +211,7 @@ void EditorScene::layout_hero() {
 void EditorScene::layout_levels() {
     const int count = static_cast<int>(sheet_.levels.size());
     scroll_ = std::clamp(scroll_, 0, std::max(0, count - kRows));
-    const char* heads[] = {"Lv", "Title", "EXP", "HP", "MP", "ATK", "DEF"};
+    const char* heads[] = {"Lv", "Title", "EXP", "HP", "MP", "Gold", "Wait"};
     const int xs[] = {14, 34, 136, 194, 234, 274, 314};
     for (int i = 0; i < 7; ++i) labels_.push_back({xs[i] + 2, 29, heads[i], true});
     for (int row = 0; row < std::min(kRows, count - scroll_); ++row) {
@@ -273,7 +270,7 @@ void EditorScene::layout_movement() {
         int high;
     } rows[] = {{"Run speed", &m.run_speed, 0, 1024},
                 {"Ground accel.", &m.ground_accel, 1, 1024},
-                {"Air accel.", &m.air_accel, 1, 1024},
+                {"Walk speed", &m.walk_speed, 1, 1024},
                 {"Friction", &m.ground_friction, 1, 1024},
                 {"Gravity", &m.gravity, 0, 1024},
                 {"Fastest fall", &m.max_fall_speed, 1, 4096},

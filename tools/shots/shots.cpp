@@ -59,6 +59,7 @@ fax::Action action_for(char key) {
         case 'c': return fax::Action::Magic;
         case 'v': return fax::Action::Item;
         case 'e': return fax::Action::Start;
+        case 'f': return fax::Action::Debug;
         case 's': return fax::Action::Setup;
         default: throw std::runtime_error(std::format("unknown key '{}'", key));
     }

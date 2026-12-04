@@ -46,6 +46,7 @@ FAX_TEST(levels_can_be_added_up_to_99_and_experience_always_rises) {
 FAX_TEST(a_curve_runs_from_the_first_level_to_the_last) {
     HeroSheet sheet = world_sheet();
     while (sheet.levels.size() < 5) add_level(sheet);
+    while (sheet.levels.size() > 5) remove_level(sheet);
     set_stat(sheet, 0, LevelStat::Hp, 10);
     set_stat(sheet, 4, LevelStat::Hp, 50);
     shape_curve(sheet, LevelStat::Hp, 1.0);
@@ -64,7 +65,7 @@ FAX_TEST(a_saved_hero_loads_back_and_starts_at_the_chosen_level) {
     HeroSheet sheet = world_sheet();
     sheet.name = "Aren";
     sheet.start_level = 3;
-    sheet.gold = 777;
+    set_stat(sheet, 2, LevelStat::Gold, 777);
     sheet.movement.run_speed = 40;
     set_stat(sheet, 2, LevelStat::Hp, 33);
     std::string error;
@@ -74,7 +75,7 @@ FAX_TEST(a_saved_hero_loads_back_and_starts_at_the_chosen_level) {
     PlayerTuning moved;
     FAX_REQUIRE(load_rpg_data(rpg, data, error));
     FAX_REQUIRE(load_player_tuning(tuning, moved, error));
-    FAX_CHECK(data.hero_name == "Aren" && data.start_gold == 777 && moved.run_speed == 40);
+    FAX_CHECK(data.hero_name == "Aren" && data.ranks[2].gold == 777 && moved.run_speed == 40);
     FAX_CHECK(!data.shops.empty());  // the rest of the file is kept
     const Character hero(data);
     FAX_CHECK(hero.rank_index(data) == 2 && hero.hp.max == 33 && hero.hp.current == 33);

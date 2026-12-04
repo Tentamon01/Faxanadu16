@@ -250,6 +250,16 @@ CLIMB = (
     climbing(REACHING, PULLING, PUSHING, LIFTING, dy=-1, swing=0),
 )
 
+# Casting: the free hand is drawn in to the chest, then thrust out, palm first, as the spell leaves it.
+CAST = (
+    dict(dx=-2, legs=((0.4, 0.05), (-0.35, -0.5)), hand=[26, 24], blade=1.9, backhand=[12, 18],
+         sheathed_hand=[20, 27], sheathed_backhand=[12, 18]),
+    dict(dx=2, legs=((0.7, 0.0), (-0.5, -0.6)), hand=[24, 27], blade=2.1, backhand=[30, 17], trail=5,
+         sheathed_hand=[15, 26], sheathed_backhand=[30, 17], shoulders=REACH),
+    dict(dx=1, legs=((0.6, 0.0), (-0.45, -0.55)), hand=[25, 26], blade=2.0, backhand=[28, 18], trail=3,
+         sheathed_hand=[17, 26], sheathed_backhand=[28, 18], shoulders=REACH),
+)
+
 
 def listed(poses):
     """A copy of one of the poses, so that solving it leaves the table alone."""
@@ -259,7 +269,8 @@ def listed(poses):
 
 
 CLIPS = (("idle", 4, idle), ("walk", 8, walk), ("attack", 6, listed(ATTACK)), ("hurt", 3, listed(HURT)),
-         ("run", 10, run), ("jump", 3, listed(JUMP)), ("land", 1, listed(LAND)), ("climb", 4, listed(CLIMB)))
+         ("run", 10, run), ("jump", 3, listed(JUMP)), ("land", 1, listed(LAND)), ("climb", 4, listed(CLIMB)),
+         ("cast", 3, listed(CAST)))
 
 
 def solved_poses(facing, sheathed=False):
@@ -840,6 +851,7 @@ def animations():
     out["fall"] = {"loop": False, "frames": ticks(spans["jump"][2:], 4)}
     out["land"] = {"loop": False, "frames": ticks(spans["land"], 6)}
     out["climb"] = {"loop": True, "frames": ticks(spans["climb"], 7)}
+    out["cast"] = {"loop": False, "frames": [{"cell": c, "ticks": t} for c, t in zip(spans["cast"], (8, 6, 6))]}
     return out
 
 

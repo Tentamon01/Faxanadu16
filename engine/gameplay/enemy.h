@@ -17,6 +17,8 @@ struct EnemyTuning {
     std::string sprite;  // sprite sheet path with "move" and "attack" clips; empty = no art
     BoxShape box{0, 0, 12, 14};
     BoxShape hitbox{12, 2, 10, 10};
+    int body_width = 0;   // what blows and the hero meet, standing on the middle of the box's floor;
+    int body_height = 0;  // 0: the box itself
     int max_hp = 3;
     int experience = 0;       // awarded to the player on defeat
     int gold = 0;
@@ -57,6 +59,7 @@ public:
 
     // Applies a hit if it overlaps and the enemy is not invulnerable. Returns true if it landed.
     bool take_hit(const Hitbox& hit);
+    math::Rect body() const;  // the part that can be struck, sized to the picture
 
     bool alive() const { return state_ != EnemyState::Dead; }
     bool attack_active() const { return state_ == EnemyState::Attack; }

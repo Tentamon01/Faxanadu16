@@ -755,8 +755,8 @@ bool load_map_asset(const std::string& path, MapAsset& out, std::string& error) 
             if (item.contains("again") && !pages("again", npc.again)) return false;
             if (item.contains("service")) {
                 if (!get_string(item, "service", npc.service, at, error)) return false;
-                if (npc.service != "heal" && npc.service.rfind("shop:", 0) != 0) {
-                    error = at.child("service").error("must be \"heal\" or \"shop:<name>\"");
+                if (npc.service != "heal" && npc.service != "rank" && npc.service.rfind("shop:", 0) != 0) {
+                    error = at.child("service").error("must be \"heal\", \"rank\" or \"shop:<name>\"");
                     return false;
                 }
             }
@@ -835,6 +835,7 @@ bool load_player_tuning(const std::string& path, PlayerTuning& out, std::string&
     if (!get_int(doc, "climb_speed", 1, 1024, t.climb_speed, root, error)) return false;
     if (!get_int(doc, "drop_through_ticks", 1, 600, t.drop_through_ticks, root, error)) return false;
     if (!get_int(doc, "landing_ticks", 0, 600, t.landing_ticks, root, error)) return false;
+    if (!get_int_or(doc, "walk_speed", 1, 1024, t.run_speed / 2, t.walk_speed, root, error)) return false;
 
     if (t.jump_cut_speed > t.jump_speed) {
         error = root.child("jump_cut_speed").error(std::format("must not exceed jump_speed ({})", t.jump_speed));
@@ -893,6 +894,8 @@ bool load_enemy_tuning(const std::string& path, EnemyTuning& out, std::string& e
     if (!get_int(doc, "knockback_x", -1024, 1024, t.knockback_x, root, error)) return false;
     if (!get_int(doc, "knockback_y", -4096, 4096, t.knockback_y, root, error)) return false;
 
+    if (!get_int_or(doc, "body_width", 0, 256, 0, t.body_width, root, error)) return false;
+    if (!get_int_or(doc, "body_height", 0, 256, 0, t.body_height, root, error)) return false;
     if (!get_int_or(doc, "experience", 0, 99999, 0, t.experience, root, error)) return false;
     if (!get_int_or(doc, "gold", 0, 99999, 0, t.gold, root, error)) return false;
     if (doc.contains("drop") && !get_string(doc, "drop", t.drop, root, error)) return false;
@@ -1025,8 +1028,8 @@ bool load_rpg_data(const std::string& path, RpgData& out, std::string& error) {
             !get_int(v, "experience", 0, 999999, rank.experience, at, error) ||
             !get_int(v, "max_hp", 1, 999, rank.max_hp, at, error) ||
             !get_int(v, "max_mana", 0, 999, rank.max_mana, at, error) ||
-            !get_int(v, "attack", 0, 999, rank.attack, at, error) ||
-            !get_int(v, "defence", 0, 99, rank.defence, at, error)) {
+            !get_int_or(v, "gold", 0, 9999999, 0, rank.gold, at, error) ||
+            !get_int_or(v, "run_delay", 0, 600, 72, rank.run_delay, at, error)) {
             return false;
         }
         const bool ordered = data.ranks.empty() ? rank.experience == 0
@@ -1056,8 +1059,7 @@ bool load_rpg_data(const std::string& path, RpgData& out, std::string& error) {
     const json* start = nullptr;
     if (!get_object(doc, "start", start, root, error)) return false;
     const Loc at = root.child("start");
-    if (!get_int(*start, "gold", 0, 9999999, data.start_gold, at, error) ||
-        !get_item_ids(*start, "equipment", data, data.start_equipment, at, error) ||
+    if (!get_item_ids(*start, "equipment", data, data.start_equipment, at, error) ||
         !get_item_ids(*start, "items", data, data.start_items, at, error)) {
         return false;
     }

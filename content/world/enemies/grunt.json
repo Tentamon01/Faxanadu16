@@ -7,6 +7,7 @@
   "hitbox": { "offset_x": 10, "offset_y": 2, "width": 10, "height": 10 },
   "experience": 100, "gold": 20,
   "drop": "red_potion", "drop_chance_pct": 35,
+  "body_width": 16, "body_height": 30,
   "max_hp": 3, "defence": 0, "attack_power": 2, "contact_damage": 1,
   "patrol_speed": 12, "chase_speed": 24, "gravity": 10, "max_fall_speed": 200,
   "aggro_range": 96, "attack_range": 18,

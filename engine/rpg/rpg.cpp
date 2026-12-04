@@ -49,7 +49,6 @@ int Inventory::count(std::string_view id) const {
 }
 
 Character::Character(const RpgData& data) {
-    gold = data.start_gold;
     for (const std::string& id : data.start_equipment) {
         const ItemDef* item = data.find(id);
         if (item && item->category != ItemCategory::Consumable) {
@@ -60,8 +59,10 @@ Character::Character(const RpgData& data) {
         if (const ItemDef* item = data.find(id)) inventory.add(*item);
     }
     if (data.start_level > 1 && static_cast<std::size_t>(data.start_level) <= data.ranks.size()) {
-        experience = data.ranks[static_cast<std::size_t>(data.start_level - 1)].experience;
+        rank_ = static_cast<std::size_t>(data.start_level - 1);
+        experience = data.ranks[rank_].experience;
     }
+    if (!data.ranks.empty()) gold = data.ranks[rank_index(data)].gold;
     restore_all(data);
 }
 
@@ -70,11 +71,28 @@ const std::string& Character::equipped(ItemCategory slot) const {
 }
 
 std::size_t Character::rank_index(const RpgData& data) const {
-    std::size_t index = 0;
-    for (std::size_t i = 0; i < data.ranks.size(); ++i) {
-        if (experience >= data.ranks[i].experience) index = i;
-    }
-    return index;
+    return data.ranks.empty() ? 0 : std::min(rank_, data.ranks.size() - 1);
+}
+
+bool Character::can_rank_up(const RpgData& data) const {
+    const std::size_t next = rank_index(data) + 1;
+    return next < data.ranks.size() && experience >= data.ranks[next].experience;
+}
+
+bool Character::rank_up(const RpgData& data) {
+    if (!can_rank_up(data)) return false;
+    const int old_hp = hp.max;
+    const int old_mana = mana.max;
+    while (can_rank_up(data)) rank_ = rank_index(data) + 1;
+    refresh_maximums(data);
+    hp.current = std::min(hp.max, hp.current + std::max(0, hp.max - old_hp));
+    mana.current = std::min(mana.max, mana.current + std::max(0, mana.max - old_mana));
+    return true;
+}
+
+void Character::revive(const RpgData& data) {
+    if (!data.ranks.empty()) gold = data.ranks[rank_index(data)].gold;
+    restore_all(data);
 }
 
 Stats Character::stats(const RpgData& data) const {
@@ -83,8 +101,6 @@ Stats Character::stats(const RpgData& data) const {
         const Rank& rank = data.ranks[rank_index(data)];
         out.max_hp = rank.max_hp;
         out.max_mana = rank.max_mana;
-        out.attack = rank.attack;
-        out.defence = rank.defence;
     }
     for (const std::string& id : equipment_) {
         const ItemDef* item = data.find(id);
@@ -121,17 +137,7 @@ HealResult Character::pay_for_healing(const RpgData& data, int fee) {
     return HealResult::Healed;
 }
 
-bool Character::gain_experience(const RpgData& data, int amount) {
-    const std::size_t before = rank_index(data);
-    experience += std::max(0, amount);
-    if (rank_index(data) == before) return false;
-    const int old_hp = hp.max;
-    const int old_mana = mana.max;
-    refresh_maximums(data);
-    hp.current = std::min(hp.max, hp.current + std::max(0, hp.max - old_hp));
-    mana.current = std::min(mana.max, mana.current + std::max(0, mana.max - old_mana));
-    return true;
-}
+void Character::gain_experience(int amount) { experience += std::max(0, amount); }
 
 bool Character::equip(const RpgData& data, std::string_view id) {
     const ItemDef* item = data.find(id);

@@ -248,6 +248,13 @@ FAX_TEST(real_enemy_files_load) {
     FAX_CHECK(boss.phase2_speed_pct == 150);
 }
 
+FAX_TEST(world_enemies_have_a_body_fitted_to_their_picture) {
+    EnemyTuning grunt;
+    std::string error;
+    FAX_REQUIRE(load_enemy_tuning("content/world/enemies/grunt.json", grunt, error));
+    FAX_CHECK(grunt.body_width == 16 && grunt.body_height == 30);
+}
+
 FAX_TEST(real_encounter_loads_map_and_four_spawns) {
     EncounterAsset encounter;
     std::string error;

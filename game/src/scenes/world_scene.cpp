@@ -426,13 +426,6 @@ void WorldScene::show_events() {
                     particles_.emit(p);
                 }
                 break;
-            case BattleEventKind::RankUp: {
-                notice_ = std::format("You are now a {}.", rpg_.ranks[character_.rank_index(rpg_)].name);
-                notice_ticks_ = 180;
-                const math::Rect body = walker_.player().box();
-                spray(body.x + body.w / 2, body.y, 48, Color{255, 232, 150, 255}, Color{196, 128, 44, 255});
-                break;
-            }
         }
     }
 }
@@ -545,7 +538,6 @@ bool WorldScene::save_hero_sheet(const HeroSheet& sheet, bool restart, std::stri
     // Item definitions are unchanged, and the editor holds a reference to them, so they stay where they are.
     rpg_.ranks = data.ranks;
     rpg_.start_level = data.start_level;
-    rpg_.start_gold = data.start_gold;
     rpg_.start_equipment = data.start_equipment;
     rpg_.start_items = data.start_items;
     rpg_.hero_name = data.hero_name;
@@ -557,6 +549,40 @@ bool WorldScene::save_hero_sheet(const HeroSheet& sheet, bool restart, std::stri
     }
     refresh_hero_art();
     return true;
+}
+
+void WorldScene::meet_priest() {
+    if (character_.rank_up(rpg_)) {
+        notice_ = std::format("You are now a {}.", rpg_.ranks[character_.rank_index(rpg_)].name);
+    } else {
+        const std::size_t next = character_.rank_index(rpg_) + 1;
+        notice_ = next < rpg_.ranks.size()
+                      ? std::format("{} more experience is needed.", rpg_.ranks[next].experience - character_.experience)
+                      : std::string("There is no higher rank.");
+    }
+    notice_ticks_ = 180;
+}
+
+void WorldScene::draw_boxes(Image& target) const {
+    const auto outline = [&](const math::Rect& r, Color color) {
+        const int x = r.x - camera_.x();
+        const int y = r.y - camera_.y();
+        draw::fill_rect(target, math::Rect{x, y, r.w, 1}, color);
+        draw::fill_rect(target, math::Rect{x, y + r.h - 1, r.w, 1}, color);
+        draw::fill_rect(target, math::Rect{x, y, 1, r.h}, color);
+        draw::fill_rect(target, math::Rect{x + r.w - 1, y, 1, r.h}, color);
+    };
+    outline(Battle::hero_body(walker_.player()), Color{80, 255, 120, 255});
+    if (battle_.swinging()) {
+        const int reach = look_.weapon(character_.equipped(ItemCategory::Weapon)).reach;
+        outline(Battle::sword_box(walker_.player(), reach), Color{255, 230, 80, 255});
+    }
+    for (const Enemy& e : battle_.enemies()) {
+        if (!e.alive()) continue;
+        outline(e.body(), Color{255, 80, 80, 255});
+        if (e.attack_active()) outline(e.attack_hitbox().rect, Color{255, 230, 80, 255});
+    }
+    for (const Projectile& p : battle_.projectiles()) outline(p.rect(), Color{255, 230, 80, 255});
 }
 
 void WorldScene::update(const InputState& input, SceneCommands& commands) {
@@ -582,11 +608,19 @@ void WorldScene::update(const InputState& input, SceneCommands& commands) {
     const bool was_talking = walker_.speaker() != nullptr;
     if (notice_ticks_ > 0) --notice_ticks_;
     if (arrival_ticks_ > 0) --arrival_ticks_;
-    if (!walker_.update(input, error)) throw std::runtime_error(error);
+    InputState walking = input;
+    if (battle_.casting() && walker_.player().on_ground()) {
+        walking.held &= ~(action_bit(Action::Left) | action_bit(Action::Right) | action_bit(Action::Jump));
+        walking.pressed &= ~action_bit(Action::Jump);
+    }
+    if (!walker_.update(walking, error)) throw std::runtime_error(error);
     if (walker_.map_changes() != seen_changes_) reset_camera();
     if (const MapNpc* npc = walker_.take_service()) {
         menu_open_ = true;
-        if (npc->service == "heal") {
+        if (npc->service == "rank") {
+            menu_open_ = false;
+            meet_priest();
+        } else if (npc->service == "heal") {
             commands.push(std::make_unique<HealScene>(*this, rpg_, character_, art_, *npc, keyboard_));
         } else {
             const auto stock = rpg_.shops.find(npc->service.substr(5));
@@ -595,6 +629,8 @@ void WorldScene::update(const InputState& input, SceneCommands& commands) {
         }
         return;
     }
+    if (input.just_pressed(Action::Debug)) show_boxes_ = !show_boxes_;
+    walker_.mutable_player().set_run_delay(rpg_.ranks[character_.rank_index(rpg_)].run_delay);
 
     // Time stands still for a fight while talking or passing through a door.
     if (!was_talking && !walker_.speaker() && walker_.fade() == 0) {
@@ -602,7 +638,7 @@ void WorldScene::update(const InputState& input, SceneCommands& commands) {
         battle_.update(input, walker_.map().tilemap, walker_.mutable_player(), character_, rpg_, reach);
         show_events();
         if (!character_.hp.alive()) {
-            character_.restore_all(rpg_);
+            character_.revive(rpg_);
             if (!walker_.start(start_map_, error)) throw std::runtime_error(error);
             reset_camera();
             notice_ = "You fell. You wake in town.";
@@ -611,7 +647,10 @@ void WorldScene::update(const InputState& input, SceneCommands& commands) {
     }
 
     const PlayerState pose = walker_.speaker() ? PlayerState::Idle : walker_.player().state();
-    anim_.play(look_.base.animations.find(clip_name(pose)));
+    const bool strolling = pose == PlayerState::Run &&
+                           std::abs(walker_.player().vx()) <= walker_.player().tuning().walk_speed &&
+                           look_.base.animations.find("walk");
+    anim_.play(look_.base.animations.find(strolling ? "walk" : clip_name(pose)));
     // Hanging still on a ladder, the hero holds the pose.
     if (pose != PlayerState::Climb || walker_.player().vy() != 0) anim_.update();
     follow_player();
@@ -674,7 +713,8 @@ void WorldScene::render(Image& target, const FrameInfo&) {
 
     const math::Rect body = walker_.player().box();
     // On a ladder the hero faces it and is seen from behind, whichever way they faced; a swing turns them side on.
-    const bool behind = walker_.player().climbing() && !battle_.swinging() && !look_.layers_from_behind.empty();
+    const bool behind = walker_.player().climbing() && !battle_.swinging() && !battle_.casting() &&
+                        !look_.layers_from_behind.empty();
     const bool left = walker_.player().facing_left() && !behind;
     // The weapon is put away in safe places and on ladders, but a swing always shows it.
     const bool sheathed = (map.safe || walker_.player().climbing()) && !battle_.swinging();
@@ -697,6 +737,8 @@ void WorldScene::render(Image& target, const FrameInfo&) {
         cell = pose_at("hurt", Battle::kHurtPoseTicks - battle_.hurt_ticks());
     } else if (battle_.swinging()) {
         cell = pose_at("attack", battle_.swing_ticks());
+    } else if (battle_.casting() && !behind) {
+        cell = pose_at("cast", battle_.cast_ticks());
     }
     const bool blink = battle_.invulnerable() && battle_.hurt_ticks() == 0 && (ticks_ / 3) % 2 == 0;
     CellStyle hero_style;
@@ -709,6 +751,16 @@ void WorldScene::render(Image& target, const FrameInfo&) {
                                body.bottom() - look_.anchor_y - cam_y, left, hero_style);
     }
     draw_enemies(target, true);
+    // Light gathers in the free hand until the spell leaves it.
+    if (battle_.casting() && battle_.cast_ticks() < Battle::kCastRelease) {
+        const int x = body.x + body.w / 2 + (walker_.player().facing_left() ? -3 : 3) - cam_x;
+        const int y = body.bottom() - 25 - cam_y;
+        const int size = 1 + battle_.cast_ticks() / 2;
+        draw::fill_rect(target, math::Rect{x - size, y, size * 2 + 1, 1}, Color{190, 225, 255, 255});
+        draw::fill_rect(target, math::Rect{x, y - size, 1, size * 2 + 1}, Color{190, 225, 255, 255});
+        draw::fill_rect(target, math::Rect{x - 1, y - 1, 3, 3}, Color{255, 255, 255, 255});
+    }
+    if (show_boxes_) draw_boxes(target);
 
     draw_props(target, true);
     for (const BackgroundLayer& layer : map.backgrounds) {

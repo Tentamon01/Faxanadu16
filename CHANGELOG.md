@@ -1,5 +1,15 @@
 # Changelog
 
+## Ranks, momentum, committed jumps, casting
+
+- A rank is taken by talking to the priest in the church, once there is enough experience. It shortens the
+  walk before the run and sets the gold the hero starts with after a death. Attack and defence come only from
+  equipment, and the game's ranks no longer raise HP or MP.
+- The hero walks about 1.2 seconds before gaining speed at the first rank; turning or stopping starts again.
+- A jump keeps its direction until landing, as does walking off a ledge.
+- Casting has its own animation. The spell leaves the hand partway through, and a hit breaks the cast.
+- Hitboxes follow the pictures. F1 draws them.
+
 ## Hero editor (F3 in the world)
 
 - Mouse-driven. Hero: name, starting level, gold, equipment and items. Levels: up to 99, each with a title,

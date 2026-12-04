@@ -23,11 +23,11 @@ struct Pickup {
 };
 
 // Something that happened during the last update, for the view to show.
-enum class BattleEventKind : std::uint8_t { EnemyHit, EnemyDefeated, SpellImpact, HeroHurt, PickupTaken, RankUp };
+enum class BattleEventKind : std::uint8_t { EnemyHit, EnemyDefeated, SpellImpact, HeroHurt, PickupTaken };
 
 struct BattleEvent {
     BattleEventKind kind = BattleEventKind::EnemyHit;
-    int x = 0;       // world pixels; unused for RankUp
+    int x = 0;       // world pixels
     int y = 0;
     int enemy = -1;  // EnemyHit and EnemyDefeated: index in enemies()
     int shot = 0;    // SpellImpact: which spell picture
@@ -49,6 +49,13 @@ public:
     static constexpr int kManaRegenTicks = 120;
     static constexpr int kMagicSpeed = 48;
     static constexpr int kMagicTicks = 60;
+    static constexpr int kCastDuration = 20;
+    static constexpr int kCastRelease = 8;  // the spell leaves the hand this far into the cast
+    static constexpr int kHeroHeight = 44;  // of the hero as drawn; the box that walks is shorter
+
+    // What can be struck: as wide as the walking box, as tall as the picture.
+    static math::Rect hero_body(const PlayerController& player);
+    static math::Rect sword_box(const PlayerController& player, int reach);
 
     void enter(const std::string& map_path, const MapAsset& map);
 
@@ -63,6 +70,8 @@ public:
     const std::vector<Pickup>& pickups() const { return pickups_; }
     const std::vector<BattleEvent>& events() const { return events_; }  // from the last update
     bool swinging() const { return melee_.in_progress(); }
+    bool casting() const { return cast_ticks_ >= 0; }
+    int cast_ticks() const { return cast_ticks_; }  // since the cast started
     int swing_ticks() const { return swing_ticks_; }  // since the swing started
     int hurt_ticks() const { return hurt_ticks_; }    // left in the hurt pose
     bool invulnerable() const { return invuln_.active(); }
@@ -71,7 +80,7 @@ private:
     void hurt(Character& hero, const RpgData& rpg, PlayerController& player, int damage, math::Coord kx,
               math::Coord ky);
     // Pays for the enemy at this index if it has just been defeated.
-    void reward(std::size_t enemy, Character& hero, const RpgData& rpg);
+    void reward(std::size_t enemy, Character& hero);
 
     std::string map_path_;
     bool safe_ = false;  // the map's own
@@ -87,6 +96,7 @@ private:
     int swing_ticks_ = 0;
     int hurt_ticks_ = 0;
     int mana_regen_ = 0;
+    int cast_ticks_ = -1;  // not casting
 };
 
 }  // namespace fax

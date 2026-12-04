@@ -105,7 +105,7 @@ FAX_TEST(battle_leaves_the_sword_sheathed_in_town_and_in_houses) {
     }
 }
 
-FAX_TEST(battle_reports_the_blow_the_defeat_the_drop_taken_and_the_new_rank) {
+FAX_TEST(battle_reports_the_blow_the_defeat_the_drop_taken_and_keeps_the_rank) {
     Setup s;
     FAX_REQUIRE(s.start("content/world/maps/forest.json"));
     MapAsset single = s.walker.map();
@@ -113,7 +113,7 @@ FAX_TEST(battle_reports_the_blow_the_defeat_the_drop_taken_and_the_new_rank) {
     EnemyTuning& tuning = single.enemies[0].enemy;
     tuning.max_hp = 1;
     tuning.contact_damage = tuning.attack_power = tuning.aggro_range = tuning.patrol_speed = 0;
-    tuning.experience = 100000;  // enough for a new rank
+    tuning.experience = 100000;  // enough for a higher rank, which only a priest bestows
     tuning.drop = "red_potion";
     tuning.drop_chance_pct = 100;
     const math::Rect pb = s.walker.player().box();
@@ -121,11 +121,10 @@ FAX_TEST(battle_reports_the_blow_the_defeat_the_drop_taken_and_the_new_rank) {
     single.enemies[0].y = pb.bottom() - tuning.box.height;
     s.battle.enter("test/report", single);
 
-    bool hit = false, defeated = false, rank = false;
+    bool hit = false, defeated = false;
     for (int i = 0; i < 200 && !defeated; ++i) {
         s.tick(i % 40 == 30 ? press(Action::Attack) : InputState{});
         hit = hit || happened(s.battle, BattleEventKind::EnemyHit);
-        rank = rank || happened(s.battle, BattleEventKind::RankUp);
         for (const BattleEvent& event : s.battle.events()) {
             if (event.kind != BattleEventKind::EnemyDefeated) continue;
             defeated = true;
@@ -133,7 +132,8 @@ FAX_TEST(battle_reports_the_blow_the_defeat_the_drop_taken_and_the_new_rank) {
             FAX_CHECK(s.battle.enemies()[0].box().contains(event.x, event.y));
         }
     }
-    FAX_CHECK(hit && defeated && rank);
+    FAX_CHECK(hit && defeated);
+    FAX_CHECK(s.hero.experience >= 100000);
     FAX_REQUIRE(s.battle.pickups().size() == 1);
     s.tick(InputState{});
     FAX_CHECK(!happened(s.battle, BattleEventKind::EnemyDefeated));  // said once
@@ -157,7 +157,12 @@ FAX_TEST(battle_reports_a_spell_ending_and_the_hero_hurt) {
     single.enemies = {single.enemies.front()};
     single.enemies[0].x = single.tilemap.pixel_width() - 200;  // far away
     s.battle.enter("test/spell", single);
+    s.hero.gold = 1000;
+    s.hero.buy(s.rpg, "spark");  // the game data may or may not start the hero with it
+    FAX_REQUIRE(s.hero.equip(s.rpg, "spark"));
     s.tick(press(Action::Magic));
+    FAX_CHECK(s.battle.casting() && s.battle.projectiles().empty());
+    for (int i = 0; i < Battle::kCastRelease; ++i) s.tick(InputState{});
     FAX_REQUIRE(s.battle.projectiles().size() == 1);
     int impacts = 0;
     for (int i = 0; i < Battle::kMagicTicks + 5; ++i) {

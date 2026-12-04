@@ -78,32 +78,32 @@
       "experience": 0,
       "max_hp": 6,
       "max_mana": 5,
-      "attack": 0,
-      "defence": 0
+      "gold": 100,
+      "run_delay": 72
     },
     {
       "name": "Squire",
       "experience": 300,
       "max_hp": 8,
       "max_mana": 6,
-      "attack": 1,
-      "defence": 0
+      "gold": 200,
+      "run_delay": 54
     },
     {
       "name": "Warden",
       "experience": 1200,
       "max_hp": 10,
       "max_mana": 7,
-      "attack": 1,
-      "defence": 1
+      "gold": 350,
+      "run_delay": 36
     },
     {
       "name": "Champion",
       "experience": 3000,
       "max_hp": 12,
       "max_mana": 8,
-      "attack": 2,
-      "defence": 1
+      "gold": 500,
+      "run_delay": 18
     }
   ],
   "shop": [
@@ -116,7 +116,6 @@
   ],
   "sell_percent": 50,
   "start": {
-    "gold": 100,
     "equipment": [
       "short_sword",
       "spark"

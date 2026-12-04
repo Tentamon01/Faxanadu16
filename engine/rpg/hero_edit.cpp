@@ -21,10 +21,10 @@ int& field(Rank& level, LevelStat stat) {
         case LevelStat::Experience: return level.experience;
         case LevelStat::Hp: return level.max_hp;
         case LevelStat::Mana: return level.max_mana;
-        case LevelStat::Attack: return level.attack;
-        case LevelStat::Defence: break;
+        case LevelStat::Gold: return level.gold;
+        case LevelStat::RunDelay: break;
     }
-    return level.defence;
+    return level.run_delay;
 }
 
 // Experience must start at 0 and rise, and still leave room for the levels above.
@@ -69,7 +69,6 @@ HeroSheet hero_sheet(const RpgData& data, const PlayerTuning& movement) {
     HeroSheet sheet;
     sheet.name = data.hero_name;
     sheet.start_level = data.start_level;
-    sheet.gold = data.start_gold;
     for (const std::string& id : data.start_equipment) {
         const ItemDef* item = data.find(id);
         if (item && item->category != ItemCategory::Consumable) {
@@ -91,7 +90,8 @@ int stat_minimum(LevelStat stat) { return stat == LevelStat::Hp ? 1 : 0; }
 
 int stat_maximum(LevelStat stat) {
     if (stat == LevelStat::Experience) return kMaxExperience;
-    return stat == LevelStat::Defence ? 99 : 999;
+    if (stat == LevelStat::Gold) return 9999999;
+    return stat == LevelStat::RunDelay ? 600 : 999;
 }
 
 void set_stat(HeroSheet& sheet, std::size_t level, LevelStat stat, int value) {
@@ -105,11 +105,12 @@ bool add_level(HeroSheet& sheet) {
     const Rank last = sheet.levels.back();
     const Rank before = sheet.levels.size() > 1 ? sheet.levels[sheet.levels.size() - 2] : last;
     Rank next = last;
-    for (const LevelStat stat : {LevelStat::Experience, LevelStat::Hp, LevelStat::Mana, LevelStat::Attack,
-                                 LevelStat::Defence}) {
-        int step = std::max(0, stat_of(last, stat) - stat_of(before, stat));
+    for (const LevelStat stat : {LevelStat::Experience, LevelStat::Hp, LevelStat::Mana, LevelStat::Gold,
+                                 LevelStat::RunDelay}) {
+        int step = stat_of(last, stat) - stat_of(before, stat);
+        if (stat != LevelStat::RunDelay) step = std::max(0, step);  // the walk before a run gets shorter
         if (stat == LevelStat::Experience && step == 0) step = 100;
-        field(next, stat) = std::min(stat_maximum(stat), stat_of(last, stat) + step);
+        field(next, stat) = std::clamp(stat_of(last, stat) + step, stat_minimum(stat), stat_maximum(stat));
     }
     sheet.levels.push_back(next);
     order_experience(sheet.levels);
@@ -148,8 +149,8 @@ bool save_hero(const HeroSheet& sheet, const std::string& rpg_path, const std::s
                           {"experience", level.experience},
                           {"max_hp", level.max_hp},
                           {"max_mana", level.max_mana},
-                          {"attack", level.attack},
-                          {"defence", level.defence}});
+                          {"gold", level.gold},
+                          {"run_delay", level.run_delay}});
     }
     rpg["ranks"] = levels;
     Json equipment = Json::array();
@@ -157,12 +158,12 @@ bool save_hero(const HeroSheet& sheet, const std::string& rpg_path, const std::s
         if (!id.empty()) equipment.push_back(id);
     }
     rpg["start"]["level"] = sheet.start_level;
-    rpg["start"]["gold"] = sheet.gold;
     rpg["start"]["equipment"] = equipment;
     rpg["start"]["items"] = sheet.items;
 
     const PlayerTuning& m = sheet.movement;
     tuning["run_speed"] = m.run_speed;
+    tuning["walk_speed"] = m.walk_speed;
     tuning["ground_accel"] = m.ground_accel;
     tuning["air_accel"] = m.air_accel;
     tuning["ground_friction"] = m.ground_friction;

@@ -322,6 +322,33 @@ FAX_TEST(walking_into_a_ladder_with_up_held_takes_hold_once_from_either_side) {
     }
 }
 
+FAX_TEST(the_hero_walks_for_a_while_before_running_and_turning_starts_again) {
+    const Tilemap map = ground_map({});
+    PlayerTuning tuning;
+    tuning.run_delay_ticks = 20;
+    PlayerController c(tuning);
+    c.place(40, 124);
+    for (int i = 0; i < 30; ++i) c.update(input(0), map);
+    for (int i = 0; i < 18; ++i) c.update(input(bit(Action::Right)), map);
+    FAX_CHECK(c.vx() == tuning.walk_speed);
+    for (int i = 0; i < 10; ++i) c.update(input(bit(Action::Right)), map);
+    FAX_CHECK(c.vx() == tuning.run_speed);
+    for (int i = 0; i < 8; ++i) c.update(input(bit(Action::Left)), map);
+    FAX_CHECK(c.vx() == -tuning.walk_speed);
+}
+
+FAX_TEST(a_jump_cannot_be_steered) {
+    const Tilemap map = ground_map({});
+    PlayerController c;
+    c.place(60, 124);
+    for (int i = 0; i < 30; ++i) c.update(input(0), map);
+    c.update(input(bit(Action::Right) | bit(Action::Jump), bit(Action::Jump)), map);
+    const math::Coord committed = c.vx();
+    FAX_CHECK(committed > 0);
+    for (int i = 0; i < 8; ++i) c.update(input(bit(Action::Left) | bit(Action::Jump)), map);
+    FAX_CHECK(c.vx() == committed && !c.facing_left() && !c.on_ground());
+}
+
 FAX_TEST(jump_leaves_the_ladder) {
     const Tilemap map = ground_map(ladder_cells());
     PlayerController c;

@@ -13,6 +13,16 @@ constexpr math::Coord kMeleeKnockX = 32;
 constexpr math::Coord kMeleeKnockY = -32;
 }  // namespace
 
+math::Rect Battle::hero_body(const PlayerController& player) {
+    const math::Rect box = player.box();
+    return math::Rect{box.x, box.bottom() - kHeroHeight, box.w, kHeroHeight};
+}
+
+math::Rect Battle::sword_box(const PlayerController& player, int reach) {
+    const math::Rect box = player.box();
+    return math::Rect{player.facing_left() ? box.x - reach : box.right(), box.bottom() - 30, reach, 20};
+}
+
 void Battle::enter(const std::string& map_path, const MapAsset& map) {
     map_path_ = map_path;
     safe_ = map.safe;
@@ -23,6 +33,7 @@ void Battle::enter(const std::string& map_path, const MapAsset& map) {
     melee_ = {};
     invuln_ = {};
     hurt_ticks_ = 0;
+    cast_ticks_ = -1;
     for (const EnemySpawn& spawn : map.enemies) {
         if (spawn.enemy.boss && defeated_bosses_.count(map_path + "/" + spawn.enemy.name)) continue;
         enemies_.emplace_back(spawn.enemy, spawn.x, spawn.y);
@@ -36,20 +47,19 @@ void Battle::hurt(Character& hero, const RpgData& rpg, PlayerController& player,
     hero.hp.take(compute_damage(damage, hero.stats(rpg).defence));
     invuln_.start(kPlayerInvulnTicks);
     hurt_ticks_ = kHurtPoseTicks;
+    cast_ticks_ = -1;  // a blow breaks the spell off
     player.apply_knockback(kx, ky);
     const math::Rect body = player.box();
     events_.push_back(BattleEvent{BattleEventKind::HeroHurt, body.x + body.w / 2, body.y + body.h / 3});
 }
 
-void Battle::reward(std::size_t index, Character& hero, const RpgData& rpg) {
+void Battle::reward(std::size_t index, Character& hero) {
     const Enemy& enemy = enemies_[index];
     if (enemy.alive()) return;
     const math::Rect body = enemy.box();
     events_.push_back(BattleEvent{BattleEventKind::EnemyDefeated, body.x + body.w / 2, body.y + body.h / 2,
                                   static_cast<int>(index)});
-    if (hero.gain_experience(rpg, enemy.tuning().experience)) {
-        events_.push_back(BattleEvent{BattleEventKind::RankUp});
-    }
+    hero.gain_experience(enemy.tuning().experience);
     hero.gold += enemy.tuning().gold;
     if (enemy.tuning().boss) defeated_bosses_.insert(map_path_ + "/" + enemy.tuning().name);
     if (!enemy.tuning().drop.empty() && rng_.range(1, 100) <= enemy.tuning().drop_chance_pct) {
@@ -71,27 +81,26 @@ void Battle::update(const InputState& input, const Tilemap& map, PlayerControlle
     ++swing_ticks_;
 
     // sword
-    if (!safe_ && input.just_pressed(Action::Attack) && !melee_.in_progress()) {
+    if (!safe_ && input.just_pressed(Action::Attack) && !melee_.in_progress() && !casting()) {
         melee_.start(kMeleeDuration, kMeleeActiveFrom, kMeleeActiveTo);
         swing_hit_.assign(enemies_.size(), false);
         swing_ticks_ = 0;
     }
     if (melee_.active_now()) {
-        const math::Rect pb = player.box();
         const bool left = player.facing_left();
         Hitbox hit;
-        hit.rect = math::Rect{left ? pb.x - reach : pb.right(), pb.bottom() - 20, reach, 12};
+        hit.rect = sword_box(player, reach);
         hit.damage = hero.stats(rpg).attack;
         hit.knockback_x = left ? -kMeleeKnockX : kMeleeKnockX;
         hit.knockback_y = kMeleeKnockY;
         for (std::size_t i = 0; i < enemies_.size(); ++i) {
             if (swing_hit_[i] || !enemies_[i].alive()) continue;
-            const math::Rect contact = hit.rect.intersection(enemies_[i].box());
+            const math::Rect contact = hit.rect.intersection(enemies_[i].body());
             if (enemies_[i].take_hit(hit)) {
                 swing_hit_[i] = true;
                 events_.push_back(BattleEvent{BattleEventKind::EnemyHit, contact.x + contact.w / 2,
                                               contact.y + contact.h / 2, static_cast<int>(i)});
-                reward(i, hero, rpg);
+                reward(i, hero);
             }
         }
     }
@@ -106,13 +115,18 @@ void Battle::update(const InputState& input, const Tilemap& map, PlayerControlle
         mana_regen_ = 0;
     }
     const Stats stats = hero.stats(rpg);
-    if (input.just_pressed(Action::Magic) && stats.spell_power > 0 && hero.mana.current >= stats.spell_cost) {
+    if (casting() && ++cast_ticks_ >= kCastDuration) cast_ticks_ = -1;
+    if (input.just_pressed(Action::Magic) && !casting() && !melee_.in_progress() && stats.spell_power > 0 &&
+        hero.mana.current >= stats.spell_cost) {
         hero.mana.current -= stats.spell_cost;
+        cast_ticks_ = 0;
+    }
+    if (cast_ticks_ == kCastRelease) {
         const math::Rect pb = player.box();
         Projectile p;
         p.shape = BoxShape{0, 0, 8, 6};
-        p.pos.x = math::pixels_to_coord(pb.x + pb.w / 2 - 4);
-        p.pos.y = math::pixels_to_coord(pb.y + pb.h / 3);
+        p.pos.x = math::pixels_to_coord(player.facing_left() ? pb.x - 10 : pb.right() + 2);
+        p.pos.y = math::pixels_to_coord(pb.bottom() - 25);  // from the outstretched hand
         p.vx = player.facing_left() ? -kMagicSpeed : kMagicSpeed;
         p.damage = stats.spell_power;
         p.ticks_left = kMagicTicks;
@@ -125,12 +139,12 @@ void Battle::update(const InputState& input, const Tilemap& map, PlayerControlle
     // enemies
     for (Enemy& e : enemies_) {
         if (!e.alive()) continue;
-        const math::Rect pb = player.box();
-        e.update(map, pb);
+        e.update(map, player.box());
+        const math::Rect pb = hero_body(player);
         if (e.attack_active()) {
             const Hitbox hit = e.attack_hitbox();
             if (hitbox_overlaps(hit, pb)) hurt(hero, rpg, player, hit.damage, hit.knockback_x, hit.knockback_y);
-        } else if (e.tuning().contact_damage > 0 && e.box().intersects(pb)) {
+        } else if (e.tuning().contact_damage > 0 && e.body().intersects(pb)) {
             const math::Rect eb = e.box();
             const bool from_right = (pb.x + pb.w / 2) < (eb.x + eb.w / 2);
             hurt(hero, rpg, player, e.tuning().contact_damage, from_right ? -kPlayerKnockX : kPlayerKnockX,
@@ -151,7 +165,7 @@ void Battle::update(const InputState& input, const Tilemap& map, PlayerControlle
                 p.alive = false;
                 events_.push_back(BattleEvent{BattleEventKind::EnemyHit, impact.x, impact.y, static_cast<int>(i)});
                 events_.push_back(impact);
-                reward(i, hero, rpg);
+                reward(i, hero);
                 break;
             }
         }

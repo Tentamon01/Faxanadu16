@@ -76,34 +76,122 @@
     {
       "name": "Wanderer",
       "experience": 0,
-      "max_hp": 6,
+      "max_hp": 10,
       "max_mana": 5,
-      "attack": 0,
-      "defence": 0
+      "gold": 0,
+      "run_delay": 72
     },
     {
       "name": "Squire",
-      "experience": 300,
-      "max_hp": 8,
-      "max_mana": 6,
-      "attack": 1,
-      "defence": 0
+      "experience": 50,
+      "max_hp": 10,
+      "max_mana": 5,
+      "gold": 100,
+      "run_delay": 68
     },
     {
       "name": "Warden",
-      "experience": 1200,
+      "experience": 300,
       "max_hp": 10,
-      "max_mana": 7,
-      "attack": 1,
-      "defence": 1
+      "max_mana": 5,
+      "gold": 200,
+      "run_delay": 64
+    },
+    {
+      "name": "Champion",
+      "experience": 800,
+      "max_hp": 10,
+      "max_mana": 5,
+      "gold": 300,
+      "run_delay": 60
+    },
+    {
+      "name": "Champion",
+      "experience": 1700,
+      "max_hp": 10,
+      "max_mana": 5,
+      "gold": 400,
+      "run_delay": 56
     },
     {
       "name": "Champion",
       "experience": 3000,
-      "max_hp": 12,
-      "max_mana": 8,
-      "attack": 2,
-      "defence": 1
+      "max_hp": 10,
+      "max_mana": 5,
+      "gold": 500,
+      "run_delay": 52
+    },
+    {
+      "name": "Champion",
+      "experience": 5500,
+      "max_hp": 10,
+      "max_mana": 5,
+      "gold": 600,
+      "run_delay": 48
+    },
+    {
+      "name": "Champion",
+      "experience": 8700,
+      "max_hp": 10,
+      "max_mana": 5,
+      "gold": 700,
+      "run_delay": 44
+    },
+    {
+      "name": "Champion",
+      "experience": 12000,
+      "max_hp": 10,
+      "max_mana": 5,
+      "gold": 800,
+      "run_delay": 40
+    },
+    {
+      "name": "Champion",
+      "experience": 13800,
+      "max_hp": 10,
+      "max_mana": 5,
+      "gold": 900,
+      "run_delay": 36
+    },
+    {
+      "name": "Champion",
+      "experience": 15600,
+      "max_hp": 10,
+      "max_mana": 5,
+      "gold": 1000,
+      "run_delay": 32
+    },
+    {
+      "name": "Champion",
+      "experience": 17400,
+      "max_hp": 10,
+      "max_mana": 5,
+      "gold": 1100,
+      "run_delay": 28
+    },
+    {
+      "name": "Champion",
+      "experience": 19200,
+      "max_hp": 10,
+      "max_mana": 5,
+      "gold": 1200,
+      "run_delay": 24
+    },
+    {
+      "name": "Champion",
+      "experience": 21000,
+      "max_hp": 10,
+      "max_mana": 5,
+      "gold": 1300,
+      "run_delay": 20
+    },
+    {
+      "name": "Champion",
+      "experience": 22800,
+      "max_hp": 10,
+      "max_mana": 5,
+      "gold": 1400,
+      "run_delay": 16
     }
   ],
   "shop": [
@@ -116,14 +204,11 @@
   ],
   "sell_percent": 50,
   "start": {
-    "gold": 100,
     "equipment": [
-      "short_sword",
-      "spark"
+      "short_sword"
     ],
-    "items": [
-      "red_potion"
-    ]
+    "items": [],
+    "level": 1
   },
   "shops": {
     "general": [
@@ -143,5 +228,6 @@
       "flame",
       "blue_potion"
     ]
-  }
+  },
+  "hero_name": "Hero"
 }

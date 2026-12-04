@@ -32,14 +32,16 @@ struct ItemDef {
     int shot = 0;         // magic: row of the spell pictures (content/world/ui/spells.png)
 };
 
-// A title earned at an experience total, with the base values it grants.
+// A title a priest bestows once enough experience is gathered. It does not change attack or defence: those
+// come from equipment alone. It shortens the walk before the hero breaks into a run, and sets the gold the
+// hero starts with and wakes with after falling.
 struct Rank {
     std::string name;
     int experience = 0;
     int max_hp = 1;
     int max_mana = 0;
-    int attack = 0;
-    int defence = 0;
+    int gold = 0;
+    int run_delay = 72;  // ticks of walking before running
 };
 
 struct RpgData {
@@ -48,7 +50,6 @@ struct RpgData {
     std::vector<std::string> shop;
     std::map<std::string, std::vector<std::string>> shops;  // named stocks, for places with several shops
     int sell_percent = 50;
-    int start_gold = 0;
     int start_level = 1;              // ranks are the levels: level 1 is the first
     std::string hero_name = "Hero";
     std::vector<std::string> start_equipment;
@@ -104,11 +105,15 @@ public:
 
     const std::string& equipped(ItemCategory slot) const;  // empty = nothing; slot must not be Consumable
     std::size_t rank_index(const RpgData& data) const;
+    // True once there is experience enough for a higher rank than the hero holds.
+    bool can_rank_up(const RpgData& data) const;
+    // Takes the highest rank the experience allows. Returns false if that is the one already held.
+    bool rank_up(const RpgData& data);
+    // Waking after a fall: whole again, with the gold of the rank. Items and experience are kept.
+    void revive(const RpgData& data);
     Stats stats(const RpgData& data) const;
 
-    // Adds experience. A new rank raises the maximums and grants the increase at once.
-    // Returns true if the rank changed.
-    bool gain_experience(const RpgData& data, int amount);
+    void gain_experience(int amount);
     void restore_all(const RpgData& data);
     // Full hit points and mana for `fee` gold. Nothing is charged if nothing is missing.
     HealResult pay_for_healing(const RpgData& data, int fee);
@@ -126,6 +131,7 @@ private:
     void refresh_maximums(const RpgData& data);
 
     std::array<std::string, kEquipSlots> equipment_;
+    std::size_t rank_ = 0;
 };
 
 int sell_price(const RpgData& data, const ItemDef& item);

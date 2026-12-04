@@ -220,6 +220,23 @@
      "ticks": 7
     }
    ]
+  },
+  "cast": {
+   "loop": false,
+   "frames": [
+    {
+     "cell": 39,
+     "ticks": 8
+    },
+    {
+     "cell": 40,
+     "ticks": 6
+    },
+    {
+     "cell": 41,
+     "ticks": 6
+    }
+   ]
   }
  }
 }

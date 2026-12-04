@@ -118,19 +118,26 @@ FAX_TEST(potions_heal_and_are_not_wasted_at_full_health) {
     FAX_CHECK(c.inventory.count("red_potion") == 0);
 }
 
-FAX_TEST(experience_raises_rank_and_maximums) {
+FAX_TEST(a_rank_is_taken_from_the_priest_not_earned_on_the_spot) {
     const RpgData data = real_data();
     FAX_REQUIRE(data.ranks.size() == 4);
     Character c(data);
     c.hp.take(3);
-    FAX_CHECK(!c.gain_experience(data, 299));
-    FAX_CHECK(c.gain_experience(data, 1));
-    FAX_CHECK(c.rank_index(data) == 1);
-    FAX_CHECK(c.hp.max == 8);
+    c.gain_experience(299);
+    FAX_CHECK(!c.can_rank_up(data) && !c.rank_up(data));
+    c.gain_experience(1);
+    FAX_CHECK(c.rank_index(data) == 0 && c.can_rank_up(data));
+    const Stats before = c.stats(data);
+    FAX_CHECK(c.rank_up(data));
+    FAX_CHECK(c.rank_index(data) == 1 && c.hp.max == 8);
     FAX_CHECK(c.hp.current == 5);  // 3 left plus the 2 gained
-    FAX_CHECK(c.stats(data).attack == 5);
-    FAX_CHECK(c.gain_experience(data, 100000));
-    FAX_CHECK(c.rank_index(data) == 3);
+    FAX_CHECK(c.stats(data).attack == before.attack && c.stats(data).defence == before.defence);
+    c.gain_experience(100000);
+    FAX_CHECK(c.rank_up(data) && c.rank_index(data) == 3 && !c.rank_up(data));
+    c.gold = 3;
+    c.hp.take(100);
+    c.revive(data);
+    FAX_CHECK(c.gold == data.ranks[3].gold && c.hp.current == c.hp.max);
 }
 
 FAX_TEST(enemy_drops_name_real_items) {

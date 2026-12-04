@@ -26,6 +26,9 @@ void PlayerController::place(int x, int y) {
     pos_.y = math::pixels_to_coord(y);
     vx_ = 0;
     vy_ = 0;
+    air_vx_ = 0;
+    stride_ = 0;
+    stride_ticks_ = 0;
     on_ground_ = false;
     climbing_ = false;
     landed_ = false;
@@ -40,6 +43,9 @@ void PlayerController::place(int x, int y) {
 void PlayerController::apply_knockback(math::Coord vx, math::Coord vy) {
     vx_ = vx;
     vy_ = vy;
+    air_vx_ = vx;
+    stride_ = 0;
+    stride_ticks_ = 0;
     on_ground_ = false;
     climbing_ = false;
     coyote_ticks_left_ = 0;
@@ -47,16 +53,28 @@ void PlayerController::apply_knockback(math::Coord vx, math::Coord vy) {
 }
 
 void PlayerController::update_horizontal(int direction) {
-    if (direction != 0) facing_left_ = direction < 0;
     if (climbing_) {
+        if (direction != 0) facing_left_ = direction < 0;
         vx_ = 0;
+        stride_ = 0;
+        stride_ticks_ = 0;
         return;
     }
+    if (!on_ground_) {
+        vx_ = air_vx_;  // committed: neither the speed nor the way faced changes until landing
+        return;
+    }
+    if (direction != 0) facing_left_ = direction < 0;
+    if (direction != stride_) {
+        stride_ = direction;
+        stride_ticks_ = 0;
+    }
     if (direction != 0) {
-        const math::Coord target = direction * tuning_.run_speed;
-        const int accel = on_ground_ ? tuning_.ground_accel : tuning_.air_accel;
-        vx_ = approach(vx_, target, accel);
-    } else if (on_ground_) {
+        const bool running = stride_ticks_ >= tuning_.run_delay_ticks;
+        if (!running) ++stride_ticks_;
+        const int speed = running ? tuning_.run_speed : std::min(tuning_.walk_speed, tuning_.run_speed);
+        vx_ = approach(vx_, direction * speed, tuning_.ground_accel);
+    } else {
         vx_ = approach(vx_, 0, tuning_.ground_friction);
     }
 }
@@ -72,6 +90,9 @@ void PlayerController::update_ladder(const InputState& input, const Tilemap& map
             buffer_ticks_left_ = 0;
             coyote_ticks_left_ = 0;
             on_ground_ = false;
+            const int way = (input.down(Action::Right) ? 1 : 0) - (input.down(Action::Left) ? 1 : 0);
+            air_vx_ = way * tuning_.walk_speed;
+            if (way != 0) facing_left_ = way < 0;
         } else if (!on_ladder || (on_ground_ && !up)) {
             climbing_ = false;
         } else {
@@ -101,6 +122,7 @@ void PlayerController::update_ladder(const InputState& input, const Tilemap& map
 
 void PlayerController::update(const InputState& input, const Tilemap& map) {
     landed_ = false;
+    const bool was_on_ground = on_ground_;
 
     const bool up = input.down(Action::Up);
     const bool down_held = input.down(Action::Down);
@@ -118,9 +140,20 @@ void PlayerController::update(const InputState& input, const Tilemap& map) {
             buffer_ticks_left_ = 0;
             vy_ = 0;
             on_ground_ = false;
+            vx_ = 0;
+            air_vx_ = 0;
         }
         // Jump: from the ground, or within the coyote window after leaving a ledge.
         if (buffer_ticks_left_ > 0 && drop_ticks_left_ == 0 && (on_ground_ || coyote_ticks_left_ > 0)) {
+            // The way held at takeoff is the way the jump goes, at no less than a walk.
+            if (direction == 0) {
+                air_vx_ = 0;
+            } else {
+                const bool going = vx_ * direction > tuning_.walk_speed;
+                air_vx_ = going ? vx_ : direction * tuning_.walk_speed;
+                facing_left_ = direction < 0;
+            }
+            vx_ = air_vx_;
             vy_ = -tuning_.jump_speed;
             buffer_ticks_left_ = 0;
             coyote_ticks_left_ = 0;
@@ -136,13 +169,17 @@ void PlayerController::update(const InputState& input, const Tilemap& map) {
 
     const bool drop_through = climbing_ || drop_ticks_left_ > 0;
     const MoveResult move = move_box(map, pos_, tuning_.box, vx_, vy_, drop_through);
-    if (move.blocked_x) vx_ = 0;
+    if (move.blocked_x) {
+        vx_ = 0;  // a jump's commitment stays, so that it carries on once clear of the obstacle
+        if (on_ground_) stride_ticks_ = 0;
+    }
     if (move.blocked_y) vy_ = 0;
 
     if (drop_ticks_left_ > 0) --drop_ticks_left_;
 
-    const bool was_on_ground = on_ground_;
     on_ground_ = is_standing(map, pos_, tuning_.box, drop_through);
+    // Walking off a ledge carries the speed with it.
+    if (was_on_ground && !on_ground_ && vy_ >= 0 && drop_ticks_left_ == 0) air_vx_ = vx_;
     if (on_ground_ && !was_on_ground && !climbing_) {
         landed_ = true;
         landing_ticks_left_ = tuning_.landing_ticks;

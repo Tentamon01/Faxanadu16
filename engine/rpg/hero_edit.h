@@ -13,12 +13,11 @@ namespace fax {
 constexpr int kMaxLevels = 99;
 constexpr int kMaxExperience = 999999;
 
-enum class LevelStat { Experience, Hp, Mana, Attack, Defence };
+enum class LevelStat { Experience, Hp, Mana, Gold, RunDelay };
 
 struct HeroSheet {
     std::string name;
     int start_level = 1;
-    int gold = 0;
     std::array<std::string, kEquipSlots> equipment;  // by ItemCategory; empty: nothing
     std::vector<std::string> items;                  // carried at the start, one entry each
     std::vector<Rank> levels;
