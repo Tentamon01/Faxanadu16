@@ -345,6 +345,29 @@ def tiles():
 
 # ---- Backdrops ------------------------------------------------------------------------------
 
+# Crystal clusters seen from far off: b the lit facet, a the shaded one, k the dark between the shards.
+FAR_CRYSTALS = (("....b......",
+                 "...bba.....",
+                 "...baa.....",
+                 "...baak..b.",
+                 ".b.baak.ba.",
+                 ".bakbakbaa.",
+                 ".bbakakbak.",
+                 "..baakbaak.",
+                 "..kbakbak..",
+                 ".kkkkkkkkk."),
+                ("......b....",
+                 ".....ba....",
+                 "..b..baa...",
+                 "..ba.baa...",
+                 "..baakaak..",
+                 "b.kbakbak.b",
+                 "bakbakbakba",
+                 ".bakakbakak",
+                 "..bakkbaak.",
+                 ".kkkkkkkkk."))
+
+
 def backdrop_far():
     """Pillars and strata of a vast cavern, barely lit."""
     ramp = [(11, 9, 21), (16, 14, 31), (22, 20, 41), (29, 27, 52), (39, 37, 66)]
@@ -378,13 +401,11 @@ def backdrop_far():
         if mass(x, y) < 0.58 or mass(x + 8, y) < 0.57:
             continue
         placed += 1
-        for k in range(rng.randint(3, 5)):
-            gx, tall = x + k * 2 + rng.randint(0, 1), rng.randint(2, 6)
-            lean = rng.choice((-1, 0, 0, 1))
-            for step in range(tall):
-                sx = gx + (lean if step > tall // 2 else 0)
-                p.put(sx, y - step, glow[1] if step >= tall - 2 else glow[0])
-            p.put(gx, y + 1, ramp[0])
+        inks = {"a": glow[0], "b": glow[1], "k": ramp[0]}
+        for dy, row in enumerate(rng.choice(FAR_CRYSTALS)):
+            for dx, key in enumerate(row):
+                if key in inks:
+                    p.put(x - 5 + dx, y - 8 + dy, inks[key])
     p.save("cave_back")
 
 

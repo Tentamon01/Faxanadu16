@@ -268,7 +268,7 @@ class House:
                 self.c.put(x + xx, y + yy, warm[1] if bright > 0.55 + dither(xx, yy) * 0.7 else warm[0])
 
     def window(self, x, y, w=16, h=20, shutters=None, box=False, arch=False, curtain=True, bars=False,
-               silhouette=None, warm=(GLOW, LAMP), light=True):
+               silhouette=None, warm=(GLOW, LAMP), light=True, transom=True):
         c = self.c
         if arch:
             self.voussoirs(x + w / 2, y + w / 2, w / 2 + 1, w / 2 + 5, 5)
@@ -303,7 +303,8 @@ class House:
             c.disc(x + w // 2, y + h - 10, 3.4, W2)
             c.ellipse(x + w // 2, y + h, 6, 7, W2)
         c.rect(x + w // 2, y, 1, h, W1)
-        c.rect(x, y + h // 2, w, 1, W1)
+        if transom:
+            c.rect(x, y + h // 2, w, 1, W1)
         if bars:
             for xx in range(x + 3, x + w - 1, 4):
                 c.rect(xx, y, 1, h, S1)
@@ -457,8 +458,8 @@ SACK = ["......pp......", ".....pqqp.....", "......WW......", "....pppppp....", 
 SWORDS = ["S............S", "SS..........SS", ".SSs......sSS.", "..sSS....SSs..", "...sSS..SSs...",
           "....sSSSSs....", ".....sSSs.....", "....sSssSs....", ".G.sSs..sSs.G.", ".GGSs....sSGG.",
           "..GGG....GGG..", "..wGG....GGw..", ".ww..G..G..ww.", "ww..........ww"]
-SHIELD = ["SSSSSSSSSSSS", "SRRRRSSrrrrS", "SRRRRSSrrrrS", "SRRRRSSrrrrS", "SSSSSSSSSSSS", "SssssSSrrrrS",
-          "SRRRRSSrrrrS", ".SRRRSSrrrS.", ".SRRRSSrrrS.", "..SRRSSrrS..", "...SRSSrS...", "....SSSS....",
+SHIELD = ["SSSSSSSSSSSS", "SRRRRRrrrrrS", "SRRRRRrrrrrS", "SRRRRSSrrrrS", "SRRRSSSSrrrS", "SRRSSLLSSrrS",
+          "SRRRSSSSrrrS", ".SRRRSSrrrS.", ".SRRRRrrrrS.", "..SRRRrrrS..", "...SRRrrS...", "....SSSS....",
           ".....SS....."]
 ORB = ["......L.......", "..L...L....L..", "....LLLLLL....", "...LppLLLLL...", "..LpLLLLGGGL..",
        "..LpLLLGGGGL..", "..LLLLGGGGGL..", "..LLLGGGGGGL..", "...LGGGGGGL...", "....LLLLLL....",
@@ -640,8 +641,8 @@ def armorer():
     c.disc(cx - 0.7, h - 86.7, 12.4, S4)
     c.disc(cx, h - 86, 10.6, b.dark)
     c.polygon([(cx - 10, h - 90), (cx - 2, h - 97), (cx - 2, h - 76), (cx - 10, h - 82)], b.light)
-    c.rect(cx - 1, h - 96, 3, 21, S4)
-    c.rect(cx - 10, h - 87, 21, 3, S4)
+    c.polygon([(cx + 0.5, h - 95.5), (cx + 9, h - 85.5), (cx + 0.5, h - 75.5), (cx - 8, h - 85.5)], S4)
+    c.polygon([(cx + 0.5, h - 93), (cx + 7, h - 85.5), (cx + 0.5, h - 78), (cx - 6, h - 85.5)], b.light)
     c.disc(cx + 0.5, h - 85.5, 4, GLOW)
     c.disc(cx - 0.3, h - 86.3, 2.2, LAMP)
     for a in range(0, 360, 45):
@@ -891,7 +892,7 @@ def church():
     c.rect(cx - 1, h - 178, 2, 5, LAMP)
     b.glows.append([cx, h - 144, 46, 255, 190, 100, 55])
     # The great window: a tree in coloured glass.
-    b.round_window(cx, h - 79, 15, warm=stained, spokes=4, ring=(S2, S4))
+    b.round_window(cx, h - 79, 15, warm=stained, spokes=0, ring=(S2, S4))
     for x, y, r in ((cx - 5, h - 84, 4.2), (cx + 5, h - 84, 4), (cx, h - 89, 4.2), (cx - 8, h - 77, 3),
                     (cx + 8, h - 77, 3)):
         c.disc(x, y, r, b.leaf[0])
@@ -905,7 +906,7 @@ def church():
     b.glows.append([cx, h - 79, 62, 150, 200, 255, 62])
     b.door(window=False)
     for x in (38, 110):
-        b.window(x, h - 58, 12, 38, arch=True, curtain=False, warm=stained, light=False)
+        b.window(x, h - 58, 12, 38, arch=True, curtain=False, warm=stained, light=False, transom=False)
         for y in range(h - 50, h - 22, 7):
             c.line((x, y), (x + 5, y + 5), W1)
             c.line((x + 6, y + 5), (x + 11, y), W1)

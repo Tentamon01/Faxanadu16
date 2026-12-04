@@ -253,14 +253,14 @@ def front():
     rng = random.Random(23)
     dark, body, tip = (8, 15, 23), (19, 43, 48), (52, 108, 94)
 
-    def blade(x, base, height, lean, colour):
-        for s in range(height):
-            t = s / height
-            px = x + lean * t * t
-            c.put(px, base - s, colour)
-            if t < 0.55:
-                c.put(px + 1, base - s, colour)
-        c.put(x + lean, base - height, tip)
+    def blade(x, base, height, lean, colour, lit):
+        steps = (height + abs(lean)) * 2                       # close enough together to leave no gaps
+        for i in range(steps + 1):
+            t = i / steps
+            px, py = x + lean * t * t, base - height * t * (1.35 - 0.35 * t)
+            c.put(px, py, tip if lit and t > 0.8 else colour)
+            if t < 0.4:
+                c.put(px + 1, py, colour)
 
     def frond(x, base, angle, reach):
         def at(s):
@@ -281,10 +281,12 @@ def front():
             edge = 46 + 3 * math.sin(x / W * math.tau * 11) + 2 * math.sin(x / W * math.tau * 29 + 1)
             if y >= edge:
                 c.put(x, y, dark)
-    for x in range(0, W, 3):                                       # grass
-        if rng.random() < 0.6:
-            blade(x + rng.randint(-1, 1), 51, rng.randint(7, 20), rng.randint(-6, 6),
-                  body if rng.random() < 0.4 else dark)
+    for x in range(0, W, 12):                                      # grass in tufts, each fanning from one root
+        x += rng.randint(-4, 4)
+        for i in range(rng.randint(3, 5)):
+            lean = rng.choice((-1, 1)) * rng.randint(3, 10)
+            blade(x + rng.randint(-2, 2), 52, rng.randint(7, 17), lean, body if rng.random() < 0.4 else dark,
+                  rng.random() < 0.2)
     for x in (40, 170, 300, 430, 585, 700):                         # big ferns
         x += rng.randint(-20, 20)
         base = 55

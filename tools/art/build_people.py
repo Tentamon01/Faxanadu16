@@ -292,7 +292,7 @@ def draw(spec, frame):
             for sx, sy in (((2, 1), (11, 2), (1, 11)) if act == 1 else ((0, 6), (10, 0), (12, 10))):
                 f.set(sx, sy + dy, "m")
                 f.set(sx + 1, sy + dy, "p")
-        f.line((14, 22 + dy), (18, 33), "n")
+        f.line((10, 43), (22, 43), "n")                  # a gilded hem
     elif who == "innkeeper":
         apron(f, dy, ("i", "j", "j"), bib=False)
         head(f, spec, hx, hy, pose)
@@ -330,17 +330,14 @@ def draw(spec, frame):
         f.line((7, 19 + dy), (7, 46), "v")
         f.paint(f.limb(6, 17 + dy, 9, 15 + dy, 1.6, 1.4), ("v", "v", "w"))
         f.paint(f.ellipse(7, 31 + dy, 1.9, 1.9), SKIN)
-        f.line((13, 22 + dy), (13, 38), "n")
-        f.line((19, 22 + dy), (19, 38), "n")
+        f.line((13, 31), (13, 38), "n")                  # trim stops short of the belt: lines that cross
+        f.line((19, 31), (19, 38), "n")                  # it would read as a symbol
     elif who == "priest":
         head(f, spec, hx, hy, pose)
         for x in (12, 20):
             f.paint(f.poly([(x - 1.5, 19 + dy), (x + 1.5, 19 + dy), (x + 1.5, 39), (x - 1.5, 39)]), SECOND)
-            f.set(x, 33, "n")
-            f.set(x - 1, 34, "n")
-            f.set(x + 1, 34, "n")
-            f.set(x, 34, "n")
-            f.set(x, 35, "n")
+            for band in (34, 37):                         # plain bands: no real-world symbols
+                f.line((x - 1, band), (x + 1, band), "n")
         right((25, 27), (18, 28 - act))
         left((7, 27), (14, 28 - act))
         f.paint(f.ellipse(16, 29 + dy - act, 2.4, 2.6), SKIN)

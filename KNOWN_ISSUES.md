@@ -1,10 +1,16 @@
 # Known Issues
 
-Status as of Milestone 5. Items are removed when fixed; new items go at the top.
+Status as of the Milestone 6 redraw. Items are removed when fixed; new items go at the top.
 
 ## Open
 
-00000. **16-bit art pass limitations**
+000000. **Redraw limitations (Milestone 6 art)**
+   - Checked with headless screenshots and unit tests only. Scrolling, animation and combat effects have not been judged in a live window, and there has been no full playthrough.
+   - Combat numbers, prices and drops are unchanged and still not balanced.
+   - The test scenes keep the earlier hero and enemies.
+   - Some screenshots in `docs/screenshots/` (`redraw_hero`, `redraw_ui`, `redraw_combat`) were taken before the last art touch-ups; `redraw_hero` still shows the old status display.
+
+00000. **16-bit art pass limitations** (combat test room)
    - Animations have only been checked as still frames, not watched in motion.
    - The brute and boss art is larger than their collision boxes; hit ranges have not been retuned to match.
    - Background layers do not scroll vertically, so buildings can look detached from the ground when the camera moves up.
@@ -16,15 +22,13 @@ Status as of Milestone 5. Items are removed when fixed; new items go at the top.
 0000. **Milestone 5 limitations**
    - The shop, status screen, pickups and potion key have not been played live. The rules are unit-tested; the screens were only captured headless.
    - No save: gold, items and rank are lost when the scene changes or the game closes.
-   - The HUD item slot stays empty. No dialogue portraits or shopkeeper yet.
    - Shop and status lists have no scrolling; they fit the current 6 shop items and 8 inventory slots.
    - Prices, drop chances and ranks are placeholders, not balanced.
 
 000. **Presentation pass limitations**
-   - Not yet built from the reference style: dialogue portraits, shops, the status screen, items, a title screen, cavern and tower tile sets, and locked boss rooms. These belong to Milestones 5, 6 and 8.
+   - Not yet built from the reference style: a title screen, tower tile sets and locked boss rooms. These belong to Milestones 6 and 8.
    - Experience and gold are counted but unused, and reset when the scene restarts.
    - The sword thrust was checked as a forced still frame, not played live.
-   - The status bar uses the 3x5 debug font at double size; a proper game font is still needed.
 
 00. **Milestone 4 limitations** (see the Milestone 4 entry in the changelog for what works):
    - Combat was not driven live with the keyboard. Melee timing, magic, and enemy aggression are covered by unit tests and a headless run only.

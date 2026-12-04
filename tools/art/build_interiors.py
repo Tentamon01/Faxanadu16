@@ -659,12 +659,13 @@ def emblem_sun(c, x, y):
     c.disc(x - 0.5, y - 0.5, 2.5, LAMP)
 
 
-def emblem_tree(c, x, y):
+def emblem_tree(c, x, y, base=True):
     c.rect(x - 1, y - 1, 3, 9, GLOW)
     for dx, dy, r in ((0, -5, 4), (-4, -2, 3), (4, -2, 3), (0, -1, 3)):
         c.disc(x + dx, y + dy, r, GLOW)
     c.disc(x - 1, y - 6, 1.6, LAMP)
-    c.rect(x - 4, y + 8, 9, 1, GLOW)
+    if base:
+        c.rect(x - 4, y + 8, 9, 1, GLOW)
 
 
 def emblem_moon(c, x, y):
@@ -1141,7 +1142,7 @@ def church():
     r.c.disc(274, 72, 26, S3)
     r.c.disc(273, 71, 24, S4)
     r.c.disc(274, 72, 22, INK)
-    emblem_tree(r.c, 274, 72)
+    emblem_tree(r.c, 274, 72, base=False)                      # a bar across the big trunk would make a cross
     for dx, dy, rad in ((0, -10, 7), (-9, -4, 6), (9, -4, 6)):
         r.c.disc(274 + dx, 72 + dy, rad, W3)
         r.c.disc(274 + dx - 1, 72 + dy - 1, rad - 3, GLOW)

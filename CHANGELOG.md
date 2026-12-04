@@ -47,6 +47,10 @@
   dissolve with their gold rising from them, items name themselves when taken, spells trail and burst, and a new
   rank is announced. The guardian has a health bar of its own and glows red with embers in its second phase.
   The rules and numbers of combat are unchanged.
+- Last touch-ups: cross shapes that had slipped into the art are gone (the church keeper's stole, the armorer's
+  shields, the chapel's glass and emblem, robe trim), in line with the rule of no real-world religious symbols. The
+  distant cave crystals and the grass along the bottom of the forest no longer read like letters.
+- Verified: 194 tests, 0 failed (Debug and Release); headless screenshots `docs/screenshots/redraw_*.png`.
 
 ## Milestone 6 art: the outdoors
 
