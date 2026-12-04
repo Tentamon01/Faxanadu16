@@ -41,6 +41,13 @@
   "sheathed/left/front_{weapon}",
   "sheathed/left/arm_front_{armor}"
  ],
+ "layers_from_behind": [
+  "back/body_{armor}",
+  "back/cloak",
+  "back/arms_{armor}",
+  "back/head",
+  "back/weapon_{weapon}"
+ ],
  "anchor": [
   26,
   51

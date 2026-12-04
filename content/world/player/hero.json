@@ -205,11 +205,19 @@
    "frames": [
     {
      "cell": 35,
-     "ticks": 10
+     "ticks": 7
     },
     {
      "cell": 36,
-     "ticks": 10
+     "ticks": 7
+    },
+    {
+     "cell": 37,
+     "ticks": 7
+    },
+    {
+     "cell": 38,
+     "ticks": 7
     }
    ]
   }

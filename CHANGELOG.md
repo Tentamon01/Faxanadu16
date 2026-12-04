@@ -1,5 +1,17 @@
 # Changelog
 
+## On a ladder, the hero's back
+
+- Ladders are part of the background, so the climbing hero faces them and is seen from behind: four frames, a
+  hand going up with the opposite foot, with what is worn still showing (the long sword across the back, the short
+  one at the hip, the leather's shoulder guards). It is a view of its own (`layers_from_behind`), never
+  mirrored. The side-on climbing frames are gone.
+- The climb holds its frame while the hero hangs still. A swing on a ladder still turns the hero side-on.
+- The cave ladders are now as wide as a tile, so that the hands reach the rails (`tools/art/build_caves.py`).
+- The free arm no longer folds up behind the body, where only a stray fist showed. Taking a hit, the hand now
+  goes to the chest; the same fault is fixed in the swing, jump, fall and landing.
+- 200 tests in Debug and Release, headless screenshots on both cave ladders. Not yet judged in a live window.
+
 ## Weapons put away, and straight blades
 
 - The town and its houses are `safe` maps: the weapon is sheathed there and Attack does nothing (magic still

@@ -13,6 +13,10 @@ layers/left/, drawn facing right: the game mirrors them. Every layer holds the s
 
 In safe places the weapon is put away: SHEATHED_RIGHT and SHEATHED_LEFT swap the arms and the weapon for
 the layers in layers/sheathed/ (and layers/sheathed/left/). WEAPONS says where each one rides.
+
+A ladder is part of the background, so a climbing hero faces it and is seen from behind. That is a view of
+its own, FROM_BEHIND, with its parts in layers/back/. It is never mirrored, and only the climbing cells
+are drawn in it; those cells are empty in the other views.
 """
 import json
 import math
@@ -186,12 +190,14 @@ def run(i):
 
 JUMP = (
     dict(dx=1, dy=-2, air=True, legs=((0.9, -0.6), (-0.3, -0.5)), trail=2, hand=[29, 13], blade=0.4,
-         backhand=[4, 18], sheathed_hand=[27, 15]),
+         backhand=[4, 24], sheathed_hand=[27, 15]),
     dict(dx=1, dy=-4, air=True, legs=((1.2, -0.4), (0.6, -1.0)), trail=6, hand=[30, 13], blade=0.8,
-         backhand=[0, 15], sheathed_hand=[29, 13]),
+         backhand=[2, 20], sheathed_hand=[29, 13]),
     dict(dy=-2, air=True, legs=((0.4, 0.05), (-0.3, -0.55)), trail=7, wave=-2, hand=[29, 15], blade=0.9,
-         backhand=[0, 14], sheathed_hand=[28, 16]),
+         backhand=[1, 22], sheathed_hand=[28, 16]),
 )
+# A free hand that goes behind the body stays low and nearly an arm's length from its shoulder. Folded up
+# behind, the upper arm is lost against the torso and the elbow bends backwards: only a stray fist shows.
 # Swinging or reaching turns the body: facing left, where the sword shoulder is the near one, it drives forward
 # (which also keeps a raised arm clear of the face).
 REACH = {"left": ((16, 1.2), (13, -0.8))}
@@ -200,28 +206,48 @@ ATTACK = (
     dict(dx=-1, legs=((0.3, 0.0), (-0.35, -0.55)), hand=[27, 17], blade=-0.1, backhand=[14, 22], shoulders=REACH),
     dict(dx=-2, legs=((0.35, 0.1), (-0.3, -0.75)), hand=[29, 9], blade=-0.8, trail=1, backhand=[15, 20],
          shoulders=REACH),
-    dict(dx=3, legs=((0.7, 0.0), (-0.55, -0.7)), hand=[33, 11], blade=0.8, trail=6, backhand=[5, 20],
+    dict(dx=3, legs=((0.7, 0.0), (-0.55, -0.7)), hand=[33, 11], blade=0.8, trail=6, backhand=[4, 24],
          swipe=(-0.65, 0.8), shoulders=REACH),
-    dict(dx=4, legs=((0.95, -0.05), (-0.7, -0.75)), hand=[35, 22], blade=1.57, trail=7, backhand=[2, 18],
+    dict(dx=4, legs=((0.95, -0.05), (-0.7, -0.75)), hand=[35, 22], blade=1.57, trail=7, backhand=[1, 23],
          swipe=(0.1, 1.57), shoulders=REACH),
-    dict(dx=3, legs=((0.85, -0.05), (-0.6, -0.7)), hand=[30, 26], blade=2.2, trail=4, backhand=[4, 22],
+    dict(dx=3, legs=((0.85, -0.05), (-0.6, -0.7)), hand=[30, 26], blade=2.2, trail=4, backhand=[4, 26],
          shoulders=REACH),
     dict(dx=1, legs=((0.45, 0.05), (-0.4, -0.45)), hand=[29, 21], blade=1.0, trail=2, backhand=[7, 25],
          shoulders=REACH),
 )
-# The blow throws the chest and head back and the arms out for balance.
+# The blow throws the chest and head back, and the free hand goes to where it landed.
 HURT = (
-    dict(dx=-2, headx=-3, legs=((0.5, -0.1), (-0.25, -0.7)), hand=[27, 20], blade=1.9, backhand=[-2, 17], hurt=True),
-    dict(dx=-3, headx=-5, legs=((0.7, -0.05), (-0.25, -0.95)), hand=[26, 17], blade=2.0, backhand=[-5, 14],
+    dict(dx=-2, headx=-3, legs=((0.5, -0.1), (-0.25, -0.7)), hand=[27, 20], blade=1.9, backhand=[13, 17], hurt=True),
+    dict(dx=-3, headx=-5, legs=((0.7, -0.05), (-0.25, -0.95)), hand=[26, 17], blade=2.0, backhand=[12, 15],
          trail=-1, hurt=True),
-    dict(dx=-1, headx=-2, legs=((0.35, -0.1), (-0.25, -0.55)), hand=[26, 22], blade=1.6, backhand=[3, 23], hurt=True),
+    dict(dx=-1, headx=-2, legs=((0.35, -0.1), (-0.25, -0.55)), hand=[26, 22], blade=1.6, backhand=[11, 22], hurt=True),
 )
-LAND = (dict(legs=((0.95, -0.6), (0.15, -1.2)), hand=[28, 26], blade=1.2, backhand=[2, 22], trail=2,
+LAND = (dict(legs=((0.95, -0.6), (0.15, -1.2)), hand=[28, 26], blade=1.2, backhand=[4, 28], trail=2,
              sheathed_hand=[24, 27]),)
-# Side view with the sword put away, hands and feet alternating. `sheathed`: put away whatever the view.
+# Climbing, seen from behind. An arm is (elbow out, elbow down, hand out, hand down) and a leg (knee out,
+# knee down, ankle out, ankle down): "out" from the middle of the body, "down" as the other poses' y.
+# The hands grip the rails of the ladder, 7 out from the middle: no further in, or the head hides them.
+REACHED = (10, 6, 7.2, -1.5)       # gripping above the head
+HAULED = (11.5, 17, 7.5, 10)       # the hand by the shoulder, the elbow out: it has just pulled
+PULLING = (11, 11.5, 7.5, 3.5)     # on the way down
+REACHING = (11, 14, 8, 7)          # on the way up
+STRAIGHT = (3.8, 33, 3.5, 40)      # standing on a rung
+RAISED = (9.5, 28, 5.5, 32.5)      # knee out, the foot found a higher rung
+PUSHING = (6.5, 31, 4, 37)
+LIFTING = (5, 31.5, 4, 38.5)
+
+
+def climbing(left, right, left_leg, right_leg, dy, swing):
+    """One climbing frame, the left side first. `swing` is the way the hem of the cloak is trailing."""
+    return dict(behind=True, arms=(left, right), legs=(left_leg, right_leg), dy=dy, swing=swing)
+
+
+# Hand and opposite foot go up together, and the body rises as it is pushed.
 CLIMB = (
-    dict(air=True, legs=((1.1, -0.3), (0.1, -0.1)), hand=[28, 8], backhand=[5, 18], sheathed=True, shoulders=REACH),
-    dict(air=True, legs=((0.1, -0.1), (1.1, -0.3)), hand=[28, 17], backhand=[4, 6], sheathed=True, shoulders=REACH),
+    climbing(REACHED, HAULED, STRAIGHT, RAISED, dy=0, swing=-1),
+    climbing(PULLING, REACHING, LIFTING, PUSHING, dy=-1, swing=0),
+    climbing(HAULED, REACHED, RAISED, STRAIGHT, dy=0, swing=1),
+    climbing(REACHING, PULLING, PUSHING, LIFTING, dy=-1, swing=0),
 )
 
 
@@ -233,7 +259,7 @@ def listed(poses):
 
 
 CLIPS = (("idle", 4, idle), ("walk", 8, walk), ("attack", 6, listed(ATTACK)), ("hurt", 3, listed(HURT)),
-         ("run", 10, run), ("jump", 3, listed(JUMP)), ("land", 1, listed(LAND)), ("climb", 2, listed(CLIMB)))
+         ("run", 10, run), ("jump", 3, listed(JUMP)), ("land", 1, listed(LAND)), ("climb", 4, listed(CLIMB)))
 
 
 def solved_poses(facing, sheathed=False):
@@ -244,6 +270,9 @@ def solved_poses(facing, sheathed=False):
     for name, count, make in CLIPS:
         for i in range(count):
             p = make(i)
+            if p.get("behind"):                          # placed by hand: nothing to solve
+                out.append(p)
+                continue
             if not p.get("solved"):
                 p = solve(p)
             own = p.get("shoulders", {}).get(facing)
@@ -446,38 +475,49 @@ def body(armor):
     return paint
 
 
+def bones(f, armor, joints, far=False, running=False):
+    """An arm from shoulder to hand: `joints` is (shoulder x, y, elbow x, y, hand x, y)."""
+    sx, sy, ex, ey, hx, hy = joints
+    sleeve = FAR_BLUE if far else BLUE
+    leather = FAR_LEATHER if far else LEATHER
+    # The far arm is flat and dim, except running, when it reaches out in front and needs to look round.
+    skin = ("a", "a", "b" if running else "a") if far else SKIN
+    f.paint(f.limb(sx, sy, ex, ey, 2.3, 1.9), sleeve)
+    f.paint(f.limb(ex, ey, hx, hy, 1.8, 1.5), leather if armor == "leather" else skin)
+    vx, vy = (hx - ex) / FORE, (hy - ey) / FORE
+    for k in range(2, 8):                                   # light along the top of each bone
+        t = k / 10
+        f.set(sx + (ex - sx) * t - 0.5, sy + (ey - sy) * t - 0.5, "e" if far else "f")
+    if armor == "leather":
+        for k in range(2, 7):                               # bracer with a stud
+            f.set(ex + (hx - ex) * k / 10 - 0.5, ey + (hy - ey) * k / 10 - 0.5, "h" if far else "i")
+        f.set(ex + vx * 3, ey + vy * 3, "l" if far else "m")
+    for k in (-1, 0, 1):                                    # wrist wrap
+        f.set(hx - vx * 2.2 - vy * k, hy - vy * 2.2 + vx * k, "g" if armor == "tunic" else "n")
+    f.paint(f.limb(hx, hy, hx + vx * 0.6, hy + vy * 0.6, 1.7, 1.5), ("a", "b", "c"))
+
+
+def shoulder(f, armor, sx, sy, far=False):
+    """What covers the top of an arm."""
+    sleeve = FAR_BLUE if far else BLUE
+    if armor == "leather":                                  # a layered shoulder guard
+        f.paint(f.ellipse(sx, sy + 0.2, 3.0, 2.6), FAR_LEATHER if far else LEATHER)
+        for k in range(-2, 3):
+            f.set(sx + k, sy + 1.4, "g")
+        f.set(sx - 1, sy - 1.5, "i")
+        f.set(sx, sy - 0.2, "l" if far else "m")
+    else:
+        f.paint(f.limb(sx - 0.2, sy, sx + 0.3, sy + 0.6, 2.2, 1.9), sleeve)
+        for k in (-1, 0, 1):
+            f.set(sx + k, sy + 2.2, "d")                    # the hem of a short sleeve
+
+
 def arm(armor, side):
     far = side == "back_arm"
 
     def paint(f, p):
-        sx, sy, ex, ey, hx, hy = p[side]
-        sleeve = FAR_BLUE if far else BLUE
-        leather = FAR_LEATHER if far else LEATHER
-        # The far arm is flat and dim, except running, when it reaches out in front and needs to look round.
-        skin = ("a", "a", "b" if p.get("running") else "a") if far else SKIN
-        f.paint(f.limb(sx, sy, ex, ey, 2.3, 1.9), sleeve)
-        f.paint(f.limb(ex, ey, hx, hy, 1.8, 1.5), leather if armor == "leather" else skin)
-        vx, vy = (hx - ex) / FORE, (hy - ey) / FORE
-        for k in range(2, 8):                                   # light along the top of each bone
-            t = k / 10
-            f.set(sx + (ex - sx) * t - 0.5, sy + (ey - sy) * t - 0.5, "e" if far else "f")
-        if armor == "leather":
-            for k in range(2, 7):                               # bracer with a stud
-                f.set(ex + (hx - ex) * k / 10 - 0.5, ey + (hy - ey) * k / 10 - 0.5, "h" if far else "i")
-            f.set(ex + vx * 3, ey + vy * 3, "l" if far else "m")
-        for k in (-1, 0, 1):                                    # wrist wrap
-            f.set(hx - vx * 2.2 - vy * k, hy - vy * 2.2 + vx * k, "g" if armor == "tunic" else "n")
-        f.paint(f.limb(hx, hy, hx + vx * 0.6, hy + vy * 0.6, 1.7, 1.5), ("a", "b", "c"))
-        if armor == "leather":                                  # a layered shoulder guard
-            f.paint(f.ellipse(sx, sy + 0.2, 3.0, 2.6), leather)
-            for k in range(-2, 3):
-                f.set(sx + k, sy + 1.4, "g")
-            f.set(sx - 1, sy - 1.5, "i")
-            f.set(sx, sy - 0.2, "l" if far else "m")
-        else:
-            f.paint(f.limb(sx - 0.2, sy, sx + 0.3, sy + 0.6, 2.2, 1.9), sleeve)
-            for k in (-1, 0, 1):
-                f.set(sx + k, sy + 2.2, "d")                    # the hem of a short sleeve
+        bones(f, armor, p[side], far, p.get("running"))
+        shoulder(f, armor, p[side][0], p[side][1], far)
     return paint
 
 
@@ -520,8 +560,6 @@ class Straight:
 def sword(long):
     """A straight sword in the hand. A curved kind (sabre, falchion) would need a picture of its own."""
     def paint(f, p):
-        if p.get("sheathed"):
-            return
         line = Straight(OX + p["hand"][0], OY + p["hand"][1], p["blade"])
         length = 20 if long else 14
         wide = line.width(2.9 if long else 2.2)
@@ -549,7 +587,7 @@ def sword(long):
 def swipe(long):
     """The flash of a swung blade, added after the outline so it stays soft-edged."""
     def paint(f, p):
-        if p.get("sheathed") or "swipe" not in p:
+        if "swipe" not in p:
             return
         hx, hy = OX + p["hand"][0], OY + p["hand"][1]
         start, end = p["swipe"]
@@ -628,6 +666,111 @@ def sheathed(name, slot, facing):
     return paint
 
 
+# ---- From behind --------------------------------------------------------------------------------
+# On a ladder. Everything is placed about the middle of the collision box, and the sword hand is the one
+# on the left, as it is seen from behind.
+
+AXIS = 14           # that middle in pose x: the edge between cell columns 25 and 26
+SPREAD = 6.5        # how far each shoulder is from it
+HIP = 25
+
+
+def joint(side, out, down):
+    """The cell point `out` from the middle towards `side` (-1 left, 1 right) at pose height `down`."""
+    return OX + AXIS + side * out, OY + down
+
+
+def back_arms(armor):
+    def paint(f, p):
+        for side, (elbow_out, elbow_down, hand_out, hand_down) in zip((-1, 1), p["arms"]):
+            top = joint(side, SPREAD, 13.5 + p["dy"])
+            bones(f, armor, (*top, *joint(side, elbow_out, elbow_down), *joint(side, hand_out, hand_down)))
+            if armor == "leather":                  # seen from behind, a sleeve needs no cap: it reads as a ball
+                shoulder(f, armor, *top)
+    return paint
+
+
+def back_leg(f, side, hip_down, knee_out, knee_down, ankle_out, ankle_down):
+    hip = joint(side, 3.2, hip_down)
+    bend = joint(side, knee_out, knee_down)
+    ankle = joint(side, ankle_out, ankle_down)
+    top = (bend[0] + (ankle[0] - bend[0]) * 0.4, bend[1] + (ankle[1] - bend[1]) * 0.4)     # of the boot
+    f.paint(f.limb(*hip, *bend, 2.6, 2.1), BLUE)
+    f.paint(f.limb(*bend, *top, 2.1, 1.9), BLUE)
+    f.paint(f.limb(*top, *ankle, 2.1, 1.8), LEATHER)
+    f.paint(f.ellipse(ankle[0], ankle[1] + 0.8, 2.3, 1.9), LEATHER)                        # the heel
+    f.line((ankle[0] - 1.6, ankle[1] + 1.6), (ankle[0] + 1.4, ankle[1] + 1.6), "g")        # above the sole
+
+
+def back_body(armor):
+    def paint(f, p):
+        for side, pose in zip((-1, 1), p["legs"]):
+            back_leg(f, side, HIP + p["dy"], *pose)
+        x, y = OX + AXIS, OY + p["dy"]
+        f.paint(f.poly([(x - 6, y + 22), (x + 6, y + 22), (x + 6, y + 27), (x, y + 26),
+                        (x - 6, y + 27)]), BLUE)                                           # the tunic's tail
+        f.paint(f.poly([(x - 6, y + 10.5), (x + 6, y + 10.5), (x + 8, y + 13.5), (x + 7, y + 18),
+                        (x + 6.5, y + 23), (x - 6.5, y + 23), (x - 7, y + 18), (x - 8, y + 13.5)]),
+                LEATHER if armor == "leather" else BLUE, depth=2)
+        for k in range(-6, 6):                                                             # the belt
+            f.set(x + k, y + 22, "h")
+            f.set(x + k, y + 23, "g")
+    return paint
+
+
+def back_cloak(f, p):
+    x, y = OX + AXIS, OY + p["dy"]
+
+    def at(out, down):
+        low = max(0.0, (down - 12) / 20)                    # 0 at the shoulders, 1 at the hem
+        return x + out + p["swing"] * 1.5 * low * low, y + down
+
+    def shape(points):
+        return f.poly([at(*q) for q in points])
+
+    cape = shape(((-4.5, 10), (4.5, 10), (6, 13), (6.5, 18), (7, 23), (7.5, 29), (5.5, 27), (3.5, 30), (1, 27.5),
+                  (-1.5, 30.5), (-3.5, 27.5), (-5.5, 30), (-7.5, 28), (-7, 23), (-6.5, 18), (-6, 13)))
+    f.fill(cape, "k")
+    for fold in (((-3.5, 15), (-2, 15), (-2.5, 33), (-5.5, 33)), ((1.5, 18), (3, 18), (4.5, 33), (2, 33)),
+                 ((4.5, 12), (6.5, 13), (9, 31), (6, 27))):    # two folds and the side away from the light
+        f.fill(shape(fold) & cape, "j")
+    f.paint(f.poly([(x - 5, y + 9.5), (x + 5, y + 9.5), (x + 5.5, y + 12), (x, y + 13.5), (x - 5.5, y + 12)]),
+            ("j", "k", "k"))                                # the collar the cloak hangs from
+
+
+# Hair only: locks running down from the crown. Spots here and there would read as a face.
+BACK_HEAD_ROWS = (
+    "....iiii....",
+    "..iiihhhhh..",
+    ".iihhhhhhhg.",
+    ".ihhihhhhhg.",
+    "nnnnnnnnnnnn",
+    "ihhihhghhhgg",
+    "cihihhghhhgc",
+    "bhhghhghghga",
+    ".hhghhghghg.",
+    ".ghghggghgg.",
+    "..gggghggg..",
+    "...gg.gg....",
+)
+
+
+def back_head(f, p):
+    f.stamp(BACK_HEAD_ROWS, OX + AXIS - 6, OY + p["dy"])
+
+
+def back_weapon(name):
+    weapon = WEAPONS[name]
+
+    def paint(f, p):
+        x, y = OX + AXIS, OY + p["dy"]
+        if weapon["carry"] == "back":       # the hilt towards the sword hand's shoulder, clear of the raised arm
+            scabbard(f, x - 2.5, y + 13.5, 2.7, weapon["long"])
+        else:                                               # at the right hip, as in the side views
+            scabbard(f, x + 5, y + 23, 2.7, weapon["long"])
+    return paint
+
+
 # ---- Sheets -------------------------------------------------------------------------------------
 
 LAYERS = (
@@ -664,6 +807,17 @@ SHEATHED_RIGHT = ("cloak", "sheathed/behind_{weapon}", "sheathed/arm_back_{armor
 SHEATHED_LEFT = ("cloak", "sheathed/left/behind_{weapon}", "sheathed/left/arm_back_{armor}", "body_{armor}", "collar",
                  "head", "sheathed/left/front_{weapon}", "sheathed/left/arm_front_{armor}")
 
+# Seen from behind the cloak covers the body, the arms reach up from the shoulders and the weapon lies on top.
+LAYERS_BEHIND = (
+    ("body_tunic", back_body("tunic"), None),
+    ("body_leather", back_body("leather"), None),
+    ("cloak", back_cloak, None),
+    ("arms_tunic", back_arms("tunic"), None),
+    ("arms_leather", back_arms("leather"), None),
+    ("head", back_head, None),
+) + tuple((f"weapon_{name}", back_weapon(name), None) for name in WEAPONS)
+FROM_BEHIND = ("back/body_{armor}", "back/cloak", "back/arms_{armor}", "back/head", "back/weapon_{weapon}")
+
 
 def ticks(cells, count):
     return [{"cell": c, "ticks": count} for c in cells]
@@ -685,13 +839,16 @@ def animations():
     out["rise"] = {"loop": False, "frames": ticks(spans["jump"][:1], 4)}
     out["fall"] = {"loop": False, "frames": ticks(spans["jump"][2:], 4)}
     out["land"] = {"loop": False, "frames": ticks(spans["land"], 6)}
-    out["climb"] = {"loop": True, "frames": ticks(spans["climb"], 10)}
+    out["climb"] = {"loop": True, "frames": ticks(spans["climb"], 7)}
     return out
 
 
-def render(poses, draw, after):
+def render(poses, draw, after, behind=False):
+    """One layer with a cell for every pose. A pose seen the other way (from behind or not) stays empty."""
     canvas = Canvas(W * len(poses), H)
     for i, p in enumerate(poses):
+        if p.get("behind", False) != behind:
+            continue
         f = Figure(W, H)
         draw(f, p)
         f.outline()
@@ -716,6 +873,10 @@ def main():
         for name, draw, after in sheathed_layers(facing):
             sheets[prefix + name] = render(put_away, draw, after)
             sheets[prefix + name].save(name, folder=folder)
+    climbing_poses = solved_poses("right")           # those seen from behind are the same either way round
+    for name, draw, after in LAYERS_BEHIND:
+        sheets["back/" + name] = render(climbing_poses, draw, after, behind=True)
+        sheets["back/" + name].save(name, folder=OUT / "layers" / "back")
     combined = Canvas(W * len(poses), H)
     for entry in RIGHT_LAYERS:                       # the default kit, facing right
         combined.paste(sheets[entry.format(armor="tunic", weapon="short_sword")], 0, 0)
@@ -731,6 +892,7 @@ def main():
     look = {"schema": "faxanadu.hero_look", "version": 1, "sheet": "hero.json", "layer_folder": "layers",
             "layers": list(RIGHT_LAYERS), "layers_facing_left": list(LEFT_LAYERS),
             "layers_sheathed": list(SHEATHED_RIGHT), "layers_sheathed_facing_left": list(SHEATHED_LEFT),
+            "layers_from_behind": list(FROM_BEHIND),
             "anchor": [26, 51], "default_armor": "tunic", "armor": {"leather_armor": "leather"},
             "weapons": {"short_sword": {"art": "short_sword", "reach": 24},
                         "long_sword": {"art": "long_sword", "reach": 30}},

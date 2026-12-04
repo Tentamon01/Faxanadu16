@@ -379,6 +379,7 @@ bool load_hero_look(const std::string& path, HeroLook& out, std::string& error) 
         optional_layers("layers_facing_left", look.layers_facing_left);
         optional_layers("layers_sheathed", look.layers_sheathed);
         optional_layers("layers_sheathed_facing_left", look.layers_sheathed_facing_left);
+        optional_layers("layers_from_behind", look.layers_from_behind);
         look.anchor_x = doc.at("anchor").at(0).get<int>();
         look.anchor_y = doc.at("anchor").at(1).get<int>();
         for (const auto& [item, art] : doc.at("armor").items()) look.armor[item] = art.get<std::string>();
@@ -414,7 +415,9 @@ bool compose_hero_sheet(const HeroLook& look, const std::string& weapon_item, co
     const bool put_away = view.sheathed && !look.layers_sheathed.empty();
     const std::vector<std::string>& right_side = put_away ? look.layers_sheathed : look.layers;
     const std::vector<std::string>& left_side = put_away ? look.layers_sheathed_facing_left : look.layers_facing_left;
-    for (const std::string& name : view.facing_left && !left_side.empty() ? left_side : right_side) {
+    const std::vector<std::string>& side_on = view.facing_left && !left_side.empty() ? left_side : right_side;
+    for (const std::string& name :
+         view.from_behind && !look.layers_from_behind.empty() ? look.layers_from_behind : side_on) {
         std::string file = replace(replace(name, "{armor}", look.armor_art(armor_item)), "{weapon}",
                                    look.weapon(weapon_item).art);
         if (file.find("{shield}") != std::string::npos) {

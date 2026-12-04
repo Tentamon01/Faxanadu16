@@ -48,6 +48,8 @@ struct HeroLook {
     // facing left mirrors `layers_sheathed`.
     std::vector<std::string> layers_sheathed;
     std::vector<std::string> layers_sheathed_facing_left;
+    // Seen from behind, as on a ladder, with the weapon put away. Never mirrored. Empty: there is no such view.
+    std::vector<std::string> layers_from_behind;
     int anchor_x = 0;  // cell pixel that sits at the bottom centre of the collision box
     int anchor_y = 0;
     std::string default_armor;
@@ -64,7 +66,8 @@ struct HeroLook {
 // Which sheet of the hero is wanted. The one for facing left is the one to mirror.
 struct HeroView {
     bool facing_left = false;
-    bool sheathed = false;  // the weapon put away
+    bool sheathed = false;     // the weapon put away
+    bool from_behind = false;  // not to be mirrored; the other two count only for a look without this view
 };
 
 bool load_hero_look(const std::string& path, HeroLook& out, std::string& error);

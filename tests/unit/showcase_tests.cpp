@@ -24,6 +24,18 @@ bool same_cell(const SpriteSheet& a, const SpriteSheet& b, int cell) {
     return true;
 }
 
+bool blank(const SpriteSheet& sheet, int cell) {
+    Image drawn(sheet.cell_width(), sheet.cell_height());
+    const Image empty = drawn;
+    sheet.draw_cell(drawn, cell, 0, 0);
+    for (int y = 0; y < drawn.height(); ++y) {
+        for (int x = 0; x < drawn.width(); ++x) {
+            if (!(drawn.get(x, y) == empty.get(x, y))) return false;
+        }
+    }
+    return true;
+}
+
 }  // namespace
 
 // The candidate art must obey the same limits as production art.
@@ -146,7 +158,8 @@ FAX_TEST(world_hero_does_not_show_a_shield_slung_on_the_back) {
     std::string error;
     FAX_REQUIRE(load_hero_look("content/world/player/hero_look.json", look, error));
     for (const HeroView view : {HeroView{}, HeroView{.facing_left = true}, HeroView{.sheathed = true},
-                                HeroView{.facing_left = true, .sheathed = true}}) {
+                                HeroView{.facing_left = true, .sheathed = true},
+                                HeroView{.sheathed = true, .from_behind = true}}) {
         SpriteSheet without;
         SpriteSheet with;
         FAX_REQUIRE(compose_hero_sheet(look, "short_sword", "", without, error, {}, view));
@@ -155,15 +168,45 @@ FAX_TEST(world_hero_does_not_show_a_shield_slung_on_the_back) {
     }
 }
 
+// A ladder is part of the background, so the climbing hero is seen from behind: one view, whichever way
+// the hero had been facing, that still shows what is worn.
+FAX_TEST(world_hero_is_seen_from_behind_on_a_ladder) {
+    HeroLook look;
+    std::string error;
+    FAX_REQUIRE(load_hero_look("content/world/player/hero_look.json", look, error));
+    FAX_CHECK(!look.layers_from_behind.empty());
+    const AnimationClip* climb = look.base.animations.find("climb");
+    FAX_REQUIRE(climb != nullptr);
+    FAX_CHECK(climb->frames.size() == 4);
+
+    const HeroView behind{.sheathed = true, .from_behind = true};
+    const HeroView behind_left{.facing_left = true, .sheathed = true, .from_behind = true};
+    SpriteSheet short_sword;
+    SpriteSheet turned;
+    SpriteSheet long_sword;
+    SpriteSheet leather;
+    FAX_REQUIRE(compose_hero_sheet(look, "short_sword", "", short_sword, error, {}, behind));
+    FAX_REQUIRE(compose_hero_sheet(look, "short_sword", "", turned, error, {}, behind_left));
+    FAX_REQUIRE(compose_hero_sheet(look, "long_sword", "", long_sword, error, {}, behind));
+    FAX_REQUIRE(compose_hero_sheet(look, "short_sword", "leather_armor", leather, error, {}, behind));
+    FAX_CHECK(short_sword.cell_count() == look.base.sheet.cell_count());
+    for (const auto& frame : climb->frames) {
+        FAX_CHECK(!blank(short_sword, frame.cell));
+        FAX_CHECK(same_cell(short_sword, turned, frame.cell));
+        FAX_CHECK(!same_cell(short_sword, long_sword, frame.cell));
+        FAX_CHECK(!same_cell(short_sword, leather, frame.cell));
+    }
+}
+
 FAX_TEST(a_hero_without_art_of_its_own_for_a_view_looks_the_same_in_it) {
     HeroLook look;
     std::string error;
     FAX_REQUIRE(load_hero_look("content/test/player/hero_look.json", look, error));
-    FAX_CHECK(look.layers_facing_left.empty() && look.layers_sheathed.empty());
+    FAX_CHECK(look.layers_facing_left.empty() && look.layers_sheathed.empty() && look.layers_from_behind.empty());
     SpriteSheet drawn;
     FAX_REQUIRE(compose_hero_sheet(look, "short_sword", "", drawn, error));
     for (const HeroView view : {HeroView{.facing_left = true}, HeroView{.sheathed = true},
-                                HeroView{.facing_left = true, .sheathed = true}}) {
+                                HeroView{.facing_left = true, .sheathed = true}, HeroView{.from_behind = true}}) {
         SpriteSheet other;
         FAX_REQUIRE(compose_hero_sheet(look, "short_sword", "", other, error, {}, view));
         for (int cell = 0; cell < drawn.cell_count(); ++cell) FAX_CHECK(same_cell(drawn, other, cell));

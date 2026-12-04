@@ -129,7 +129,8 @@ void WorldScene::refresh_hero_art() {
     };
     if (!compose(hero_sheet_, {}) || !compose(hero_sheet_left_, {.facing_left = true}) ||
         !compose(hero_sheathed_, {.sheathed = true}) ||
-        !compose(hero_sheathed_left_, {.facing_left = true, .sheathed = true})) {
+        !compose(hero_sheathed_left_, {.facing_left = true, .sheathed = true}) ||
+        !compose(hero_behind_, {.sheathed = true, .from_behind = true})) {
         throw std::runtime_error(error);
     }
     worn_ = worn;
@@ -557,7 +558,8 @@ void WorldScene::update(const InputState& input, SceneCommands& commands) {
 
     const PlayerState pose = walker_.speaker() ? PlayerState::Idle : walker_.player().state();
     anim_.play(look_.base.animations.find(clip_name(pose)));
-    anim_.update();
+    // Hanging still on a ladder, the hero holds the pose.
+    if (pose != PlayerState::Climb || walker_.player().vy() != 0) anim_.update();
     follow_player();
     age_effects();
     ambience_.update(particles_, math::Rect{camera_.x(), camera_.y(), view_width_, view_height_});
@@ -617,11 +619,14 @@ void WorldScene::render(Image& target, const FrameInfo&) {
     draw_shots(target);
 
     const math::Rect body = walker_.player().box();
-    const bool left = walker_.player().facing_left();
+    // On a ladder the hero faces it and is seen from behind, whichever way they faced; a swing turns them side on.
+    const bool behind = walker_.player().climbing() && !battle_.swinging() && !look_.layers_from_behind.empty();
+    const bool left = walker_.player().facing_left() && !behind;
     // The weapon is put away in safe places and on ladders, but a swing always shows it.
     const bool sheathed = (map.safe || walker_.player().climbing()) && !battle_.swinging();
-    const SpriteSheet& sheet = sheathed ? (left ? hero_sheathed_left_ : hero_sheathed_)
-                                        : (left ? hero_sheet_left_ : hero_sheet_);
+    const SpriteSheet& sheet = behind     ? hero_behind_
+                               : sheathed ? (left ? hero_sheathed_left_ : hero_sheathed_)
+                                          : (left ? hero_sheet_left_ : hero_sheet_);
     const int anchor = left ? sheet.cell_width() - look_.anchor_x : look_.anchor_x;
     // The swing and hurt poses replace the movement pose; the hero blinks while safe from further hits.
     int cell = anim_.cell();
@@ -634,7 +639,7 @@ void WorldScene::render(Image& target, const FrameInfo&) {
         }
         return clip->frames.back().cell;
     };
-    if (battle_.hurt_ticks() > 0) {
+    if (battle_.hurt_ticks() > 0 && !behind) {  // only climbing is drawn from behind: there the flash must do
         cell = pose_at("hurt", Battle::kHurtPoseTicks - battle_.hurt_ticks());
     } else if (battle_.swinging()) {
         cell = pose_at("attack", battle_.swing_ticks());

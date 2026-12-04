@@ -136,20 +136,23 @@ def wall(left_end):
 
 # ---- Things on and under the floors ---------------------------------------------------------
 
+RAILS = (1, 13)     # as wide as the tile, so that the climbing hero's hands, either side of the head, grip them
+
+
 def ladder():
     p = Canvas(16, 16)
     for y in range(16):
-        for x in (3, 11):
+        for x in RAILS:
             p.put(x - 1, y, INK)
             p.put(x, y, WOOD[2])
             p.put(x + 1, y, WOOD[1])
             p.put(x + 2, y, INK)
     for y in (1, 5, 9, 13):
-        for x in range(5, 10):
+        for x in range(3, 12):
             p.put(x, y, WOOD[2])
             p.put(x, y + 1, WOOD[0])
             p.put(x, y + 2, INK)
-        for x in (3, 4, 11, 12):                  # rope lashings
+        for x in (1, 2, 13, 14):                  # rope lashings
             p.put(x, y, MOSS[1])
             p.put(x, y + 1, MOSS[0])
     return p
@@ -157,7 +160,7 @@ def ladder():
 
 def ladder_posts():
     p = Canvas(16, 16)
-    for x in (3, 11):
+    for x in RAILS:
         for y in range(7, 16):
             p.put(x, y, WOOD[2])
             p.put(x + 1, y, WOOD[1])
