@@ -1,6 +1,7 @@
 #include "scenes/world_scene.h"
 
 #include <algorithm>
+#include <filesystem>
 #include <format>
 #include <stdexcept>
 
@@ -8,6 +9,7 @@
 #include "gfx/image.h"
 #include "gfx/lighting.h"
 #include "gfx/ui.h"
+#include "scenes/editor_scene.h"
 #include "scenes/menu_scenes.h"
 #include "world/background.h"
 
@@ -16,7 +18,8 @@ namespace fax::game {
 namespace {
 
 constexpr const char* kHeroPath = "content/world/player/hero_look.json";
-constexpr const char* kTuningPath = "content/test/player/tuning.json";
+constexpr const char* kTuningPath = "content/world/player/tuning.json";
+constexpr const char* kRpgPath = "content/world/rpg.json";
 constexpr const char* kUiPath = "content/world/ui";
 constexpr int kArrivalTicks = 150;
 constexpr int kFloatTicks = 60;
@@ -95,8 +98,13 @@ const char* clip_name(PlayerState state) {
 }  // namespace
 
 WorldScene::WorldScene(int view_width, int view_height, const std::string& start_map,
-                       KeyboardSetup* keyboard)
-    : view_width_(view_width), view_height_(view_height), keyboard_(keyboard), walker_(load_tuning_or_throw()) {
+                       KeyboardSetup* keyboard, EditorDevice* editor, std::string source_dir)
+    : view_width_(view_width),
+      view_height_(view_height),
+      keyboard_(keyboard),
+      editor_(editor),
+      source_dir_(std::move(source_dir)),
+      walker_(load_tuning_or_throw()) {
     start_map_ = start_map;
     std::string error;
     if (!load_hero_look(kHeroPath, look_, error)) throw std::runtime_error(error);
@@ -111,7 +119,7 @@ WorldScene::WorldScene(int view_width, int view_height, const std::string& start
         }
     }
     if (!walker_.start(start_map, error)) throw std::runtime_error(error);
-    if (!load_rpg_data("content/world/rpg.json", rpg_, error)) throw std::runtime_error(error);
+    if (!load_rpg_data(kRpgPath, rpg_, error)) throw std::runtime_error(error);
     character_ = Character(rpg_);
     refresh_hero_art();
     anim_.play(look_.base.animations.find("idle"));
@@ -513,10 +521,52 @@ void WorldScene::follow_player() {
     camera_.follow(box.x + box.w / 2, box.y + box.h / 2);
 }
 
+void WorldScene::open_editor(SceneCommands& commands) {
+    menu_open_ = true;
+    commands.push(std::make_unique<EditorScene>(
+        *this, art_, rpg_.items, hero_sheet(rpg_, walker_.player().tuning()), *editor_,
+        [this](const HeroSheet& sheet, bool restart, std::string& error) {
+            return save_hero_sheet(sheet, restart, error);
+        }));
+}
+
+// Writes into the project first, so that a rebuild cannot undo it, then into the copy the game reads.
+bool WorldScene::save_hero_sheet(const HeroSheet& sheet, bool restart, std::string& error) {
+    if (!source_dir_.empty() && std::filesystem::exists(source_dir_ + "/" + kRpgPath) &&
+        !save_hero(sheet, source_dir_ + "/" + kRpgPath, source_dir_ + "/" + kTuningPath, error)) {
+        return false;
+    }
+    RpgData data;
+    PlayerTuning tuning;
+    if (!save_hero(sheet, kRpgPath, kTuningPath, error) || !load_rpg_data(kRpgPath, data, error) ||
+        !load_player_tuning(kTuningPath, tuning, error)) {
+        return false;
+    }
+    // Item definitions are unchanged, and the editor holds a reference to them, so they stay where they are.
+    rpg_.ranks = data.ranks;
+    rpg_.start_level = data.start_level;
+    rpg_.start_gold = data.start_gold;
+    rpg_.start_equipment = data.start_equipment;
+    rpg_.start_items = data.start_items;
+    rpg_.hero_name = data.hero_name;
+    walker_.set_tuning(tuning);
+    if (restart) {
+        character_ = Character(rpg_);
+    } else {
+        character_.restore_all(rpg_);  // new maximums apply at once
+    }
+    refresh_hero_art();
+    return true;
+}
+
 void WorldScene::update(const InputState& input, SceneCommands& commands) {
     ++ticks_;
     menu_open_ = false;  // only the top scene is updated
     refresh_hero_art();  // a menu may have changed what is worn
+    if (editor_ && input.just_pressed(Action::Editor) && !walker_.speaker()) {
+        open_editor(commands);
+        return;
+    }
     if (keyboard_ && input.just_pressed(Action::Setup) && !walker_.speaker()) {
         menu_open_ = true;
         commands.push(std::make_unique<ControlsScene>(*this, art_, *keyboard_));

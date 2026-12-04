@@ -1061,6 +1061,10 @@ bool load_rpg_data(const std::string& path, RpgData& out, std::string& error) {
         !get_item_ids(*start, "items", data, data.start_items, at, error)) {
         return false;
     }
+    if (!get_int_or(*start, "level", 1, static_cast<int>(data.ranks.size()), 1, data.start_level, at, error)) {
+        return false;
+    }
+    if (doc.contains("hero_name") && !get_string(doc, "hero_name", data.hero_name, root, error)) return false;
 
     out = std::move(data);
     return true;

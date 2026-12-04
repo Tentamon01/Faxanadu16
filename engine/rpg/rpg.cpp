@@ -59,6 +59,9 @@ Character::Character(const RpgData& data) {
     for (const std::string& id : data.start_items) {
         if (const ItemDef* item = data.find(id)) inventory.add(*item);
     }
+    if (data.start_level > 1 && static_cast<std::size_t>(data.start_level) <= data.ranks.size()) {
+        experience = data.ranks[static_cast<std::size_t>(data.start_level - 1)].experience;
+    }
     restore_all(data);
 }
 

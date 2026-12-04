@@ -150,7 +150,8 @@ void StatusScene::render(Image& target, const FrameInfo& info) {
 
     const Stats stats = character_.stats(data_);
     const std::size_t rank = character_.rank_index(data_);
-    text_centred(target, 69, 126, data_.ranks[rank].name, kGold);
+    text_centred(target, 69, 126, std::format("Lv {} {}", rank + 1, data_.ranks[rank].name), kGold);
+    text(target, preview.x + 4, preview.y + 4, data_.hero_name, kDim);
     const std::string experience =
         rank + 1 < data_.ranks.size()
             ? std::format("Exp {} / {}", character_.experience, data_.ranks[rank + 1].experience)

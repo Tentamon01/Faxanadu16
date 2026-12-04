@@ -5,6 +5,7 @@
 
 #include <SDL3/SDL.h>
 
+#include "input/editor_input.h"
 #include "input/key_bindings.h"
 #include "platform/interfaces/platform.h"
 
@@ -12,7 +13,7 @@ namespace fax {
 
 // PC implementation of Platform using SDL3 for the window, keyboard, and
 // presentation. The only engine-side file that includes SDL headers.
-class SdlPlatform final : public Platform, public KeyboardSetup {
+class SdlPlatform final : public Platform, public KeyboardSetup, public EditorDevice {
 public:
     struct Options {
         std::string title;
@@ -46,8 +47,15 @@ public:
     std::optional<int> take_capture() override;
     std::string key_name(int key) const override;
 
+    void set_editing(bool editing) override;
+    EditorInput take_editor_input() override;
+
 private:
     void save_bindings() const;
+    void point(float window_x, float window_y);  // moves the editor's pointer
+
+    bool editing_ = false;
+    EditorInput editor_;
 
     KeyBindings bindings_;
     std::string bindings_path_;

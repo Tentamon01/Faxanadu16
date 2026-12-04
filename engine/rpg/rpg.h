@@ -49,6 +49,8 @@ struct RpgData {
     std::map<std::string, std::vector<std::string>> shops;  // named stocks, for places with several shops
     int sell_percent = 50;
     int start_gold = 0;
+    int start_level = 1;              // ranks are the levels: level 1 is the first
+    std::string hero_name = "Hero";
     std::vector<std::string> start_equipment;
     std::vector<std::string> start_items;
 

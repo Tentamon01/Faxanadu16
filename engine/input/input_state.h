@@ -19,6 +19,7 @@ enum class Action : std::uint8_t {
     Select,
     Debug,   // toggles the debug overlay (development builds)
     Setup,   // opens the controls screen
+    Editor,  // opens the editor
     Count
 };
 

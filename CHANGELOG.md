@@ -1,5 +1,14 @@
 # Changelog
 
+## Hero editor (F3 in the world)
+
+- Mouse-driven. Hero: name, starting level, gold, equipment and items. Levels: up to 99, each with a title,
+  experience, HP, MP, attack and defence. Curves: draw any of these on a graph, or shape it Even, Early or
+  Late. Movement: speeds, jump, gravity and climbing. Undo and Save.
+- Saved to the project's `content/world` and to the copy beside the program. The world's movement values now
+  live in `content/world/player/tuning.json`.
+- The items screen shows the hero's name and level.
+
 ## Fixed: caught beside a ladder
 
 - Walking up to a ladder with Up held no longer leaves the hero grabbing and letting go without end. The

@@ -104,7 +104,8 @@ int main(int argc, char** argv) {
             scene = std::make_unique<fax::game::ShowcaseScene>(cli.start_scene == "showcase-old");
         } else if (cli.start_scene == "world") {
             scene = std::make_unique<fax::game::WorldScene>(config.render.internal_width,
-                                                            config.render.internal_height, cli.map, &platform);
+                                                            config.render.internal_height, cli.map, &platform, &platform,
+                                                            FAX_SOURCE_DIR);
         } else if (cli.start_scene == "pattern") {
             scene = std::make_unique<fax::game::PatternScene>();
         } else if (cli.start_scene == "box") {

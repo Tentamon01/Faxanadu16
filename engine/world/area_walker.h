@@ -22,6 +22,9 @@ public:
 
     explicit AreaWalker(PlayerTuning tuning);
 
+    // Changes how the player moves; position and state are kept.
+    void set_tuning(const PlayerTuning& tuning) { player_.set_tuning(tuning); }
+
     // Loads the first map and places the player at its spawn point, or in the named door.
     bool start(const std::string& map_path, std::string& error, const std::string& door = "");
 

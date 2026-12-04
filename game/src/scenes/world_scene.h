@@ -8,9 +8,11 @@
 #include "gfx/camera.h"
 #include "gfx/particles.h"
 #include "gfx/ui.h"
+#include "input/editor_input.h"
 #include "input/key_bindings.h"
 #include "math/rng.h"
 #include "resources/content_loader.h"
+#include "rpg/hero_edit.h"
 #include "rpg/rpg.h"
 #include "world/area_walker.h"
 
@@ -21,7 +23,7 @@ namespace fax::game {
 // X swings, C casts, V drinks a potion. A defeated hero wakes at the start map, restored, keeping gold and items.
 // In safe maps (the town and its houses) the weapon is sheathed and X does nothing; it is also put away on
 // ladders, where the hero is seen from behind and the climbing moves only while the hero does.
-// Enter opens items and equipment, F2 the controls. Shopkeepers and the healer offer their service when their talk ends.
+// Enter opens items and equipment, F2 the controls, F3 the hero editor. Shopkeepers and the healer offer their service when their talk ends.
 // Town doors have house fronts; other doors are placeholder frames with a sign above them.
 // A new place shows its name for a moment; talk appears in a box at the top with the speaker's portrait.
 // Fighting throws sparks: struck bodies flash, defeated ones dissolve, spells trail and burst, and a boss
@@ -31,7 +33,9 @@ namespace fax::game {
 class WorldScene final : public Scene {
 public:
     WorldScene(int view_width, int view_height, const std::string& start_map = "content/world/maps/town.json",
-               KeyboardSetup* keyboard = nullptr);  // without one the keys cannot be changed
+               KeyboardSetup* keyboard = nullptr,  // without one the keys cannot be changed
+               EditorDevice* editor = nullptr,    // without one there is no editor
+               std::string source_dir = {});      // the project folder, so that edits outlive a rebuild
 
     const char* name() const override { return "world"; }
     void update(const InputState& input, SceneCommands& commands) override;
@@ -59,6 +63,8 @@ private:
 
     void reset_camera();
     void follow_player();
+    void open_editor(SceneCommands& commands);
+    bool save_hero_sheet(const HeroSheet& sheet, bool restart, std::string& error);
     void refresh_hero_art();
     void load_enemy_art();
     void draw_pickups(Image& target) const;
@@ -82,6 +88,8 @@ private:
     int view_width_;
     int view_height_;
     KeyboardSetup* keyboard_;
+    EditorDevice* editor_;
+    std::string source_dir_;
     HeroLook look_;
     ui::Art art_;
     std::vector<Color> shot_light_;  // by spell picture row

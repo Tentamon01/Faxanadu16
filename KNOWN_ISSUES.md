@@ -4,6 +4,11 @@ Status as of the Milestone 6 redraw. Items are removed when fixed; new items go 
 
 ## Open
 
+0000000000. **Hero editor**
+   - Checked by unit tests and pictures; the mouse and typing have not been tried in a live window.
+   - Only the hero. No skills learned by level, no classes, and the hero's pictures are not editable.
+   - Some unit tests read `content/world`, so editing the game data can make them fail.
+
 000000000. **Changing keys**
    - Pressing a new key has not been tried in a live window; the rules and saving are unit-tested.
    - Escape, F1, F2 and F11 are fixed, and so are Tab and Backspace. Only the world scene has the screen.

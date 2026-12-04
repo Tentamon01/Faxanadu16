@@ -42,6 +42,7 @@ add_library(faxanadu_engine STATIC
     engine/input/key_bindings.cpp
     engine/resources/content_loader.cpp
     engine/rpg/rpg.cpp
+    engine/rpg/hero_edit.cpp
     engine/resources/image_cache.cpp
     engine/resources/image_io.cpp
     engine/resources/stb_impl.cpp
@@ -80,6 +81,7 @@ target_link_libraries(faxanadu_platform_pc
 # ---------------------------------------------------------------------------
 add_executable(faxanadu
     game/src/main.cpp
+    game/src/scenes/editor_scene.cpp
     game/src/scenes/box_scene.cpp
     game/src/scenes/combat_scene.cpp
     game/src/scenes/menu_scenes.cpp
@@ -90,6 +92,8 @@ add_executable(faxanadu
     game/src/scenes/world_scene.cpp
 )
 target_include_directories(faxanadu PRIVATE game/src)
+# Where the editor writes, besides the copy of content beside the program.
+target_compile_definitions(faxanadu PRIVATE FAX_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 target_link_libraries(faxanadu PRIVATE faxanadu_platform_pc)
 
 # Runtime files next to the executable: SDL3.dll, engine configuration and test content.
@@ -108,6 +112,7 @@ add_custom_command(TARGET faxanadu POST_BUILD
 # ---------------------------------------------------------------------------
 add_executable(faxanadu_shots
     tools/shots/shots.cpp
+    game/src/scenes/editor_scene.cpp
     game/src/scenes/menu_scenes.cpp
     game/src/scenes/world_scene.cpp
 )
@@ -126,6 +131,7 @@ add_executable(faxanadu_tests
     tests/unit/content_tests.cpp
     tests/unit/enemy_tests.cpp
     tests/unit/gameplay_tests.cpp
+    tests/unit/hero_edit_tests.cpp
     tests/unit/key_binding_tests.cpp
     tests/unit/gfx_tests.cpp
     tests/unit/graphics2_tests.cpp

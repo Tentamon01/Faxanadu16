@@ -33,6 +33,7 @@ constexpr KeyBinding kKeyBindings[] = {
     {Action::Select, {SDL_SCANCODE_TAB,    SDL_SCANCODE_BACKSPACE}},
     {Action::Debug,  {SDL_SCANCODE_F1,     SDL_SCANCODE_GRAVE}},
     {Action::Setup,  {SDL_SCANCODE_F2,     SDL_SCANCODE_UNKNOWN}},
+    {Action::Editor, {SDL_SCANCODE_F3,     SDL_SCANCODE_UNKNOWN}},
 };
 
 KeyBindings default_bindings() {
@@ -111,10 +112,44 @@ bool SdlPlatform::pump_events() {
             case SDL_EVENT_QUIT:
                 keep_running = false;
                 break;
+            case SDL_EVENT_MOUSE_MOTION:
+                point(event.motion.x, event.motion.y);
+                break;
+            case SDL_EVENT_MOUSE_BUTTON_DOWN:
+            case SDL_EVENT_MOUSE_BUTTON_UP:
+                point(event.button.x, event.button.y);
+                if (event.button.button == SDL_BUTTON_LEFT) {
+                    editor_.left_down = event.button.down;
+                    editor_.clicked = editor_.clicked || event.button.down;
+                } else if (event.button.button == SDL_BUTTON_RIGHT) {
+                    editor_.right_clicked = editor_.right_clicked || event.button.down;
+                }
+                break;
+            case SDL_EVENT_MOUSE_WHEEL:
+                editor_.wheel += static_cast<int>(event.wheel.y);
+                break;
+            case SDL_EVENT_TEXT_INPUT:
+                for (const char* c = event.text.text; editing_ && *c; ++c) {
+                    if (*c >= 32 && *c < 127) editor_.typed += *c;
+                }
+                break;
             case SDL_EVENT_KEY_UP:
                 if (event.key.scancode == swallowed_) swallowed_ = 0;
                 break;
             case SDL_EVENT_KEY_DOWN:
+                if (editing_) {
+                    const SDL_Scancode key = event.key.scancode;
+                    if (key == SDL_SCANCODE_BACKSPACE) editor_.backspace = true;
+                    if (key == SDL_SCANCODE_RETURN || key == SDL_SCANCODE_KP_ENTER) editor_.enter = true;
+                    if (!event.key.repeat) {
+                        if (key == SDL_SCANCODE_ESCAPE || key == SDL_SCANCODE_F3) {
+                            editor_.escape = true;
+                            swallowed_ = static_cast<int>(key);  // closing must not open it again
+                        }
+                        if (key == SDL_SCANCODE_F11) set_fullscreen(!fullscreen());
+                    }
+                    break;
+                }
                 if (event.key.repeat) break;
                 if (capturing_ && event.key.scancode != SDL_SCANCODE_F11) {
                     const bool back = event.key.scancode == SDL_SCANCODE_ESCAPE;
@@ -135,7 +170,7 @@ bool SdlPlatform::pump_events() {
 }
 
 std::uint32_t SdlPlatform::held_actions() const {
-    if (capturing_) return 0;
+    if (capturing_ || editing_) return 0;
     const bool* keys = SDL_GetKeyboardState(nullptr);
     std::uint32_t held = 0;
     for (const KeyBinding& binding : kKeyBindings) {
@@ -189,6 +224,39 @@ void SdlPlatform::save_bindings() const {
     std::ofstream file(bindings_path_);
     file << bindings_.to_text();
     if (!file) log::error("could not save " + bindings_path_);
+}
+
+void SdlPlatform::set_editing(bool editing) {
+    editing_ = editing;
+    editor_ = EditorInput{.x = editor_.x, .y = editor_.y};
+    if (editing) {
+        SDL_StartTextInput(window_);
+    } else {
+        SDL_StopTextInput(window_);
+    }
+}
+
+EditorInput SdlPlatform::take_editor_input() {
+    EditorInput out = editor_;
+    editor_ = EditorInput{.x = out.x, .y = out.y, .left_down = out.left_down};
+    return out;
+}
+
+void SdlPlatform::point(float window_x, float window_y) {
+    int width = 0;
+    int height = 0;
+    int pixels_w = 0;
+    int pixels_h = 0;
+    SDL_GetWindowSize(window_, &width, &height);
+    SDL_GetWindowSizeInPixels(window_, &pixels_w, &pixels_h);
+    const Viewport vp = compute_integer_viewport(pixels_w, pixels_h, source_width_, source_height_);
+    if (width <= 0 || height <= 0 || vp.w <= 0 || vp.h <= 0) return;
+    const float px = window_x * static_cast<float>(pixels_w) / static_cast<float>(width) - static_cast<float>(vp.x);
+    const float py = window_y * static_cast<float>(pixels_h) / static_cast<float>(height) - static_cast<float>(vp.y);
+    editor_.x = static_cast<int>(px * static_cast<float>(source_width_) / static_cast<float>(vp.w));
+    editor_.y = static_cast<int>(py * static_cast<float>(source_height_) / static_cast<float>(vp.h));
+    if (px < 0) editor_.x = -1;
+    if (py < 0) editor_.y = -1;
 }
 
 double SdlPlatform::now_seconds() const {

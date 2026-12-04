@@ -46,6 +46,7 @@ public:
     void apply_knockback(math::Coord vx, math::Coord vy);
 
     const PlayerTuning& tuning() const { return tuning_; }
+    void set_tuning(const PlayerTuning& tuning) { tuning_ = tuning; }
     Pos position() const { return pos_; }
     math::Rect box() const { return box_at(pos_, tuning_.box); }
     math::Coord vx() const { return vx_; }

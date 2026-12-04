@@ -14,10 +14,12 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 #include "core/log.h"
 #include "core/scene_stack.h"
 #include "gfx/image.h"
+#include "input/editor_input.h"
 #include "input/key_bindings.h"
 #include "resources/image_io.h"
 #include "scenes/world_scene.h"
@@ -62,6 +64,14 @@ fax::Action action_for(char key) {
     }
 }
 
+// Stands in for the mouse: a step "@x,y" clicks there.
+class Mouse final : public fax::EditorDevice {
+public:
+    void set_editing(bool) override {}
+    fax::EditorInput take_editor_input() override { return std::exchange(next, {}); }
+    fax::EditorInput next;
+};
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -71,8 +81,9 @@ int main(int argc, char** argv) {
     }
     try {
         NoKeyboard keyboard;
+        Mouse mouse;
         fax::SceneStack stack;
-        stack.push(std::make_unique<fax::game::WorldScene>(kWidth, kHeight, argv[1], &keyboard));
+        stack.push(std::make_unique<fax::game::WorldScene>(kWidth, kHeight, argv[1], &keyboard, &mouse));
         long long ticks = 0;
         const auto tick = [&](std::uint32_t held, std::uint32_t pressed) {
             fax::SceneCommands commands;
@@ -89,6 +100,15 @@ int main(int argc, char** argv) {
                 stack.top()->render(picture, fax::FrameInfo{0.0, ticks});
                 std::string error;
                 if (!fax::save_png(step.substr(1), picture, error)) throw std::runtime_error(error);
+            } else if (step[0] == '@') {
+                const std::size_t comma = step.find(',');
+                mouse.next = {.x = std::atoi(step.c_str() + 1),
+                              .y = std::atoi(step.c_str() + comma + 1),
+                              .clicked = true};
+                tick(0, 0);
+            } else if (step == "E") {
+                tick(fax::action_bit(fax::Action::Editor), fax::action_bit(fax::Action::Editor));
+                tick(0, 0);
             } else if (step[0] == '_') {
                 for (int n = std::atoi(step.c_str() + 1); n > 0; --n) tick(0, 0);
             } else if (step.size() > 1) {
