@@ -1,16 +1,18 @@
 #pragma once
 
+#include <optional>
 #include <string>
 
 #include <SDL3/SDL.h>
 
+#include "input/key_bindings.h"
 #include "platform/interfaces/platform.h"
 
 namespace fax {
 
 // PC implementation of Platform using SDL3 for the window, keyboard, and
 // presentation. The only engine-side file that includes SDL headers.
-class SdlPlatform final : public Platform {
+class SdlPlatform final : public Platform, public KeyboardSetup {
 public:
     struct Options {
         std::string title;
@@ -20,6 +22,7 @@ public:
         bool fullscreen = false;
         int source_width = 384;   // internal framebuffer size
         int source_height = 216;
+        std::string bindings_path;  // where changed keys are kept; empty: nowhere
     };
 
     // Throws std::runtime_error if SDL cannot initialise or create the window.
@@ -36,7 +39,21 @@ public:
     void set_fullscreen(bool enabled) override;
     bool fullscreen() const override;
 
+    const KeyBindings& bindings() const override { return bindings_; }
+    bool assign(Action action, int slot, int key) override;
+    void reset_bindings() override;
+    void begin_capture() override;
+    std::optional<int> take_capture() override;
+    std::string key_name(int key) const override;
+
 private:
+    void save_bindings() const;
+
+    KeyBindings bindings_;
+    std::string bindings_path_;
+    bool capturing_ = false;
+    std::optional<int> captured_;
+    int swallowed_ = 0;  // the captured key, ignored until it is let go
     SDL_Window* window_ = nullptr;
     SDL_Renderer* renderer_ = nullptr;
     SDL_Texture* texture_ = nullptr;

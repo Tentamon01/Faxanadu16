@@ -8,6 +8,7 @@
 #include "gfx/camera.h"
 #include "gfx/particles.h"
 #include "gfx/ui.h"
+#include "input/key_bindings.h"
 #include "math/rng.h"
 #include "resources/content_loader.h"
 #include "rpg/rpg.h"
@@ -20,7 +21,7 @@ namespace fax::game {
 // X swings, C casts, V drinks a potion. A defeated hero wakes at the start map, restored, keeping gold and items.
 // In safe maps (the town and its houses) the weapon is sheathed and X does nothing; it is also put away on
 // ladders, where the hero is seen from behind and the climbing moves only while the hero does.
-// Enter opens items and equipment. Shopkeepers and the healer offer their service when their talk ends.
+// Enter opens items and equipment, F2 the controls. Shopkeepers and the healer offer their service when their talk ends.
 // Town doors have house fronts; other doors are placeholder frames with a sign above them.
 // A new place shows its name for a moment; talk appears in a box at the top with the speaker's portrait.
 // Fighting throws sparks: struck bodies flash, defeated ones dissolve, spells trail and burst, and a boss
@@ -29,7 +30,8 @@ namespace fax::game {
 // Throws std::runtime_error if content fails to load.
 class WorldScene final : public Scene {
 public:
-    WorldScene(int view_width, int view_height, const std::string& start_map = "content/world/maps/town.json");
+    WorldScene(int view_width, int view_height, const std::string& start_map = "content/world/maps/town.json",
+               KeyboardSetup* keyboard = nullptr);  // without one the keys cannot be changed
 
     const char* name() const override { return "world"; }
     void update(const InputState& input, SceneCommands& commands) override;
@@ -79,6 +81,7 @@ private:
 
     int view_width_;
     int view_height_;
+    KeyboardSetup* keyboard_;
     HeroLook look_;
     ui::Art art_;
     std::vector<Color> shot_light_;  // by spell picture row

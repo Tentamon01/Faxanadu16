@@ -39,6 +39,7 @@ add_library(faxanadu_engine STATIC
     engine/gfx/spritesheet.cpp
     engine/gfx/tileset.cpp
     engine/gfx/ui.cpp
+    engine/input/key_bindings.cpp
     engine/resources/content_loader.cpp
     engine/rpg/rpg.cpp
     engine/resources/image_cache.cpp
@@ -125,6 +126,7 @@ add_executable(faxanadu_tests
     tests/unit/content_tests.cpp
     tests/unit/enemy_tests.cpp
     tests/unit/gameplay_tests.cpp
+    tests/unit/key_binding_tests.cpp
     tests/unit/gfx_tests.cpp
     tests/unit/graphics2_tests.cpp
     tests/unit/math_tests.cpp

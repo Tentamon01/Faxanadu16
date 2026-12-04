@@ -4,6 +4,11 @@ Status as of the Milestone 6 redraw. Items are removed when fixed; new items go 
 
 ## Open
 
+000000000. **Changing keys**
+   - Pressing a new key has not been tried in a live window; the rules and saving are unit-tested.
+   - Escape, F1, F2 and F11 are fixed, and so are Tab and Backspace. Only the world scene has the screen.
+   - The README and older notes name the default keys.
+
 00000000. **Climbing**
    - There is no pose for getting on or off a ladder: the view changes from side-on to the back in one frame.
    - The cloak is drawn shorter from behind than side-on, so that the legs can be seen.

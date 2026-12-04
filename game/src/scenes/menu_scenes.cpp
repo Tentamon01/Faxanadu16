@@ -49,6 +49,16 @@ void text_centred(Image& target, int centre, int y, const std::string& line, Col
     ui::draw_text(target, centre - ui::text_width(line) / 2, y, line, color);
 }
 
+// The name of the key that does `action`, for hints.
+std::string key_of(const KeyboardSetup* keyboard, Action action, const char* fallback) {
+    if (!keyboard) return fallback;
+    const int first = keyboard->bindings().key(action, 0);
+    return keyboard->key_name(first != 0 ? first : keyboard->bindings().key(action, 1));
+}
+
+constexpr const char* kActionNames[KeyBindings::kRebindable] = {
+    "Up", "Down", "Left", "Right", "Jump", "Attack", "Magic", "Use potion", "Items menu"};
+
 // Darkens the world behind a menu.
 void dim(Image& target) {
     std::uint8_t* pixel = target.data();
@@ -102,6 +112,10 @@ void draw_portrait(Image& target, const MapNpc& npc, int x, int y) {
 }
 
 void StatusScene::update(const InputState& input, SceneCommands& commands) {
+    if (keyboard_ && input.just_pressed(Action::Setup)) {
+        commands.push(std::make_unique<ControlsScene>(*this, art_, *keyboard_));
+        return;
+    }
     if (cancel(input)) {
         commands.pop();
         return;
@@ -196,7 +210,11 @@ void StatusScene::render(Image& target, const FrameInfo& info) {
         }
     }
     text(target, 132, 196, message_, kGold);
-    text_right(target, 368, 196, "Z use   C close", kDim);
+    const std::string use = key_of(keyboard_, Action::Jump, "Z");
+    const std::string close = key_of(keyboard_, Action::Magic, "C");
+    std::string hint = std::format("{} use  {} close{}", use, close, keyboard_ ? "  F2 keys" : "");
+    if (ui::text_width(hint) > 170) hint = "F2 keys";  // long key names would run into the message
+    text_right(target, 368, 196, hint, kDim);
 }
 
 int ShopScene::row_count() const {
@@ -285,7 +303,7 @@ void ShopScene::render(Image& target, const FrameInfo& info) {
         if (const ItemDef* item = data_.find(row_id(cursor_))) item_line(target, 40, 185, *item);
     }
     text(target, 40, 196, message_, kGold);
-    text_right(target, 348, 196, "Left/Right buy or sell   C leave", kDim);
+    text_right(target, 348, 196, std::format("Left/Right buy or sell   {} leave", key_of(keyboard_, Action::Magic, "C")), kDim);
 }
 
 void HealScene::update(const InputState& input, SceneCommands& commands) {
@@ -326,7 +344,7 @@ void HealScene::render(Image& target, const FrameInfo& info) {
 
     if (!message_.empty()) {
         text(target, 124, 92, message_, kGold);
-        text_right(target, 324, 138, "Z close", kDim);
+        text_right(target, 324, 138, std::format("{} close", key_of(keyboard_, Action::Jump, "Z")), kDim);
         return;
     }
     text(target, 124, 86, std::format("Heal fully for {} gold?", healer_.fee));
@@ -339,7 +357,74 @@ void HealScene::render(Image& target, const FrameInfo& info) {
     };
     option(150, "Yes", !no_);
     option(214, "No", no_);
-    text_right(target, 324, 138, "Z choose   C leave", kDim);
+    text_right(target, 324, 138, std::format("{} choose   {} leave", key_of(keyboard_, Action::Jump, "Z"),
+                                       key_of(keyboard_, Action::Magic, "C")), kDim);
+}
+
+void ControlsScene::update(const InputState& input, SceneCommands& commands) {
+    if (waiting_) {
+        const std::optional<int> key = keyboard_.take_capture();
+        if (!key) return;
+        waiting_ = false;
+        if (*key == 0) {
+            message_ = "Left as it was.";
+        } else {
+            const bool done = keyboard_.assign(static_cast<Action>(cursor_), slot_, *key);
+            message_ = done ? "Saved." : "That key cannot go there.";
+        }
+        return;
+    }
+    if (cancel(input) || input.just_pressed(Action::Setup)) {
+        commands.pop();
+        return;
+    }
+    move_cursor(input, KeyBindings::kRebindable + 1, cursor_);
+    if (input.just_pressed(Action::Left) || input.just_pressed(Action::Right)) slot_ = 1 - slot_;
+    if (!confirm(input)) return;
+    if (cursor_ == KeyBindings::kRebindable) {
+        keyboard_.reset_bindings();
+        message_ = "Default keys restored.";
+        return;
+    }
+    waiting_ = true;
+    message_ = "Press the new key. Escape backs out.";
+    keyboard_.begin_capture();
+}
+
+void ControlsScene::render(Image& target, const FrameInfo& info) {
+    below_.render(target, info);
+    dim(target);
+    ui::panel(target, math::Rect{24, 6, 336, 204}, art_);
+    text(target, 48, 17, "Controls", kGold);
+    text(target, 160, 17, "Key", kDim);
+    text(target, 256, 17, "Other key", kDim);
+
+    for (int row = 0; row <= KeyBindings::kRebindable; ++row) {
+        const int y = 32 + row * 15;
+        const bool chosen = row == cursor_;
+        if (chosen) ui::icon(target, art_, ui::Icon::Pointer, 30, y - 5);
+        if (row == KeyBindings::kRebindable) {
+            text(target, 48, y, "Restore defaults", chosen ? kText : kDim);
+            break;
+        }
+        text(target, 48, y, kActionNames[row], chosen ? kText : kDim);
+        for (int slot = 0; slot < KeyBindings::kSlots; ++slot) {
+            const int x = 160 + slot * 96;
+            const bool here = chosen && slot == slot_;
+            if (here) draw::fill_rect(target, math::Rect{x - 4, y - 3, 92, 13}, kSelected);
+            const int key = keyboard_.bindings().key(static_cast<Action>(row), slot);
+            text(target, x, y, here && waiting_ ? "..." : keyboard_.key_name(key), here ? kText : kDim);
+        }
+    }
+
+    draw::fill_rect(target, math::Rect{40, 185, 304, 1}, kRule);
+    const std::string hint = std::format("{} change   {} close", key_of(&keyboard_, Action::Jump, "Z"),
+                                         key_of(&keyboard_, Action::Magic, "C"));
+    if (message_.empty()) {
+        text(target, 48, 194, hint, kDim);
+    } else {
+        text(target, 48, 194, message_, kGold);
+    }
 }
 
 }  // namespace fax::game

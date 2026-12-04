@@ -84,6 +84,9 @@ int main(int argc, char** argv) {
         platform_options.source_width = config.render.internal_width;
         platform_options.source_height = config.render.internal_height;
 
+        platform_options.bindings_path = "config/keys.txt";
+        fax::SdlPlatform platform(platform_options);
+
         std::unique_ptr<fax::Scene> scene;
         if (cli.start_scene == "combat") {
             scene = std::make_unique<fax::game::CombatScene>(config.render.internal_width,
@@ -101,7 +104,7 @@ int main(int argc, char** argv) {
             scene = std::make_unique<fax::game::ShowcaseScene>(cli.start_scene == "showcase-old");
         } else if (cli.start_scene == "world") {
             scene = std::make_unique<fax::game::WorldScene>(config.render.internal_width,
-                                                            config.render.internal_height, cli.map);
+                                                            config.render.internal_height, cli.map, &platform);
         } else if (cli.start_scene == "pattern") {
             scene = std::make_unique<fax::game::PatternScene>();
         } else if (cli.start_scene == "box") {
@@ -111,7 +114,6 @@ int main(int argc, char** argv) {
             return 2;
         }
 
-        fax::SdlPlatform platform(platform_options);
         fax::Application app(config, platform);
         return app.run(std::move(scene), cli.run);
     } catch (const std::exception& e) {

@@ -94,8 +94,9 @@ const char* clip_name(PlayerState state) {
 
 }  // namespace
 
-WorldScene::WorldScene(int view_width, int view_height, const std::string& start_map)
-    : view_width_(view_width), view_height_(view_height), walker_(load_tuning_or_throw()) {
+WorldScene::WorldScene(int view_width, int view_height, const std::string& start_map,
+                       KeyboardSetup* keyboard)
+    : view_width_(view_width), view_height_(view_height), keyboard_(keyboard), walker_(load_tuning_or_throw()) {
     start_map_ = start_map;
     std::string error;
     if (!load_hero_look(kHeroPath, look_, error)) throw std::runtime_error(error);
@@ -220,12 +221,10 @@ void WorldScene::draw_pickups(Image& target) const {
 
 // Hit points and mana at the top left, gold at the top right.
 void WorldScene::draw_status(Image& target) const {
-    ui::panel(target, math::Rect{3, 3, 112, 32}, art_);
+    ui::panel(target, math::Rect{3, 3, 83, 32}, art_);
     const auto row = [&](int y, ui::Mini icon, const Health& value, Color fill) {
         ui::mini_icon(target, art_, icon, 8, y);
         ui::bar(target, math::Rect{22, y + 2, 58, 7}, value.current, std::max(1, value.max), fill);
-        const std::string numbers = std::format("{}/{}", value.current, value.max);
-        ui::draw_text(target, 84, y + 2, numbers, kText);
     };
     row(7, ui::Mini::Heart, character_.hp, Color{212, 52, 82, 255});
     row(19, ui::Mini::Drop, character_.mana, Color{54, 142, 214, 255});
@@ -518,10 +517,15 @@ void WorldScene::update(const InputState& input, SceneCommands& commands) {
     ++ticks_;
     menu_open_ = false;  // only the top scene is updated
     refresh_hero_art();  // a menu may have changed what is worn
+    if (keyboard_ && input.just_pressed(Action::Setup) && !walker_.speaker()) {
+        menu_open_ = true;
+        commands.push(std::make_unique<ControlsScene>(*this, art_, *keyboard_));
+        return;
+    }
     if (input.just_pressed(Action::Start) && !walker_.speaker()) {
         menu_open_ = true;
         commands.push(std::make_unique<StatusScene>(*this, rpg_, character_, art_, hero_sheet_,
-                                                     look_.anchor_x));
+                                                     look_.anchor_x, keyboard_));
         return;
     }
     std::string error;
@@ -533,11 +537,11 @@ void WorldScene::update(const InputState& input, SceneCommands& commands) {
     if (const MapNpc* npc = walker_.take_service()) {
         menu_open_ = true;
         if (npc->service == "heal") {
-            commands.push(std::make_unique<HealScene>(*this, rpg_, character_, art_, *npc));
+            commands.push(std::make_unique<HealScene>(*this, rpg_, character_, art_, *npc, keyboard_));
         } else {
             const auto stock = rpg_.shops.find(npc->service.substr(5));
             if (stock == rpg_.shops.end()) throw std::runtime_error("no shop stock named " + npc->service.substr(5));
-            commands.push(std::make_unique<ShopScene>(*this, rpg_, character_, art_, npc, stock->second));
+            commands.push(std::make_unique<ShopScene>(*this, rpg_, character_, art_, npc, stock->second, keyboard_));
         }
         return;
     }

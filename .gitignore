@@ -11,6 +11,7 @@ snes/build/
 
 # Local machine config overrides
 config/local.json
+config/keys.txt
 
 # Editor / OS
 .DS_Store

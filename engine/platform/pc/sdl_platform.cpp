@@ -1,6 +1,8 @@
 #include "platform/pc/sdl_platform.h"
 
 #include <format>
+#include <fstream>
+#include <sstream>
 #include <stdexcept>
 
 #include "core/log.h"
@@ -30,12 +32,30 @@ constexpr KeyBinding kKeyBindings[] = {
     {Action::Start,  {SDL_SCANCODE_RETURN, SDL_SCANCODE_KP_ENTER}},
     {Action::Select, {SDL_SCANCODE_TAB,    SDL_SCANCODE_BACKSPACE}},
     {Action::Debug,  {SDL_SCANCODE_F1,     SDL_SCANCODE_GRAVE}},
+    {Action::Setup,  {SDL_SCANCODE_F2,     SDL_SCANCODE_UNKNOWN}},
 };
+
+KeyBindings default_bindings() {
+    KeyBindings bindings;
+    for (const KeyBinding& binding : kKeyBindings) {
+        bindings.set_default(binding.action, binding.keys[0], binding.keys[1]);
+    }
+    return bindings;
+}
 
 }  // namespace
 
 SdlPlatform::SdlPlatform(const Options& options)
-    : source_width_(options.source_width), source_height_(options.source_height) {
+    : bindings_(default_bindings()),
+      bindings_path_(options.bindings_path),
+      source_width_(options.source_width),
+      source_height_(options.source_height) {
+    if (std::ifstream file{bindings_path_}) {
+        std::ostringstream text;
+        text << file.rdbuf();
+        if (!bindings_.from_text(text.str())) log::error(bindings_path_ + " is not valid; using the default keys");
+    }
+
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS)) {
         throw std::runtime_error(std::format("SDL_Init failed: {}", SDL_GetError()));
     }
@@ -91,9 +111,17 @@ bool SdlPlatform::pump_events() {
             case SDL_EVENT_QUIT:
                 keep_running = false;
                 break;
+            case SDL_EVENT_KEY_UP:
+                if (event.key.scancode == swallowed_) swallowed_ = 0;
+                break;
             case SDL_EVENT_KEY_DOWN:
                 if (event.key.repeat) break;
-                if (event.key.scancode == SDL_SCANCODE_F11) {
+                if (capturing_ && event.key.scancode != SDL_SCANCODE_F11) {
+                    const bool back = event.key.scancode == SDL_SCANCODE_ESCAPE;
+                    captured_ = back ? 0 : static_cast<int>(event.key.scancode);
+                    swallowed_ = static_cast<int>(event.key.scancode);
+                    capturing_ = false;
+                } else if (event.key.scancode == SDL_SCANCODE_F11) {
                     set_fullscreen(!fullscreen());
                 } else if (event.key.scancode == SDL_SCANCODE_ESCAPE) {
                     keep_running = false;
@@ -107,17 +135,60 @@ bool SdlPlatform::pump_events() {
 }
 
 std::uint32_t SdlPlatform::held_actions() const {
+    if (capturing_) return 0;
     const bool* keys = SDL_GetKeyboardState(nullptr);
     std::uint32_t held = 0;
     for (const KeyBinding& binding : kKeyBindings) {
-        for (SDL_Scancode key : binding.keys) {
-            if (keys[key]) {
-                held |= action_bit(binding.action);
-                break;
-            }
+        for (int slot = 0; slot < KeyBindings::kSlots; ++slot) {
+            const int key = bindings_.key(binding.action, slot);
+            if (key != 0 && key != swallowed_ && keys[key]) held |= action_bit(binding.action);
         }
     }
     return held;
+}
+
+bool SdlPlatform::assign(Action action, int slot, int key) {
+    // Keys the program itself answers to cannot be given away.
+    if (key == SDL_SCANCODE_ESCAPE || key == SDL_SCANCODE_F11) return false;
+    if (!bindings_.assign(action, slot, key)) return false;
+    save_bindings();
+    return true;
+}
+
+void SdlPlatform::reset_bindings() {
+    bindings_ = default_bindings();
+    save_bindings();
+}
+
+void SdlPlatform::begin_capture() {
+    capturing_ = true;
+    captured_.reset();
+}
+
+std::optional<int> SdlPlatform::take_capture() {
+    const std::optional<int> key = captured_;
+    captured_.reset();
+    return key;
+}
+
+std::string SdlPlatform::key_name(int key) const {
+    // The game's font has no brackets, backslash or backquote.
+    switch (key) {
+        case SDL_SCANCODE_LEFTBRACKET: return "Left bracket";
+        case SDL_SCANCODE_RIGHTBRACKET: return "Right bracket";
+        case SDL_SCANCODE_BACKSLASH: return "Backslash";
+        case SDL_SCANCODE_GRAVE: return "Backquote";
+        default: break;
+    }
+    const char* name = SDL_GetScancodeName(static_cast<SDL_Scancode>(key));
+    return key != 0 && name && *name ? name : "-";
+}
+
+void SdlPlatform::save_bindings() const {
+    if (bindings_path_.empty()) return;
+    std::ofstream file(bindings_path_);
+    file << bindings_.to_text();
+    if (!file) log::error("could not save " + bindings_path_);
 }
 
 double SdlPlatform::now_seconds() const {

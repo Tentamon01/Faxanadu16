@@ -1,5 +1,13 @@
 # Changelog
 
+## Keys can be changed; plain HP and MP bars
+
+- F2 in the world (also from the items screen) opens a controls screen. Up, Down, Left, Right, Jump, Attack,
+  Magic, Use potion and Items menu each take two keys. A key already in use changes places with the old one,
+  and no action can be left without a key. Choices are saved in `config/keys.txt` beside the program.
+- Menu hints name the keys that are bound.
+- The numbers beside the HP and MP bars are gone. The items and healer screens still show them.
+
 ## On a ladder, the hero's back
 
 - Ladders are part of the background, so the climbing hero faces them and is seen from behind: four frames, a
