@@ -1,5 +1,8 @@
 #include "world/background.h"
 
+#include <cstddef>
+#include <cstring>
+
 namespace fax {
 
 namespace {
@@ -12,27 +15,41 @@ int wrap(long long value, int m) {
 
 }  // namespace
 
-void draw_background(Image& target, const BackgroundLayer& layer, int camera_x) {
-    if (layer.image.empty() || layer.parallax_den < 1 || layer.parallax_num < 0) return;
+void draw_background(Image& target, const BackgroundLayer& layer, int camera_x, int camera_y, long long ticks) {
+    if (layer.image.empty() || layer.parallax_den < 1 || layer.parallax_num < 0 || layer.parallax_y_den < 1) return;
 
-    const long long offset = static_cast<long long>(camera_x) * layer.parallax_num / layer.parallax_den;
+    const long long offset =
+        static_cast<long long>(camera_x) * layer.parallax_num / layer.parallax_den + ticks * layer.drift / 64;
+    const long long rise = static_cast<long long>(camera_y) * layer.parallax_y_num / layer.parallax_y_den;
     const int image_w = layer.image.width();
+    const int image_h = layer.image.height();
+    const int width = target.width();
 
-    for (int ty = 0; ty < layer.image.height(); ++ty) {
-        const int screen_y = layer.y + ty;
-        if (screen_y < 0 || screen_y >= target.height()) continue;
+    for (int screen_y = 0; screen_y < target.height(); ++screen_y) {
+        long long row = screen_y - layer.y + rise;
+        if (layer.repeat_y) {
+            row = wrap(row, image_h);
+        } else if (row < 0 || row >= image_h) {
+            continue;
+        }
+        const std::uint8_t* from = layer.image.data() + static_cast<std::size_t>(row) * image_w * 4;
+        std::uint8_t* to = target.data() + static_cast<std::size_t>(screen_y) * width * 4;
 
-        for (int sx = 0; sx < target.width(); ++sx) {
-            int src_x;
-            if (layer.repeat_x) {
-                src_x = wrap(sx + offset, image_w);
-            } else {
-                const long long candidate = sx + offset;
-                if (candidate < 0 || candidate >= image_w) continue;
-                src_x = static_cast<int>(candidate);
+        int sx = 0;
+        long long src_x = offset;
+        if (layer.repeat_x) {
+            src_x = wrap(offset, image_w);
+        } else if (offset < 0) {
+            sx = static_cast<int>(-offset < width ? -offset : width);
+            src_x = offset + sx;
+        }
+        for (; sx < width; ++sx, ++src_x) {
+            if (src_x >= image_w) {
+                if (!layer.repeat_x) break;
+                src_x = 0;
             }
-            const Color c = layer.image.get(src_x, ty);
-            if (c.a != 0) target.set(sx, screen_y, c);
+            const std::uint8_t* pixel = from + src_x * 4;
+            if (pixel[3] != 0) std::memcpy(to + sx * 4, pixel, 4);
         }
     }
 }

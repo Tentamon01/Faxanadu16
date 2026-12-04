@@ -88,8 +88,29 @@ Loader: `engine/resources/content_loader.cpp`. Test content: `content/test/`.
 - `backgrounds` is optional and drawn in order, first = furthest back.
   - `parallax_num / parallax_den` sets the horizontal scroll rate relative to the camera (0/1 fixed, 1/3 slow, 1/1 moves with the world). Both are integers; `parallax_den` is at least 1.
   - `repeat_x` wraps the image horizontally.
-  - `y` is the screen row of the image's top edge. Vertical parallax is not implemented yet.
+  - `y` is the screen row of the image's top edge.
+  - Optional `parallax_y_num / parallax_y_den` scroll the layer up as the camera goes down (default 0: fixed), and
+    `repeat_y` wraps it vertically.
+  - Optional `drift` slides the layer on its own, in pixels per 64 ticks (negative = rightwards).
+  - Optional `"front": true` draws the layer in front of the characters.
 - `spawn` is optional and in pixels. It defaults to (0, 0).
+
+Scenery (all optional; it changes only how a map looks):
+
+```json
+"props": [ { "image": "../assets/fire.png", "x": 120, "floor": 192, "frames": 4, "ticks": 8, "front": false } ],
+"ambient": [70, 80, 120],
+"lights": [ { "x": 120, "y": 170, "radius": 60, "color": [255, 180, 90], "flicker": 30, "glow": 60 } ],
+"weather": ["fireflies", "leaves"],
+"emitters": [ { "kind": "drip", "x": 300, "y": 208, "length": 96 } ]
+```
+
+- A prop is drawn centred on `x`, standing on `floor`; `frames` pictures side by side animate every `ticks`.
+- `ambient` is the map's own light, `[255, 255, 255]` (the default) leaving it unchanged. Lights only show where
+  it is darker. A light has a centre, `radius` and `color`; `flicker` (0-100) makes it waver, and `glow` (0-255)
+  also adds a halo. In a dark map (red + green + blue below 600) the hero carries a faint light.
+- `weather`: `fireflies`, `leaves`, `spores`, `dust`.
+- `emitters`: `smoke`, `embers`, or `drip` (a water drop falling `length` pixels).
 
 Maps may also have `name` (text shown to the player) and `doors`:
 

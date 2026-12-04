@@ -7,6 +7,8 @@
 #include "anim/animation.h"
 #include "gameplay/enemy.h"
 #include "gameplay/player_controller.h"
+#include "gfx/lighting.h"
+#include "gfx/particles.h"
 #include "gfx/spritesheet.h"
 #include "gfx/tileset.h"
 #include "rpg/rpg.h"
@@ -83,6 +85,16 @@ struct EnemySpawn {
     int y = 0;
 };
 
+// A piece of scenery in a map: faxanadu.map "props". Drawn centred on `x`, standing on `floor`.
+struct MapProp {
+    Image image;      // `frames` pictures side by side
+    int x = 0;        // pixel at the middle
+    int floor = 0;    // pixel row below the picture
+    int frames = 1;
+    int ticks = 8;    // per frame
+    bool front = false;  // drawn in front of the characters
+};
+
 struct MapAsset {
     std::vector<EnemySpawn> enemies;
     std::vector<MapNpc> npcs;
@@ -92,6 +104,11 @@ struct MapAsset {
     Tileset tileset;
     Tilemap tilemap;
     std::vector<BackgroundLayer> backgrounds;
+    std::vector<MapProp> props;
+    Color ambient{255, 255, 255, 255};  // the map's own light; darker values let the lights matter
+    std::vector<Light> lights;
+    std::vector<Weather> weather;
+    std::vector<Emitter> emitters;
     int spawn_x = 0;  // pixels
     int spawn_y = 0;
 };

@@ -33,7 +33,9 @@ add_library(faxanadu_engine STATIC
     engine/gfx/draw.cpp
     engine/gfx/image.cpp
     engine/gfx/integer_scale.cpp
+    engine/gfx/lighting.cpp
     engine/gfx/palette.cpp
+    engine/gfx/particles.cpp
     engine/gfx/spritesheet.cpp
     engine/gfx/tileset.cpp
     engine/gfx/ui.cpp
@@ -117,6 +119,7 @@ add_dependencies(faxanadu_shots faxanadu)   # uses the content copied next to th
 # ---------------------------------------------------------------------------
 add_executable(faxanadu_tests
     tests/unit/test_main.cpp
+    tests/unit/ambience_tests.cpp
     tests/unit/combat_tests.cpp
     tests/unit/core_tests.cpp
     tests/unit/content_tests.cpp

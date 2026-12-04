@@ -6,6 +6,7 @@
 
 #include "gfx/draw.h"
 #include "gfx/image.h"
+#include "gfx/lighting.h"
 #include "gfx/ui.h"
 #include "scenes/menu_scenes.h"
 #include "world/background.h"
@@ -147,6 +148,51 @@ void WorldScene::reset_camera() {
     seen_changes_ = walker_.map_changes();
     load_enemy_art();
     battle_.enter(walker_.map_path(), walker_.map());
+    start_ambience();
+}
+
+void WorldScene::start_ambience() {
+    std::uint32_t seed = 2166136261u;  // the same map always gets the same drift of leaves and fireflies
+    for (const char c : walker_.map_path()) seed = (seed ^ static_cast<unsigned char>(c)) * 16777619u;
+    particles_.clear();
+    ambience_.start(walker_.map().weather, walker_.map().emitters, seed);
+    const math::Rect view{camera_.x(), camera_.y(), view_width_, view_height_};
+    for (int i = 0; i < 360; ++i) {  // already in the air when the hero arrives
+        ambience_.update(particles_, view);
+        particles_.update();
+    }
+}
+
+void WorldScene::draw_props(Image& target, bool front) const {
+    for (const MapProp& prop : walker_.map().props) {
+        if (prop.front != front) continue;
+        const int width = prop.image.width() / prop.frames;
+        const int frame = static_cast<int>((ticks_ / prop.ticks + prop.x / 16) % prop.frames);
+        const int left = prop.x - width / 2 - camera_.x();
+        const int top = prop.floor - prop.image.height() - camera_.y();
+        if (left >= view_width_ || left + width <= 0 || top >= view_height_) continue;
+        for (int y = 0; y < prop.image.height(); ++y) {
+            for (int x = 0; x < width; ++x) {
+                const Color pixel = prop.image.get(frame * width + x, y);
+                if (pixel.a >= 128) target.set(left + x, top + y, pixel);
+            }
+        }
+    }
+}
+
+void WorldScene::draw_light(Image& target) const {
+    const MapAsset& map = walker_.map();
+    std::vector<Light> lights = map.lights;
+    if (map.ambient.r + map.ambient.g + map.ambient.b < 600) {  // in a dark place the hero carries a faint light
+        const math::Rect body = walker_.player().box();
+        lights.push_back(Light{body.x + body.w / 2, body.y + body.h / 2, 84, Color{150, 140, 130, 255}, 12, 0});
+    }
+    for (const Projectile& p : battle_.projectiles()) {
+        const math::Rect r = p.rect();
+        lights.push_back(Light{r.x + r.w / 2, r.y + r.h / 2, 44, Color{110, 190, 255, 255}, 40, 110});
+    }
+    apply_lighting(target, map.ambient, lights, camera_.x(), camera_.y(), ticks_);
+    apply_glows(target, lights, camera_.x(), camera_.y(), ticks_);
 }
 
 void WorldScene::follow_player() {
@@ -193,6 +239,8 @@ void WorldScene::update(const InputState& input, SceneCommands& commands) {
     anim_.play(look_.base.animations.find(clip_name(pose)));
     anim_.update();
     follow_player();
+    ambience_.update(particles_, math::Rect{camera_.x(), camera_.y(), view_width_, view_height_});
+    particles_.update();
 }
 
 void WorldScene::render(Image& target, const FrameInfo&) {
@@ -201,7 +249,9 @@ void WorldScene::render(Image& target, const FrameInfo&) {
     const MapAsset& map = walker_.map();
 
     target.fill(Color{24, 20, 34, 255});
-    for (const BackgroundLayer& layer : map.backgrounds) draw_background(target, layer, cam_x);
+    for (const BackgroundLayer& layer : map.backgrounds) {
+        if (!layer.front) draw_background(target, layer, cam_x, cam_y, ticks_);
+    }
     map.tilemap.draw(target, map.tileset, cam_x, cam_y, ticks_);
 
     const Color sign{236, 214, 150, 255};
@@ -223,6 +273,8 @@ void WorldScene::render(Image& target, const FrameInfo&) {
         draw::fill_rect(target, math::Rect{r.x + 3, r.y + 3, r.w - 6, r.h - 3}, Color{34, 24, 22, 255});
         ui::draw_text(target, r.x + r.w / 2 - ui::text_width(door.label) / 2, r.y - 10, door.label, sign);
     }
+
+    draw_props(target, false);
 
     for (const MapNpc& npc : map.npcs) {
         const int frames = npc.sheet.width() / 32;
@@ -262,6 +314,14 @@ void WorldScene::render(Image& target, const FrameInfo&) {
     const bool blink = battle_.invulnerable() && battle_.hurt_ticks() == 0 && (ticks_ / 3) % 2 == 0;
     if (!blink) sheet.draw_cell(target, cell, body.x + body.w / 2 - anchor - cam_x,
                     body.bottom() - look_.anchor_y - cam_y, left);
+
+    draw_props(target, true);
+    for (const BackgroundLayer& layer : map.backgrounds) {
+        if (layer.front) draw_background(target, layer, cam_x, cam_y, ticks_);
+    }
+    particles_.draw(target, cam_x, cam_y, false);
+    draw_light(target);
+    particles_.draw(target, cam_x, cam_y, true);
 
     draw_status(target);
     if (wake_ticks_ > 0) {

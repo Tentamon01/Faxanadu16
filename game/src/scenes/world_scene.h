@@ -6,6 +6,7 @@
 #include "combat/battle.h"
 #include "core/scene.h"
 #include "gfx/camera.h"
+#include "gfx/particles.h"
 #include "resources/content_loader.h"
 #include "rpg/rpg.h"
 #include "world/area_walker.h"
@@ -34,6 +35,9 @@ private:
     void load_enemy_art();
     void draw_fight(Image& target) const;
     void draw_status(Image& target) const;
+    void start_ambience();
+    void draw_props(Image& target, bool front) const;
+    void draw_light(Image& target) const;
 
     int view_width_;
     int view_height_;
@@ -49,6 +53,8 @@ private:
     AreaWalker walker_;
     AnimationPlayer anim_;
     Camera camera_;
+    Particles particles_;
+    Ambience ambience_;
     int seen_changes_ = 0;
     long long ticks_ = 0;
 };

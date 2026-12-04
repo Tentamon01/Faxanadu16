@@ -1,5 +1,6 @@
 #include "resources/content_loader.h"
 
+#include <algorithm>
 #include <filesystem>
 #include <format>
 #include <fstream>
@@ -402,6 +403,119 @@ bool compose_hero_sheet(const HeroLook& look, const std::string& weapon_item, co
     return true;
 }
 
+namespace {
+
+// A [r, g, b] array.
+bool get_color(const json& obj, const char* key, Color& out, const Loc& at, std::string& error) {
+    const json* parts = nullptr;
+    if (!get_array(obj, key, parts, at, error)) return false;
+    const bool valid = parts->size() == 3 && std::all_of(parts->begin(), parts->end(), [](const json& v) {
+                           return v.is_number_integer() && v.get<long long>() >= 0 && v.get<long long>() <= 255;
+                       });
+    if (!valid) {
+        error = at.child(key).error("expected [red, green, blue], each 0 to 255");
+        return false;
+    }
+    out = Color{(*parts)[0].get<std::uint8_t>(), (*parts)[1].get<std::uint8_t>(), (*parts)[2].get<std::uint8_t>(), 255};
+    return true;
+}
+
+// The optional parts of a map that only change how it looks: props, light and air effects.
+bool load_map_scenery(const json& doc, const std::string& path, MapAsset& asset, std::string& error) {
+    const Loc root{path, ""};
+    const int pixel_width = asset.tilemap.pixel_width();
+    const int pixel_height = asset.tilemap.pixel_height();
+    const auto objects = [&](const char* key, const auto& each) {
+        if (!doc.contains(key)) return true;
+        const json* list = nullptr;
+        if (!get_array(doc, key, list, root, error)) return false;
+        for (std::size_t i = 0; i < list->size(); ++i) {
+            const Loc at = root.child(key).index(i);
+            if (!(*list)[i].is_object()) {
+                error = at.error("expected an object");
+                return false;
+            }
+            if (!each((*list)[i], at)) return false;
+        }
+        return true;
+    };
+
+    const bool props = objects("props", [&](const json& item, const Loc& at) {
+        MapProp prop;
+        std::string image;
+        std::string png_error;
+        if (!get_string(item, "image", image, at, error)) return false;
+        if (!get_int(item, "x", -256, pixel_width + 256, prop.x, at, error)) return false;
+        if (!get_int(item, "floor", 0, pixel_height + 256, prop.floor, at, error)) return false;
+        if (!get_int_or(item, "frames", 1, 64, 1, prop.frames, at, error)) return false;
+        if (!get_int_or(item, "ticks", 1, 600, 8, prop.ticks, at, error)) return false;
+        if (!get_bool_or(item, "front", false, prop.front, at, error)) return false;
+        if (!load_png(resolve_relative(path, image), prop.image, png_error)) {
+            error = at.child("image").error(png_error);
+            return false;
+        }
+        if (prop.image.width() % prop.frames != 0) {
+            error = at.child("frames").error(std::format("{} does not divide the image width {}", prop.frames,
+                                                         prop.image.width()));
+            return false;
+        }
+        asset.props.push_back(std::move(prop));
+        return true;
+    });
+    if (!props) return false;
+
+    if (doc.contains("ambient") && !get_color(doc, "ambient", asset.ambient, root, error)) return false;
+
+    const bool lights = objects("lights", [&](const json& item, const Loc& at) {
+        Light light;
+        if (!get_int(item, "x", -256, pixel_width + 256, light.x, at, error)) return false;
+        if (!get_int(item, "y", -256, pixel_height + 256, light.y, at, error)) return false;
+        if (!get_int(item, "radius", 1, 512, light.radius, at, error)) return false;
+        if (item.contains("color") && !get_color(item, "color", light.color, at, error)) return false;
+        if (!get_int_or(item, "flicker", 0, 100, 0, light.flicker, at, error)) return false;
+        if (!get_int_or(item, "glow", 0, 255, 0, light.glow, at, error)) return false;
+        asset.lights.push_back(light);
+        return true;
+    });
+    if (!lights) return false;
+
+    if (doc.contains("weather")) {
+        const json* list = nullptr;
+        if (!get_array(doc, "weather", list, root, error)) return false;
+        for (std::size_t i = 0; i < list->size(); ++i) {
+            const std::string kind = (*list)[i].is_string() ? (*list)[i].get<std::string>() : std::string();
+            if (kind == "fireflies") asset.weather.push_back(Weather::Fireflies);
+            else if (kind == "leaves") asset.weather.push_back(Weather::Leaves);
+            else if (kind == "spores") asset.weather.push_back(Weather::Spores);
+            else if (kind == "dust") asset.weather.push_back(Weather::Dust);
+            else {
+                error = root.child("weather").index(i).error("must be fireflies, leaves, spores or dust");
+                return false;
+            }
+        }
+    }
+
+    return objects("emitters", [&](const json& item, const Loc& at) {
+        Emitter emitter;
+        std::string kind;
+        if (!get_string(item, "kind", kind, at, error)) return false;
+        if (kind == "smoke") emitter.kind = EmitterKind::Smoke;
+        else if (kind == "drip") emitter.kind = EmitterKind::Drip;
+        else if (kind == "embers") emitter.kind = EmitterKind::Embers;
+        else {
+            error = at.child("kind").error("must be smoke, drip or embers");
+            return false;
+        }
+        if (!get_int(item, "x", 0, pixel_width, emitter.x, at, error)) return false;
+        if (!get_int(item, "y", 0, pixel_height, emitter.y, at, error)) return false;
+        if (!get_int_or(item, "length", 0, 1024, 0, emitter.length, at, error)) return false;
+        asset.emitters.push_back(emitter);
+        return true;
+    });
+}
+
+}  // namespace
+
 bool load_map_asset(const std::string& path, MapAsset& out, std::string& error) {
     json doc;
     if (!read_document(path, "faxanadu.map", doc, error)) return false;
@@ -483,6 +597,11 @@ bool load_map_asset(const std::string& path, MapAsset& out, std::string& error) 
             if (!get_int(item, "parallax_den", 1, 64, layer.parallax_den, at, error)) return false;
             if (!get_int_or(item, "y", -4096, 4096, 0, layer.y, at, error)) return false;
             if (!get_bool_or(item, "repeat_x", true, layer.repeat_x, at, error)) return false;
+            if (!get_int_or(item, "parallax_y_num", 0, 64, 0, layer.parallax_y_num, at, error)) return false;
+            if (!get_int_or(item, "parallax_y_den", 1, 64, 1, layer.parallax_y_den, at, error)) return false;
+            if (!get_bool_or(item, "repeat_y", false, layer.repeat_y, at, error)) return false;
+            if (!get_int_or(item, "drift", -256, 256, 0, layer.drift, at, error)) return false;
+            if (!get_bool_or(item, "front", false, layer.front, at, error)) return false;
 
             std::string png_error;
             if (!load_png(resolve_relative(path, image_name), layer.image, png_error)) {
@@ -627,6 +746,8 @@ bool load_map_asset(const std::string& path, MapAsset& out, std::string& error) 
             asset.enemies.push_back(std::move(spawn));
         }
     }
+
+    if (!load_map_scenery(doc, path, asset, error)) return false;
 
     out = std::move(asset);
     return true;
