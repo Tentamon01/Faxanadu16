@@ -29,6 +29,9 @@ class Map:
         self.npcs = []
         self.enemies = []
         self.tileset = "../../test/tilesets/field.json"
+        # Scenery: it changes only how a map looks (docs/CONTENT_FORMAT.md).
+        self.props, self.lights, self.weather, self.emitters = [], [], [], []
+        self.ambient = None
         self.fill(0, FLOOR, width, 1, GRASS if outdoor else EARTH)
         self.fill(0, FLOOR + 1, width, height - FLOOR - 1, EARTH)
         self.fill(0, 0, 1, FLOOR, EARTH)                  # side walls, so nobody walks off the map
@@ -54,6 +57,14 @@ class Map:
         self.npcs.append({"name": who, "title": title, "sprite": "../assets/npc_" + who + ".png",
                           "x": column * TILE, "floor": FLOOR * TILE, "dialogue": lines, "again": again, **service})
 
+    def prop(self, image, x, floor, frames=1, ticks=8, front=False):
+        """A picture standing on `floor`, centred on x (pixels)."""
+        self.props.append({"image": "../assets/" + image + ".png", "x": x, "floor": floor, "frames": frames,
+                           "ticks": ticks, "front": front})
+
+    def light(self, x, y, radius, color, flicker=0, glow=0):
+        self.lights.append({"x": x, "y": y, "radius": radius, "color": list(color), "flicker": flicker, "glow": glow})
+
     def enemy(self, kind, x, floor=FLOOR, lift=0):
         """x in pixels; ground enemies start just above `floor` and drop onto it, fliers sit `lift` higher."""
         self.enemies.append({"enemy": "../../test/enemies/" + kind + ".json", "x": x,
@@ -64,6 +75,9 @@ class Map:
                "width": self.w, "height": self.h, "tiles": self.tiles, "collision": self.collision,
                "backgrounds": self.backgrounds, "spawn": {"x": spawn_column * TILE, "y": (FLOOR - 2) * TILE},
                "doors": self.doors, "npcs": self.npcs, "enemies": self.enemies}
+        for key in ("props", "ambient", "lights", "weather", "emitters"):
+            if getattr(self, key):
+                doc[key] = getattr(self, key)
         (OUT / (file + ".json")).write_text(json.dumps(doc, separators=(",", ":")) + "\n", encoding="utf-8")
 
 
@@ -97,6 +111,92 @@ def dress_forest(m):
         if rng.random() < 0.42 and not rounded:
             m.fill(x, ground - 1, 1, 1, rng.choice((1, 1, 1, 2, 2, 3, 4, 5, 8, 9)), collision=0)
     m.tileset = "../tilesets/forest.json"
+
+
+TORCH_LIGHT, CRYSTAL_LIGHT, FUNGUS_LIGHT = (255, 168, 92), (112, 200, 255), (186, 132, 255)
+CAVE_BACKGROUNDS = [{"image": "../assets/" + name + ".png", "parallax_num": 1, "parallax_den": d,
+                     "parallax_y_num": 1, "parallax_y_den": d, "repeat_x": True, "repeat_y": True, "y": 0}
+                    for name, d in (("cave_back", 6), ("cave_mid", 3))]
+
+
+def torch(m, x, floor_row):
+    """A standing torch with its light and rising sparks. x in pixels."""
+    floor = floor_row * TILE
+    m.prop("torch", x, floor, frames=4, ticks=6)
+    m.light(x, floor - 30, 92, TORCH_LIGHT, flicker=28, glow=56)
+    m.emitters.append({"kind": "embers", "x": x, "y": floor - 34})
+
+
+def dress_caves(m, floors, ladders):
+    """Rock, roots and light for the caves (tools/art/build_caves.py). What is solid stays as built.
+
+    `floors` lists the floor rows from the bottom up, `ladders` the (column, floor row it rises to).
+    """
+    rng = random.Random(11)
+    bottom = floors[0]
+
+    def solid(x, y):
+        return m.collision[y * m.w + x] == 1
+
+    def set_tile(x, y, tile):
+        m.tiles[y * m.w + x] = tile
+
+    for y in range(m.h):
+        for x in range(m.w):
+            if m.collision[y * m.w + x] == 3:
+                tile = 1
+            elif not solid(x, y):
+                continue
+            elif y == bottom or (y in floors and x in (0, m.w - 1)):
+                tile = 24 + x % 8                               # floor on solid rock
+            elif y > bottom:
+                tile = 40 + (y - bottom - 1) % 4 * 8 + x % 8
+            elif x == 0:
+                tile = 20 + y % 2
+            elif x == m.w - 1:
+                tile = 22 + y % 2
+            else:
+                tile = 32 + x % 8                               # a floor with air under it
+            set_tile(x, y, tile)
+    # Rock hangs over the top floor, far enough up to be out of reach.
+    top = floors[-1]
+    for x in range(m.w):
+        for y in range(top - 6):
+            set_tile(x, y, 40 + y % 4 * 8 + x % 8)
+        set_tile(x, top - 6, 72 + x % 8)
+    holes = {x for x, _ in ladders}
+    # Stalactites, roots and webs under the rock overhead; they are scenery only.
+    for under in [top - 6] + floors[1:]:
+        for x in range(1, m.w - 1):
+            if x not in holes and rng.random() < 0.36:
+                set_tile(x, under + 1, rng.choice((14, 14, 15, 15, 16, 16, 17, 17)))
+        set_tile(1, under + 1, 18)
+        set_tile(m.w - 2, under + 1, 19)
+    for column, up in ladders:                                   # posts above each hole
+        set_tile(column, up - 1, 2)
+    # Stones, bones, crystals and mushrooms along the floors.
+    door_columns = {door["x"] // TILE + i for door in m.doors for i in range(-1, 3)}
+    glowing = {}
+    for floor in floors:
+        last = -9
+        for x in range(2, m.w - 2):
+            beside_ladder = any(abs(x - column) <= 1 for column, up in ladders if floor in (up, up + 8))
+            if beside_ladder or (floor == bottom and x in door_columns):
+                continue
+            if x - last >= 7 and rng.random() < 0.3:             # something that glows, spaced out
+                kind = rng.choice((5, 5, 11))
+                set_tile(x, floor - 1, kind)
+                glowing[(x, floor)] = kind
+                last = x
+            elif rng.random() < 0.34:
+                set_tile(x, floor - 1, rng.choice((3, 3, 4, 4, 8, 8, 9, 10)))
+    for (x, floor), kind in sorted(glowing.items()):
+        color, radius = (CRYSTAL_LIGHT, 54) if kind == 5 else (FUNGUS_LIGHT, 44)
+        m.light(x * TILE + 8, floor * TILE - 8, radius, color, flicker=6, glow=44)
+    m.backgrounds = CAVE_BACKGROUNDS
+    m.ambient = [138, 138, 184]
+    m.weather = ["spores"]
+    m.tileset = "../tilesets/caves.json"
 
 
 # who -> title, first conversation, what they say afterwards
@@ -215,6 +315,13 @@ for y, ladder_x in ((20, 38), (12, 8)):
     caves.fill(ladder_x, y, 1, 1, LADDER, collision=3)      # hole in the floor, filled by the ladder
     caves.fill(ladder_x, y + 1, 1, 7, LADDER, collision=3)
 caves.door("entrance", 3, "FOREST", "forest", "cave_mouth", floor=floor, facade="cave_exit")
+dress_caves(caves, [floor, 20, 12], [(38, 20), (8, 12)])
+# Torches mark the way up and frame the guardian's hall.
+for x, level in ((104, floor), (584, floor), (632, floor), (168, 20), (584, 20), (168, 12), (520, 12), (736, 12)):
+    torch(caves, x, level)
+# Water drips from the rock overhead: (x, row of the rock, floor row below).
+for x, under, below in ((232, 20, 28), (456, 20, 28), (296, 12, 20), (488, 12, 20), (232, 6, 12), (680, 6, 12)):
+    caves.emitters.append({"kind": "drip", "x": x, "y": (under + 1) * TILE, "length": (below - under - 1) * TILE})
 for kind, x, level, lift in (("grunt", 360, floor, 0), ("bat", 520, floor, 30), ("brute", 330, 20, 0),
                              ("bat", 180, 20, 30), ("grunt", 520, 20, 0), ("boss", 620, 12, 0)):
     caves.enemy(kind, x, floor=level, lift=lift)

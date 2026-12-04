@@ -1,5 +1,14 @@
 # Changelog
 
+## Milestone 6 art: the full redraw
+
+- Maps can have lighting (darkness with warm and cold lights), weather particles, animated scenery props,
+  drips and sparks, and layers that scroll up and down (`docs/CONTENT_FORMAT.md`).
+- `faxanadu_shots`: plays a script of key presses on the world scene and saves screenshots, without a window.
+- Root caves painted: rock floors with moss, ledges with dripping undersides, ladders, stalactites, glowing
+  crystals and mushrooms, torches, a far cavern and the great roots of the world tree
+  (`tools/art/build_caves.py`, `content/world/tilesets/caves.json`). Collision unchanged.
+
 ## Milestone 6 art: the outdoors
 
 - Snowy mountains repainted as two irregular, shaded ranges (`tools/art/build_mountains.py`).
