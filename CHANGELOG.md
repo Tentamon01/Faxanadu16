@@ -25,6 +25,10 @@
 - A new hero for the world, in layers (`tools/art/build_hero.py`, `content/world/player/`): a travelling tunic
   at the start, leather armour when worn, a wooden shield on the back when equipped, a sword flash on the swing,
   and the long sword visibly longer. The test scenes keep the earlier hero.
+- The nine rooms repainted: beamed ceilings, timber-framed plaster, stone and plank floors, furniture of their
+  own, sun, tree and moon in the church glass. Lanterns, candles and moonlit windows light them, hearths burn
+  with sparks, the herbalist's pot steams and a candle marks each way out
+  (`tools/art/build_interiors.py`, which replaces `build_interiors.lua`).
 
 ## Milestone 6 art: the outdoors
 
@@ -40,7 +44,7 @@
 - Twelve townsfolk with dialogue: one in each building and three in the street (first painted by `build_townsfolk.lua`, since replaced).
   What they have already said is remembered until the game closes.
 - The nine building interiors are furnished and painted with the same stone, timber and colours as the house fronts,
-  lit by their lamps and fires (`build_interiors.lua`).
+  lit by their lamps and fires (first painted by `build_interiors.lua`, since replaced).
 - Maps can have a name and doors; Up in a doorway fades to the linked map.
 - Four shops with their own stock and a herbalist who heals for 30 gold; Enter opens items and equipment.
 - Enemies in the forest path and root caves, with the guardian at the top of the caves. Enemies return when a map

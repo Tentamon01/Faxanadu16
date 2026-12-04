@@ -223,6 +223,24 @@ def dress_house(town, file, column):
         town.light(left + x, top + y, radius, (red, green, blue), flicker=6, glow=glow)
 
 
+# Each room's lamps, fires and windows, written by tools/art/build_interiors.py.
+ROOM_POINTS = json.loads((pathlib.Path(__file__).parent / "room_points.json").read_text(encoding="utf-8"))
+ROOM_AMBIENT = [150, 140, 170]                      # dim, so that every lamp and fire counts
+
+
+def dress_room(room, file):
+    """Burning hearths, sparks, steam, drifting dust and the light that fills the room."""
+    points = ROOM_POINTS[file]
+    for image, x, floor, frames, ticks in points["props"]:
+        room.prop(image, x, floor, frames=frames, ticks=ticks)
+    for x, y, radius, red, green, blue, flicker, glow in points["lights"]:
+        room.light(x, y, radius, (red, green, blue), flicker=flicker, glow=glow)
+    for kind in ("smoke", "embers"):
+        room.emitters += [{"kind": kind, "x": x, "y": y} for x, y in points[kind]]
+    room.ambient = list(ROOM_AMBIENT)
+    room.weather = ["dust"]
+
+
 def dress_town(m):
     """Paving, the village behind and the things in the street (tools/art/build_town.py).
 
@@ -338,6 +356,7 @@ for i, (file, sign, title) in enumerate(BUILDINGS):
               "inn": "innkeeper", "tavern": "barkeep", "elder_house": "elder", "church": "priest",
               "healer": "herbalist"}[file]
     room.person(keeper, 16)
+    dress_room(room, file)
     room.save(file, spawn_column=6)
 # Out in the street, between houses.
 for who, column in (("woman", 15), ("child", 71), ("man", 127)):
