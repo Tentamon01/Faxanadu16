@@ -8,6 +8,11 @@
 - Root caves painted: rock floors with moss, ledges with dripping undersides, ladders, stalactites, glowing
   crystals and mushrooms, torches, a far cavern and the great roots of the world tree
   (`tools/art/build_caves.py`, `content/world/tilesets/caves.json`). Collision unchanged.
+- New night sky over town and forest: stars, a moon, drifting clouds and the great world tree far off
+  (`tools/art/build_sky.py`). The mountains are unchanged.
+- Town: cobbled paving, rooftops and garden walls behind the street, lamp posts that light it, the foul well,
+  barrels, crates, a cart, a bench, a notice board, a signpost and a watch tower
+  (`tools/art/build_town.py`, `content/world/tilesets/town.json`). Collision unchanged.
 
 ## Milestone 6 art: the outdoors
 

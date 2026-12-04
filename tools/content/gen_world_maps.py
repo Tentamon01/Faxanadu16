@@ -11,12 +11,21 @@ import random
 OUT = pathlib.Path(__file__).resolve().parents[2] / "content" / "world" / "maps"
 TILE, FLOOR = 16, 12                    # the floor surface is row 12
 GRASS, EARTH, LADDER, LEDGE = 1, 2, 9, 11
-ASSETS = "../../test/assets/"
-OUTDOOR = [{"image": folder + name, "parallax_num": n, "parallax_den": d, "repeat_x": True, "y": y}
-           for folder, name, n, d, y in ((ASSETS, "sky.png", 0, 1, 0),
-                                         ("../assets/", "mountains_far.png", 1, 12, 18),
-                                         ("../assets/", "mountains_near.png", 1, 8, 32),
-                                         (ASSETS, "forest.png", 1, 5, 88), (ASSETS, "hills.png", 1, 3, 24))]
+
+
+def layer(name, num, den, y, repeat=True, drift=0):
+    """One background picture from content/world/assets scrolling at num / den of the camera."""
+    made = {"image": "../assets/" + name + ".png", "parallax_num": num, "parallax_den": den, "repeat_x": repeat, "y": y}
+    if drift:
+        made["drift"] = drift
+    return made
+
+
+def outdoors(lower=0):
+    """The night over everything: moon and stars, the world tree far off, clouds and two mountain ranges."""
+    return [layer("sky_night", 0, 1, 0), layer("world_tree", 1, 32, 0, repeat=False),
+            layer("clouds", 1, 24, 22, drift=-4), layer("mountains_far", 1, 12, 18 + lower),
+            layer("mountains_near", 1, 8, 32 + lower)]
 
 
 class Map:
@@ -24,7 +33,7 @@ class Map:
         self.name, self.w, self.h = name, width, height
         self.tiles = [0] * (width * height)
         self.collision = [0] * (width * height)
-        self.backgrounds = OUTDOOR if outdoor else []
+        self.backgrounds = outdoors() if outdoor else []
         self.doors = []
         self.npcs = []
         self.enemies = []
@@ -199,6 +208,45 @@ def dress_caves(m, floors, ladders):
     m.tileset = "../tilesets/caves.json"
 
 
+LAMP_LIGHT, FOUL_LIGHT = (255, 184, 104), (96, 220, 130)
+
+
+def dress_town(m):
+    """Paving, the village behind and the things in the street (tools/art/build_town.py).
+
+    What is solid stays as built.
+    """
+    for y in range(m.h):
+        for x in range(m.w):
+            if m.collision[y * m.w + x] != 1:
+                continue
+            if y == FLOOR:
+                tile = 16 + x % 16
+            elif y > FLOOR:
+                tile = 32 + x % 16
+            else:                                               # a low wall closes each end of the street
+                tile = 0 if y < 5 else 1 if y == 5 else 2 + (x > 0)
+            m.tiles[y * m.w + x] = tile
+    m.tileset = "../tilesets/town.json"
+    # The town is 14 tiles tall, so the view shows the roofs; its mountains sit lower to match.
+    m.backgrounds = outdoors(32) + [layer("town_far", 1, 5, 80), layer("town_near", 1, 2, 112)]
+    floor = FLOOR * TILE
+    m.prop("tower", 28, floor)
+    m.light(29, floor - 101, 34, LAMP_LIGHT, flicker=8, glow=40)
+    m.light(29, floor - 53, 34, LAMP_LIGHT, flicker=8, glow=40)
+    # Everything stands in the gaps between the houses.
+    for name, x in (("flowers", 250), ("barrels", 468), ("crates", 905), ("bush", 1150), ("bench", 1606),
+                    ("board", 1814), ("cart", 2038), ("signpost", 2078)):
+        m.prop(name, x, floor)
+    for x in (272, 498, 932, 1382, 1842):
+        m.prop("lamp", x, floor, frames=4, ticks=7)
+        m.light(x, floor - 49, 104, LAMP_LIGHT, flicker=10, glow=96)
+        m.light(x, floor - 2, 52, LAMP_LIGHT, flicker=10, glow=44)      # pooled on the paving
+    m.prop("well", 710, floor, frames=4, ticks=14)             # the water that turned foul
+    m.light(710, floor - 18, 72, FOUL_LIGHT, flicker=30, glow=72)
+    m.weather = ["fireflies"]
+
+
 # who -> title, first conversation, what they say afterwards
 PEOPLE = {
     "storekeeper": ("STOREKEEPER", [
@@ -263,9 +311,7 @@ BUILDINGS = [
 ]
 
 OUT.mkdir(parents=True, exist_ok=True)
-# The town is only 14 tiles tall, so the view shows the roofs; its backgrounds sit lower to match.
 town = Map("ROOT TOWN", 138, height=14, outdoor=True)
-town.backgrounds = [dict(layer, y=layer["y"] + (32 if layer["y"] else 0)) for layer in OUTDOOR[:4]]
 for i, (file, sign, title) in enumerate(BUILDINGS):
     column = 8 + i * 14
     town.door(file, column, sign, file, "exit", facade=file)
@@ -284,13 +330,12 @@ for i, (file, sign, title) in enumerate(BUILDINGS):
 for who, column in (("woman", 15), ("child", 71), ("man", 127)):
     town.person(who, column)
 town.door("forest_gate", 133, "FOREST", "forest", "town_gate", facade="gate_to_forest")
+dress_town(town)
 town.save("town")
 
 forest = Map("FOREST PATH", 128, outdoor=True)
 # Its own woods stand in front of the mountains.
-forest.backgrounds = OUTDOOR[:3] + [{"image": "../assets/" + name, "parallax_num": 1, "parallax_den": d,
-                                     "repeat_x": True, "y": y}
-                                    for name, d, y in (("forest_far.png", 5, 70), ("forest_near.png", 2, -2))]
+forest.backgrounds = outdoors() + [layer("forest_far", 1, 5, 70), layer("forest_near", 1, 2, -2)]
 forest.door("town_gate", 3, "TOWN", "town", "forest_gate", facade="gate_to_town")
 for x in (24, 50, 78):
     forest.fill(x, 9, 6, 1, LEDGE, collision=2)

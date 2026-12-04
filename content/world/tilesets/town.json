@@ -1,0 +1,6 @@
+{
+  "schema": "faxanadu.tileset",
+  "version": 1,
+  "image": "../assets/tiles_town.png",
+  "tile_size": 16
+}
