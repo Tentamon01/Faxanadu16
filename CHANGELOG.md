@@ -1,5 +1,14 @@
 # Changelog
 
+## The hero's run, redone
+
+- Ten frames set by where the feet go, so a planted foot stays put on the ground at running speed.
+- A shorter tunic and boots show the thighs and knees, in every pose.
+- The torso leans into each push-off, the shoulders turn against the hips, both arms pump opposite the legs
+  and the cloak lifts and flutters with the bounce (`tools/art/build_hero.py`).
+- Verified: 194 tests in Debug and Release, every map runs, headless screenshots mid-run. Not yet judged in a
+  live window.
+
 ## Milestone 6 art: the full redraw
 
 - Maps can have lighting (darkness with warm and cold lights), weather particles, animated scenery props,

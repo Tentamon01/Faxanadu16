@@ -61,6 +61,17 @@ def solve_arm(sx, sy, hx, hy):
     return ax, ay, sx + ux * d, sy + uy * d
 
 
+def pumping_arm(sx, sy, hx, hy):
+    """Elbow and wrist while running. The elbow always bends backwards, so it never flips mid-swing."""
+    vx, vy = hx - sx, hy - sy
+    d = max(0.001, math.hypot(vx, vy))
+    ux, uy = vx / d, vy / d
+    d = max(4.0, min(UPPER + FORE - 0.3, d))
+    along = (UPPER * UPPER - FORE * FORE + d * d) / (2 * d)
+    side = math.sqrt(max(0.0, UPPER * UPPER - along * along))
+    return sx + ux * along - uy * side, sy + uy * along + ux * side, sx + ux * d, sy + uy * d
+
+
 def leg_points(hx, hy, angles):
     kx, ky, fx, fy = chain(hx, hy, angles[0], 9, angles[1], 9)
     return [hx, hy, kx, ky, fx, fy]
@@ -96,8 +107,36 @@ def idle(i):
 # One leg through a whole cycle as (thigh angle, knee bend); the other is half a cycle behind.
 WALK_LEG = ((0.45, 0.05), (0.3, 0.35), (0.0, 0.08), (-0.25, 0.05), (-0.45, 0.2), (-0.25, 0.8), (0.15, 1.1),
             (0.45, 0.5))
-RUN_LEG = ((0.6, 0.35), (0.25, 0.75), (-0.35, 0.3), (-0.75, 0.7), (-0.55, 1.7), (0.1, 2.0), (0.8, 1.6),
-           (0.85, 0.8))
+
+# The run is set by where one ankle goes, not by joint angles; the other leg is five frames behind.
+# (ahead of the hip, height off the floor, toe pointing down in radians). A planted foot moves back
+# 6 px a frame, which is what the hero covers in the 3 ticks a frame lasts, so it does not slide.
+RUN_FOOT = (
+    (2, 0, 0.0),       # 0 under the body, carrying the weight
+    (-4, 0, 0.0),      # 1 behind
+    (-9, 2.5, 0.7),    # 2 pushing off the toe
+    (-11, 7, 1.1),     # 3 off the ground, the leg stretched back
+    (-9, 9, 1.35),     # 4 heel kicked up
+    (-4, 8, 1.1),      # 5 folded, passing under the body
+    (2, 7, 0.6),       # 6 the knee leading
+    (8, 6.5, 0.15),    # 7 knee high
+    (10, 3, -0.2),     # 8 reaching out
+    (8, 0, -0.3),      # 9 the heel lands
+)
+RUN_HIP = (16, 16, 17, 18, 16)  # hip height through one step: low on the planted foot, high in flight
+RUN_LEAN = (2, 2, 3, 2, 1)      # how far the shoulders are ahead of the hips: most in the push-off
+RUN_FLY = (7, 8, 7, 5, 9)       # the cloak floats up as the body drops and hangs as it rises
+BONE = 9                        # thigh and shin
+
+
+def knee(hx, hy, ax, ay):
+    """The knee for a wanted ankle. It always bends forwards."""
+    vx, vy = ax - hx, ay - hy
+    d = max(0.001, math.hypot(vx, vy))
+    ux, uy = vx / d, vy / d
+    d = min(2 * BONE - 0.1, d)
+    side = math.sqrt(BONE * BONE - d * d / 4)
+    return [hx, hy, hx + ux * d / 2 + uy * side, hy + uy * d / 2 - ux * side, hx + ux * d, hy + uy * d]
 
 
 def gait(cycle, i):
@@ -113,19 +152,20 @@ def walk(i):
 
 
 def run(i):
-    swing = math.cos(i / 8 * 2 * math.pi)
-    p = solve(dict(dx=2, headx=3, trail=9, wave=math.sin(i / 8 * 4 * math.pi) * 2,
-                   legs=(gait(RUN_LEG, i), gait(RUN_LEG, i + 4)), backhand=[12 + swing * 8, 20 - swing * 2],
-                   hand=[28 - swing * 3, 19 + swing], blade=0.9))
-    lift = (0, 0, 1, 3)[i % 4]
-    p["dy"] -= lift
-    p["heady"] -= lift
-    p["hand"][1] -= lift
-    p["backhand"][1] -= lift
-    for leg in (p["near"], p["far"]):
-        for k in (1, 3, 5):
-            leg[k] -= lift
-    p["solved"] = True
+    step = i % 5
+    height = RUN_HIP[step]
+    dy, lean = 16 - height, RUN_LEAN[step]
+    # Arms swing against the legs: at +1 the sword arm is forward, as the near leg is back.
+    swing = math.cos((i - 3) / 10 * 2 * math.pi)
+    p = dict(dx=1, dy=dy, lean=lean, twist=swing, headx=1 + lean, heady=dy, trail=7.5, fly=RUN_FLY[step],
+             running=True, solved=True, wave=math.sin(i / 5 * 2 * math.pi) * 2.5,
+             hand=[26.5 + 4.5 * swing, 20.5 - 2.5 * swing + dy], blade=1.0 - 0.3 * swing,
+             # The free hand goes from in front of the chest down and back to the hip.
+             backhand=[15 - 8.5 * swing + 1.5 * swing * swing, 21 + 4 * swing - 2 * swing * swing + dy])
+    for name, hip, frame in (("near", 16, i), ("far", 15, i + 5)):
+        ahead, off, toe = RUN_FOOT[frame % 10]
+        p[name] = knee(hip, 41 - height, hip + ahead, 41 - off)
+        p[name + "_toe"] = toe
     return p
 
 
@@ -170,7 +210,7 @@ def listed(poses):
 
 
 CLIPS = (("idle", 4, idle), ("walk", 8, walk), ("attack", 6, listed(ATTACK)), ("hurt", 3, listed(HURT)),
-         ("run", 8, run), ("jump", 3, listed(JUMP)), ("land", 1, listed(LAND)), ("climb", 2, listed(CLIMB)))
+         ("run", 10, run), ("jump", 3, listed(JUMP)), ("land", 1, listed(LAND)), ("climb", 2, listed(CLIMB)))
 
 
 def solved_poses():
@@ -180,9 +220,13 @@ def solved_poses():
             p = make(i)
             if not p.get("solved"):
                 p = solve(p)
-            for key, shoulder, hand in (("front_arm", 20, p["hand"]), ("back_arm", 9.5, p["backhand"])):
-                sx, sy = OX + shoulder + p["dx"], OY + 13.5 + p["dy"]
-                ex, ey, hx, hy = solve_arm(sx, sy, OX + hand[0], OY + hand[1])
+            for key, shoulder, turn, hand in (("front_arm", 20, 1.2, p["hand"]),
+                                              ("back_arm", 9.5, -0.8, p["backhand"])):
+                # The shoulders lean with the body and turn against the hips.
+                sx = OX + shoulder + p["dx"] + p.get("lean", 0) + turn * p.get("twist", 0)
+                sy = OY + 13.5 + p["dy"]
+                bend = pumping_arm if p.get("running") else solve_arm
+                ex, ey, hx, hy = bend(sx, sy, OX + hand[0], OY + hand[1])
                 p[key] = (sx, sy, ex, ey, hx, hy)
             p["hand"] = [p["front_arm"][4] - OX, p["front_arm"][5] - OY]
             out.append(p)
@@ -193,12 +237,16 @@ def solved_poses():
 
 def cloak(f, p):
     x, y = OX + p["dx"], OY + p["dy"]
-    trail, wave = p.get("trail", 0), p.get("wave", 0)
+    trail, wave, fly = p.get("trail", 0), p.get("wave", 0), p.get("fly", 0)
+
+    lean = p.get("lean", 0)
 
     def at(point):
         px, py = point
         low = max(0.0, (py - 11) / 28)          # 0 at the shoulders, 1 at the hem
-        return x + px - trail * 1.35 * low ** 1.3 + wave * low * low, min(y + py - trail * 0.8 * low * low, OY + 42)
+        rise = trail * 0.8 * low * low + fly * min(low, 0.9) ** 2  # `fly` lifts the hem clear of running legs
+        tip = lean * max(0.0, 1 - low)          # the cloak hangs from the leaning shoulders
+        return x + px + tip - trail * 1.35 * low ** 1.3 + wave * low * low, min(y + py - rise, OY + 42)
 
     def shape(points):
         return f.poly([at(q) for q in points])
@@ -214,7 +262,7 @@ def cloak(f, p):
 
 
 def collar(f, p):
-    x, y = OX + p["dx"], OY + p["dy"]
+    x, y = OX + p["dx"] + p.get("lean", 0), OY + p["dy"]
     f.paint(f.poly([(x + 6, y + 10), (x + 11, y + 9), (x + 13, y + 11), (x + 10, y + 13), (x + 7, y + 12.5)]),
             ("j", "k", "k"), line=False)
     for k in (8, 9, 10):
@@ -227,7 +275,7 @@ def shield_wood(f, p):
     """A round wooden shield slung on the back: planks, an iron rim and a boss."""
     x, y = OX + p["dx"], OY + p["dy"]
     trail = p.get("trail", 0)
-    cx, cy = x + 7 - trail * 0.3, y + 19 + (1 if trail > 5 else 0)
+    cx, cy = x + 7 - trail * 0.3 + p.get("lean", 0) * 0.7, y + 19 + (1 if trail > 5 else 0)
     f.paint(f.ellipse(cx, cy, 6.4, 7.0), ("l", "l", "m"), line=False)
     face = f.ellipse(cx, cy, 4.8, 5.4)
     f.fill(face, "h")
@@ -277,32 +325,34 @@ def open_neck(f, p):
             del f.g[key]
 
 
-def leg(f, q, far, boots):
+def leg(f, q, far, boots, toe=0.0):
     hx, hy, kx, ky, fx, fy = (OX + q[0], OY + q[1], OX + q[2], OY + q[3], OX + q[4], OY + q[5])
-    cloth = ("d", "d", "d") if far else ("d", "d", "e")
+    cloth = ("d", "d", "d") if far else BLUE
     boot = FAR_LEATHER if far else boots
-    f.paint(f.limb(hx, hy, kx, ky, 2.5, 2.0), cloth)
-    mx, my = kx + (fx - kx) * 0.15, ky + (fy - ky) * 0.15
-    f.paint(f.limb(mx, my, fx, fy, 2.1, 1.7), boot)
-    f.paint(f.limb(fx, fy + 0.4, fx + 3.2, fy + 0.7, 1.7, 1.3), boot)
-    for k in range(-2, 3):                       # the folded top of the boot
-        f.set(mx + k, my - 0.3, boot[2])
-        f.set(mx + k, my + 0.7, "g")
-    if not far:
-        f.set(kx + 1, ky - 2, "e")
+    f.paint(f.limb(hx, hy, kx, ky, 2.4, 1.9), cloth)
+    mx, my = kx + (fx - kx) * 0.42, ky + (fy - ky) * 0.42    # the boot ends well below the knee
+    f.paint(f.limb(kx, ky, mx, my, 1.9, 1.7), cloth)
+    if not far:                                              # the near leg is the lighter of the two
+        f.fill(f.limb(hx, hy, kx, ky, 1.2) | f.limb(kx, ky, mx, my, 1.0), "e", only_over="d")
+    f.paint(f.limb(mx, my, fx, fy, 1.9, 1.5), boot)
+    point = toe + 0.09
+    f.paint(f.limb(fx, fy + 0.4, fx + 3.2 * math.cos(point), fy + 0.4 + 3.2 * math.sin(point), 1.5, 1.1), boot)
+    ux, uy = (fx - kx) / BONE, (fy - ky) / BONE
+    for k in (-1, 0, 1):                                     # the folded top of the boot, across the shin
+        f.set(mx - uy * k, my + ux * k, boot[2])
 
 
 def skirt(f, x, y, q_near, q_far):
-    """The tail of the tunic, following the thighs a little."""
-    lean_near = (q_near[2] - q_near[0]) * 0.45
-    lean_far = (q_far[2] - q_far[0]) * 0.45
-    f.paint(f.poly([(x + 9.5, y + 23), (x + 19, y + 23), (x + 20.5 + lean_near, y + 29),
-                    (x + 17 + lean_near * 0.6, y + 28), (x + 14.5, y + 30), (x + 12 + lean_far * 0.6, y + 28),
-                    (x + 9 + lean_far, y + 29.5)]), BLUE)
-    f.fill(f.poly([(x + 15, y + 24), (x + 18.5, y + 24), (x + 19.5 + lean_near, y + 27), (x + 16, y + 27)]), "f",
-           only_over="e")
-    f.line((x + 10.5 + lean_far, y + 27.5), (x + 18.5 + lean_near, y + 27.5), "n")
-    f.line((x + 15, y + 24), (x + 14.5, y + 28), "d")
+    """The tail of the tunic, short enough to leave the thighs free, opening with the stride."""
+    leans = sorted((q[2] - q[0]) * 0.35 for q in (q_near, q_far))
+    back, front = max(-2.0, min(0.5, leans[0])), max(-0.5, min(2.5, leans[1]))  # each side follows a thigh
+    f.paint(f.poly([(x + 9.5, y + 23), (x + 19, y + 23), (x + 20 + front, y + 27),
+                    (x + 17 + front * 0.6, y + 26.3), (x + 14.5, y + 28), (x + 12 + back * 0.6, y + 26.3),
+                    (x + 9.2 + back, y + 27.5)]), BLUE)
+    f.fill(f.poly([(x + 15, y + 23.5), (x + 18.5, y + 23.5), (x + 19.3 + front, y + 25.5), (x + 16, y + 25.5)]),
+           "f", only_over="e")
+    f.line((x + 10.5 + back, y + 25.8), (x + 18.3 + front, y + 25.8), "n")
+    f.line((x + 15, y + 24), (x + 14.5, y + 26.5), "d")
 
 
 def torso_tunic(f, x, y):
@@ -350,14 +400,31 @@ def belt(f, x, y, pouch):
         f.set(x + 11, y + 24, "n")
 
 
+def leaning(f, p, draw):
+    """Draws a part tipped forward: rows move further the nearer they are to the shoulders."""
+    lean = p.get("lean", 0)
+    if not lean:
+        draw(f)
+        return
+    part = Figure(W, H)
+    draw(part)
+    top, hip = OY + p["dy"] + 13, OY + p["dy"] + 22
+    for (px, py), key in part.g.items():
+        f.set(px + round(lean * max(0.0, min(1.0, (hip - py) / (hip - top)))), py, key)
+
+
 def body(armor):
     def paint(f, p):
         boots = LEATHER
-        leg(f, p["far"], True, boots)
-        leg(f, p["near"], False, boots)
+        leg(f, p["far"], True, boots, p.get("far_toe", 0.0))
+        leg(f, p["near"], False, boots, p.get("near_toe", 0.0))
         x, y = OX + p["dx"], OY + p["dy"]
         skirt(f, x, y, p["near"], p["far"])
-        (torso_leather if armor == "leather" else torso_tunic)(f, x, y)
+        hx, hy, kx, ky = p["near"][:4]
+        if p.get("running") and kx - hx > 4:                # a knee driven forward comes out over the tunic
+            f.paint(f.limb(OX + hx + (kx - hx) * 0.45, OY + hy + (ky - hy) * 0.45, OX + kx, OY + ky, 2.1, 1.9), BLUE)
+        torso = torso_leather if armor == "leather" else torso_tunic
+        leaning(f, p, lambda part: torso(part, x, y))
         belt(f, x, y, armor != "leather")
         if armor == "leather":
             belt(f, x, y, True)
@@ -492,7 +559,7 @@ def animations():
     out["attack"] = {"loop": False, "frames": [{"cell": c, "ticks": t}
                                                for c, t in zip(spans["attack"], (2, 2, 3, 3, 3, 3))]}
     out["hurt"] = {"loop": False, "frames": ticks(spans["hurt"], 8)}
-    out["run"] = {"loop": True, "frames": ticks(spans["run"], 4)}
+    out["run"] = {"loop": True, "frames": ticks(spans["run"], 3)}
     out["jump"] = {"loop": False, "frames": ticks(spans["jump"], 10)}
     out["rise"] = {"loop": False, "frames": ticks(spans["jump"][:1], 4)}
     out["fall"] = {"loop": False, "frames": ticks(spans["jump"][2:], 4)}

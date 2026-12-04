@@ -8,7 +8,8 @@ Status as of the Milestone 6 redraw. Items are removed when fixed; new items go 
    - Checked with headless screenshots and unit tests only. Scrolling, animation and combat effects have not been judged in a live window, and there has been no full playthrough.
    - Combat numbers, prices and drops are unchanged and still not balanced.
    - The test scenes keep the earlier hero and enemies.
-   - Some screenshots in `docs/screenshots/` (`redraw_hero`, `redraw_ui`, `redraw_combat`) were taken before the last art touch-ups; `redraw_hero` still shows the old status display.
+   - Attacking while running swaps the whole hero to the swing pose, so the legs stop and slide until the swing ends.
+   - Some screenshots in `docs/screenshots/` (`redraw_ui`, `redraw_combat`) were taken before the last art touch-ups.
 
 00000. **16-bit art pass limitations** (combat test room)
    - Animations have only been checked as still frames, not watched in motion.

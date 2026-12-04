@@ -116,35 +116,43 @@
    "frames": [
     {
      "cell": 21,
-     "ticks": 4
+     "ticks": 3
     },
     {
      "cell": 22,
-     "ticks": 4
+     "ticks": 3
     },
     {
      "cell": 23,
-     "ticks": 4
+     "ticks": 3
     },
     {
      "cell": 24,
-     "ticks": 4
+     "ticks": 3
     },
     {
      "cell": 25,
-     "ticks": 4
+     "ticks": 3
     },
     {
      "cell": 26,
-     "ticks": 4
+     "ticks": 3
     },
     {
      "cell": 27,
-     "ticks": 4
+     "ticks": 3
     },
     {
      "cell": 28,
-     "ticks": 4
+     "ticks": 3
+    },
+    {
+     "cell": 29,
+     "ticks": 3
+    },
+    {
+     "cell": 30,
+     "ticks": 3
     }
    ]
   },
@@ -152,15 +160,15 @@
    "loop": false,
    "frames": [
     {
-     "cell": 29,
-     "ticks": 10
-    },
-    {
-     "cell": 30,
-     "ticks": 10
-    },
-    {
      "cell": 31,
+     "ticks": 10
+    },
+    {
+     "cell": 32,
+     "ticks": 10
+    },
+    {
+     "cell": 33,
      "ticks": 10
     }
    ]
@@ -169,7 +177,7 @@
    "loop": false,
    "frames": [
     {
-     "cell": 29,
+     "cell": 31,
      "ticks": 4
     }
    ]
@@ -178,7 +186,7 @@
    "loop": false,
    "frames": [
     {
-     "cell": 31,
+     "cell": 33,
      "ticks": 4
     }
    ]
@@ -187,7 +195,7 @@
    "loop": false,
    "frames": [
     {
-     "cell": 32,
+     "cell": 34,
      "ticks": 6
     }
    ]
@@ -196,11 +204,11 @@
    "loop": true,
    "frames": [
     {
-     "cell": 33,
+     "cell": 35,
      "ticks": 10
     },
     {
-     "cell": 34,
+     "cell": 36,
      "ticks": 10
     }
    ]
