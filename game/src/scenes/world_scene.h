@@ -8,6 +8,7 @@
 #include "gfx/camera.h"
 #include "gfx/particles.h"
 #include "gfx/ui.h"
+#include "math/rng.h"
 #include "resources/content_loader.h"
 #include "rpg/rpg.h"
 #include "world/area_walker.h"
@@ -20,6 +21,8 @@ namespace fax::game {
 // Enter opens items and equipment. Shopkeepers and the healer offer their service when their talk ends.
 // Town doors have house fronts; other doors are placeholder frames with a sign above them.
 // A new place shows its name for a moment; talk appears in a box at the top with the speaker's portrait.
+// Fighting throws sparks: struck bodies flash, defeated ones dissolve, spells trail and burst, and a boss
+// has a health bar of its own and glows red in its second phase.
 //
 // Throws std::runtime_error if content fails to load.
 class WorldScene final : public Scene {
@@ -31,6 +34,25 @@ public:
     void render(Image& target, const FrameInfo& info) override;
 
 private:
+    // A defeated enemy, dissolving where it fell.
+    struct Fallen {
+        std::string sprite;  // key into enemy_art_
+        int cell = 0;
+        int x = 0;  // sprite top-left, world pixels
+        int y = 0;
+        bool left = false;
+        int age = 0;
+        int life = 24;
+    };
+
+    // A word rising from where something was gained.
+    struct Floating {
+        std::string text;
+        int x = 0;  // world pixels, the middle of the words
+        int y = 0;
+        int age = 0;
+    };
+
     void reset_camera();
     void follow_player();
     void refresh_hero_art();
@@ -45,6 +67,13 @@ private:
     void start_ambience();
     void draw_props(Image& target, bool front) const;
     void draw_light(Image& target) const;
+    void show_events();   // sparks and the like for what the battle did this tick
+    void age_effects();   // spell trails, a boss's embers, dissolving bodies
+    void fall(const Enemy& enemy);
+    void draw_fallen(Image& target) const;
+    void draw_boss_bar(Image& target) const;
+    void draw_floating(Image& target) const;
+    Color spell_light(int shot) const;
 
     int view_width_;
     int view_height_;
@@ -58,7 +87,12 @@ private:
     std::string start_map_;
     Battle battle_;
     std::map<std::string, SpriteSheetAsset> enemy_art_;  // by sheet path
-    int wake_ticks_ = 0;                                 // message after being defeated
+    std::vector<Fallen> fallen_;
+    std::vector<Floating> floating_;
+    math::Rng effects_rng_{9001};  // for looks only, never the game's dice
+    bool boss_raged_ = false;      // the second phase has been announced
+    std::string notice_;           // a message under the place name
+    int notice_ticks_ = 0;
     int arrival_ticks_ = 0;                              // the place name is showing
     bool menu_open_ = false;                             // a menu covers the screen: no HUD under it
     AreaWalker walker_;

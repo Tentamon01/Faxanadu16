@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <set>
 #include <string>
 #include <vector>
@@ -19,6 +20,18 @@ struct Pickup {
     Pos pos;
     math::Coord vy = 0;
     std::string item;
+};
+
+// Something that happened during the last update, for the view to show.
+enum class BattleEventKind : std::uint8_t { EnemyHit, EnemyDefeated, SpellImpact, HeroHurt, PickupTaken, RankUp };
+
+struct BattleEvent {
+    BattleEventKind kind = BattleEventKind::EnemyHit;
+    int x = 0;       // world pixels; unused for RankUp
+    int y = 0;
+    int enemy = -1;  // EnemyHit and EnemyDefeated: index in enemies()
+    int shot = 0;    // SpellImpact: which spell picture
+    std::string item;  // PickupTaken: what was taken
 };
 
 // Fighting on one map of the world: the map's enemies, the hero's sword and magic, damage, drops and rewards.
@@ -47,6 +60,7 @@ public:
     const std::vector<Enemy>& enemies() const { return enemies_; }
     const std::vector<Projectile>& projectiles() const { return projectiles_; }
     const std::vector<Pickup>& pickups() const { return pickups_; }
+    const std::vector<BattleEvent>& events() const { return events_; }  // from the last update
     bool swinging() const { return melee_.in_progress(); }
     int swing_ticks() const { return swing_ticks_; }  // since the swing started
     int hurt_ticks() const { return hurt_ticks_; }    // left in the hurt pose
@@ -55,13 +69,15 @@ public:
 private:
     void hurt(Character& hero, const RpgData& rpg, PlayerController& player, int damage, math::Coord kx,
               math::Coord ky);
-    void reward(const Enemy& enemy, Character& hero, const RpgData& rpg);
+    // Pays for the enemy at this index if it has just been defeated.
+    void reward(std::size_t enemy, Character& hero, const RpgData& rpg);
 
     std::string map_path_;
     std::vector<Enemy> enemies_;
     std::vector<bool> swing_hit_;
     std::vector<Projectile> projectiles_;
     std::vector<Pickup> pickups_;
+    std::vector<BattleEvent> events_;
     std::set<std::string> defeated_bosses_;  // "<map path>/<enemy name>"
     MeleeAttack melee_;
     Timer invuln_;

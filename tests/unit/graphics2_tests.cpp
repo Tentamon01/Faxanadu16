@@ -97,6 +97,40 @@ FAX_TEST(spritesheet_draws_cell_with_transparency_and_flip) {
     FAX_CHECK((flipped.get(1, 0) == Color{255, 0, 0, 255}));
 }
 
+FAX_TEST(spritesheet_can_flash_mirror_and_dissolve_a_cell) {
+    IndexedImage indexed(4, 4);
+    for (int y = 0; y < 4; ++y) {
+        for (int x = 0; x < 4; ++x) indexed.set_index(x, y, 1);
+    }
+    indexed.set_index(0, 0, 2);
+    Palette palette;
+    palette.colors[1] = Color{100, 0, 0, 255};
+    palette.colors[2] = Color{0, 100, 0, 255};
+    SpriteSheet sheet(indexed, palette, 4, 4);
+
+    Image target(4, 4);
+    sheet.draw_cell_styled(target, 0, 0, 0, true, CellStyle{});  // plain, mirrored
+    FAX_CHECK((target.get(3, 0) == Color{0, 100, 0, 255}));
+    FAX_CHECK((target.get(0, 0) == Color{100, 0, 0, 255}));
+
+    CellStyle flash;
+    flash.mix = 256;
+    sheet.draw_cell_styled(target, 0, 0, 0, false, flash);
+    FAX_CHECK((target.get(0, 0) == Color{255, 255, 255, 255}));
+
+    for (const int hidden : {0, 8, 16}) {
+        Image dissolved(4, 4);
+        CellStyle style;
+        style.hidden = hidden;
+        sheet.draw_cell_styled(dissolved, 0, 0, 0, false, style);
+        int drawn = 0;
+        for (int y = 0; y < 4; ++y) {
+            for (int x = 0; x < 4; ++x) drawn += dissolved.get(x, y).a != 0 ? 1 : 0;
+        }
+        FAX_CHECK(drawn == 16 - hidden);
+    }
+}
+
 // ---- Tilesets and animated tiles -------------------------------------------
 
 FAX_TEST(tileset_resolves_animation_by_tick) {

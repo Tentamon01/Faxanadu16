@@ -18,6 +18,7 @@ void Battle::enter(const std::string& map_path, const MapAsset& map) {
     enemies_.clear();
     projectiles_.clear();
     pickups_.clear();
+    events_.clear();
     melee_ = {};
     invuln_ = {};
     hurt_ticks_ = 0;
@@ -35,11 +36,19 @@ void Battle::hurt(Character& hero, const RpgData& rpg, PlayerController& player,
     invuln_.start(kPlayerInvulnTicks);
     hurt_ticks_ = kHurtPoseTicks;
     player.apply_knockback(kx, ky);
+    const math::Rect body = player.box();
+    events_.push_back(BattleEvent{BattleEventKind::HeroHurt, body.x + body.w / 2, body.y + body.h / 3});
 }
 
-void Battle::reward(const Enemy& enemy, Character& hero, const RpgData& rpg) {
+void Battle::reward(std::size_t index, Character& hero, const RpgData& rpg) {
+    const Enemy& enemy = enemies_[index];
     if (enemy.alive()) return;
-    hero.gain_experience(rpg, enemy.tuning().experience);
+    const math::Rect body = enemy.box();
+    events_.push_back(BattleEvent{BattleEventKind::EnemyDefeated, body.x + body.w / 2, body.y + body.h / 2,
+                                  static_cast<int>(index)});
+    if (hero.gain_experience(rpg, enemy.tuning().experience)) {
+        events_.push_back(BattleEvent{BattleEventKind::RankUp});
+    }
     hero.gold += enemy.tuning().gold;
     if (enemy.tuning().boss) defeated_bosses_.insert(map_path_ + "/" + enemy.tuning().name);
     if (!enemy.tuning().drop.empty() && rng_.range(1, 100) <= enemy.tuning().drop_chance_pct) {
@@ -54,6 +63,7 @@ void Battle::reward(const Enemy& enemy, Character& hero, const RpgData& rpg) {
 
 void Battle::update(const InputState& input, const Tilemap& map, PlayerController& player, Character& hero,
                     const RpgData& rpg, int reach) {
+    events_.clear();
     invuln_.tick();
     melee_.tick();
     if (hurt_ticks_ > 0) --hurt_ticks_;
@@ -75,9 +85,12 @@ void Battle::update(const InputState& input, const Tilemap& map, PlayerControlle
         hit.knockback_y = kMeleeKnockY;
         for (std::size_t i = 0; i < enemies_.size(); ++i) {
             if (swing_hit_[i] || !enemies_[i].alive()) continue;
+            const math::Rect contact = hit.rect.intersection(enemies_[i].box());
             if (enemies_[i].take_hit(hit)) {
                 swing_hit_[i] = true;
-                reward(enemies_[i], hero, rpg);
+                events_.push_back(BattleEvent{BattleEventKind::EnemyHit, contact.x + contact.w / 2,
+                                              contact.y + contact.h / 2, static_cast<int>(i)});
+                reward(i, hero, rpg);
             }
         }
     }
@@ -126,11 +139,18 @@ void Battle::update(const InputState& input, const Tilemap& map, PlayerControlle
 
     for (Projectile& p : projectiles_) {
         p.update(map);
-        if (!p.alive) continue;
-        for (Enemy& e : enemies_) {
-            if (e.take_hit(p.hitbox())) {
+        const math::Rect r = p.rect();
+        const BattleEvent impact{BattleEventKind::SpellImpact, p.vx > 0 ? r.right() : r.x, r.y + r.h / 2, -1, p.shot};
+        if (!p.alive) {  // met a wall or ran out
+            events_.push_back(impact);
+            continue;
+        }
+        for (std::size_t i = 0; i < enemies_.size(); ++i) {
+            if (enemies_[i].take_hit(p.hitbox())) {
                 p.alive = false;
-                reward(e, hero, rpg);
+                events_.push_back(BattleEvent{BattleEventKind::EnemyHit, impact.x, impact.y, static_cast<int>(i)});
+                events_.push_back(impact);
+                reward(i, hero, rpg);
                 break;
             }
         }
@@ -153,7 +173,10 @@ void Battle::update(const InputState& input, const Tilemap& map, PlayerControlle
     std::erase_if(pickups_, [&](const Pickup& p) {
         if (!box_at(p.pos, shape).intersects(player.box())) return false;
         const ItemDef* item = rpg.find(p.item);
-        return item && hero.inventory.add(*item);
+        if (!item || !hero.inventory.add(*item)) return false;
+        const math::Rect at = box_at(p.pos, shape);
+        events_.push_back(BattleEvent{BattleEventKind::PickupTaken, at.x + at.w / 2, at.y + at.h / 2, -1, 0, p.item});
+        return true;
     });
 }
 

@@ -80,3 +80,92 @@ FAX_TEST(battle_defeating_an_enemy_pays_and_it_returns_on_reentry_but_a_boss_doe
         FAX_CHECK(s.battle.enemies().size() == (spawn.enemy.boss ? 0u : 1u));
     }
 }
+
+namespace {
+
+bool happened(const Battle& battle, BattleEventKind kind) {
+    for (const BattleEvent& event : battle.events()) {
+        if (event.kind == kind) return true;
+    }
+    return false;
+}
+
+InputState press(Action action) { return InputState{action_bit(action), action_bit(action)}; }
+
+}  // namespace
+
+FAX_TEST(battle_reports_the_blow_the_defeat_the_drop_taken_and_the_new_rank) {
+    Setup s;
+    FAX_REQUIRE(s.start("content/world/maps/forest.json"));
+    MapAsset single = s.walker.map();
+    single.enemies = {single.enemies.front()};
+    EnemyTuning& tuning = single.enemies[0].enemy;
+    tuning.max_hp = 1;
+    tuning.contact_damage = tuning.attack_power = tuning.aggro_range = tuning.patrol_speed = 0;
+    tuning.experience = 100000;  // enough for a new rank
+    tuning.drop = "red_potion";
+    tuning.drop_chance_pct = 100;
+    const math::Rect pb = s.walker.player().box();
+    single.enemies[0].x = pb.right() + 2;
+    single.enemies[0].y = pb.bottom() - tuning.box.height;
+    s.battle.enter("test/report", single);
+
+    bool hit = false, defeated = false, rank = false;
+    for (int i = 0; i < 200 && !defeated; ++i) {
+        s.tick(i % 40 == 30 ? press(Action::Attack) : InputState{});
+        hit = hit || happened(s.battle, BattleEventKind::EnemyHit);
+        rank = rank || happened(s.battle, BattleEventKind::RankUp);
+        for (const BattleEvent& event : s.battle.events()) {
+            if (event.kind != BattleEventKind::EnemyDefeated) continue;
+            defeated = true;
+            FAX_CHECK(event.enemy == 0);
+            FAX_CHECK(s.battle.enemies()[0].box().contains(event.x, event.y));
+        }
+    }
+    FAX_CHECK(hit && defeated && rank);
+    FAX_REQUIRE(s.battle.pickups().size() == 1);
+    s.tick(InputState{});
+    FAX_CHECK(!happened(s.battle, BattleEventKind::EnemyDefeated));  // said once
+
+    bool taken = false;
+    for (int i = 0; i < 120 && !taken; ++i) {
+        s.tick(InputState{action_bit(Action::Right), 0});
+        for (const BattleEvent& event : s.battle.events()) {
+            if (event.kind != BattleEventKind::PickupTaken) continue;
+            taken = true;
+            FAX_CHECK(event.item == "red_potion");
+        }
+    }
+    FAX_CHECK(taken);
+}
+
+FAX_TEST(battle_reports_a_spell_ending_and_the_hero_hurt) {
+    Setup s;
+    FAX_REQUIRE(s.start("content/world/maps/forest.json"));
+    MapAsset single = s.walker.map();
+    single.enemies = {single.enemies.front()};
+    single.enemies[0].x = single.tilemap.pixel_width() - 200;  // far away
+    s.battle.enter("test/spell", single);
+    s.tick(press(Action::Magic));
+    FAX_REQUIRE(s.battle.projectiles().size() == 1);
+    int impacts = 0;
+    for (int i = 0; i < Battle::kMagicTicks + 5; ++i) {
+        s.tick(InputState{});
+        for (const BattleEvent& event : s.battle.events()) {
+            if (event.kind == BattleEventKind::SpellImpact) ++impacts;
+        }
+    }
+    FAX_CHECK(impacts == 1);
+    FAX_CHECK(s.battle.projectiles().empty());
+
+    // An enemy standing on the hero hurts them once, and says so.
+    const math::Rect pb = s.walker.player().box();
+    single.enemies[0].x = pb.x;
+    single.enemies[0].y = pb.y;
+    single.enemies[0].enemy.contact_damage = 1;
+    s.battle.enter("test/hurt", single);
+    s.tick(InputState{});
+    FAX_CHECK(happened(s.battle, BattleEventKind::HeroHurt));
+    s.tick(InputState{});
+    FAX_CHECK(!happened(s.battle, BattleEventKind::HeroHurt));  // safe for a moment
+}

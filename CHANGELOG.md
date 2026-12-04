@@ -43,6 +43,10 @@
 - Dropped items show their icon and glint; spells are animated sprites with light of their own colour; hurt
   enemies show a framed health bar.
 - Names, signs and menu text are in normal case. Item data may name an `icon` and a spell picture (`shot`).
+- Fighting shows itself: struck enemies flash white and the hero red, hits throw sparks, defeated enemies
+  dissolve with their gold rising from them, items name themselves when taken, spells trail and burst, and a new
+  rank is announced. The guardian has a health bar of its own and glows red with embers in its second phase.
+  The rules and numbers of combat are unchanged.
 
 ## Milestone 6 art: the outdoors
 

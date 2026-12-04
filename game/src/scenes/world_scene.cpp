@@ -19,6 +19,7 @@ constexpr const char* kHeroPath = "content/world/player/hero_look.json";
 constexpr const char* kTuningPath = "content/test/player/tuning.json";
 constexpr const char* kUiPath = "content/world/ui";
 constexpr int kArrivalTicks = 150;
+constexpr int kFloatTicks = 60;
 constexpr Color kGold{240, 208, 128, 255};
 constexpr Color kText{236, 236, 244, 255};
 
@@ -72,6 +73,11 @@ Color light_of(const Image& spells, int row) {
     if (count == 0) return Color{255, 255, 255, 255};
     return Color{static_cast<std::uint8_t>(r / count), static_cast<std::uint8_t>(g / count),
                  static_cast<std::uint8_t>(b / count), 255};
+}
+
+Color darker(Color c) {
+    return Color{static_cast<std::uint8_t>(c.r / 2), static_cast<std::uint8_t>(c.g / 2),
+                 static_cast<std::uint8_t>(c.b / 2), 255};
 }
 
 const char* clip_name(PlayerState state) {
@@ -152,12 +158,21 @@ void WorldScene::draw_enemies(Image& target, bool flying) const {
             const int cell = cell_at(*clip, walking ? ticks_ : e.state_age());
             const math::Rect size = art->second.sheet.cell_rect(cell);
             top = b.bottom() - size.h;
-            if (!blink) {
-                art->second.sheet.draw_cell(target, cell, b.x + b.w / 2 - size.w / 2 - cam_x, top - cam_y,
-                                            e.facing_left());
+            const bool struck = e.state() == EnemyState::Hurt && e.state_age() < 6;
+            CellStyle style;
+            if (struck) {
+                style.mix = 224;  // a white flash
+            } else if (e.phase2()) {
+                const int wave = static_cast<int>(ticks_ / 3 % 16);
+                style.tint = Color{255, 56, 40, 255};
+                style.mix = 20 + (wave < 8 ? wave : 15 - wave) * 8;  // a slow pulse
+            }
+            if (!blink || struck) {
+                art->second.sheet.draw_cell_styled(target, cell, b.x + b.w / 2 - size.w / 2 - cam_x, top - cam_y,
+                                                   e.facing_left(), style);
             }
         }
-        if (e.health().current < e.health().max) {
+        if (e.health().current < e.health().max && !e.tuning().boss) {
             const int width = std::clamp(b.w, 16, 48);
             const math::Rect frame{b.x + b.w / 2 - width / 2 - cam_x, top - 6 - cam_y, width, 4};
             const int filled = std::max(1, (width - 2) * e.health().current / e.health().max);
@@ -259,6 +274,10 @@ void WorldScene::reset_camera() {
     camera_.snap_to(box.x + box.w / 2, box.y + box.h / 2);
     seen_changes_ = walker_.map_changes();
     arrival_ticks_ = kArrivalTicks;
+    notice_ticks_ = 0;
+    fallen_.clear();
+    floating_.clear();
+    boss_raged_ = false;
     load_enemy_art();
     battle_.enter(walker_.map_path(), walker_.map());
     start_ambience();
@@ -310,10 +329,14 @@ void WorldScene::draw_light(Image& target) const {
         light.y += b.bottom() - art->second.sheet.cell_height();
         lights.push_back(light);
     }
+    for (const Enemy& e : battle_.enemies()) {  // a boss in its second phase glows
+        if (!e.alive() || !e.phase2()) continue;
+        const math::Rect b = e.box();
+        lights.push_back(Light{b.x + b.w / 2, b.y + b.h / 2, 88, Color{255, 84, 56, 255}, 30, 30});
+    }
     for (const Projectile& p : battle_.projectiles()) {
         const math::Rect r = p.rect();
-        const int row = std::clamp(p.shot, 0, static_cast<int>(shot_light_.size()) - 1);
-        lights.push_back(Light{r.x + r.w / 2, r.y + r.h / 2, 44, shot_light_[static_cast<std::size_t>(row)], 40, 64});
+        lights.push_back(Light{r.x + r.w / 2, r.y + r.h / 2, 44, spell_light(p.shot), 40, 64});
     }
     for (const Pickup& p : battle_.pickups()) {  // drops glint so they are not missed
         lights.push_back(Light{math::coord_to_pixels(p.pos.x) + 4, math::coord_to_pixels(p.pos.y), 24,
@@ -321,6 +344,161 @@ void WorldScene::draw_light(Image& target) const {
     }
     apply_lighting(target, map.ambient, lights, camera_.x(), camera_.y(), ticks_);
     apply_glows(target, lights, camera_.x(), camera_.y(), ticks_);
+}
+
+Color WorldScene::spell_light(int shot) const {
+    return shot_light_[static_cast<std::size_t>(std::clamp(shot, 0, static_cast<int>(shot_light_.size()) - 1))];
+}
+
+void WorldScene::fall(const Enemy& enemy) {
+    const auto art = enemy_art_.find(enemy.tuning().sprite);
+    if (art == enemy_art_.end()) return;
+    const AnimationClip* clip = art->second.animations.find("hurt");
+    if (!clip) clip = art->second.animations.find("move");
+    const math::Rect b = enemy.box();
+    Fallen fallen;
+    fallen.sprite = enemy.tuning().sprite;
+    fallen.cell = clip->frames.front().cell;
+    const math::Rect size = art->second.sheet.cell_rect(fallen.cell);
+    fallen.x = b.x + b.w / 2 - size.w / 2;
+    fallen.y = b.bottom() - size.h;
+    fallen.left = enemy.facing_left();
+    fallen.life = enemy.tuning().boss ? 80 : 24;
+    fallen_.push_back(std::move(fallen));
+}
+
+void WorldScene::show_events() {
+    const auto spray = [&](int x, int y, int amount, Color color, Color late, bool glow = true) {
+        burst(particles_, effects_rng_, x, y, amount, color, late, glow);
+    };
+    for (const BattleEvent& event : battle_.events()) {
+        switch (event.kind) {
+            case BattleEventKind::EnemyHit:
+                spray(event.x, event.y, 10, Color{255, 250, 214, 255}, Color{255, 164, 56, 255});
+                break;
+            case BattleEventKind::EnemyDefeated: {
+                const Enemy& enemy = battle_.enemies()[static_cast<std::size_t>(event.enemy)];
+                const bool boss = enemy.tuning().boss;
+                spray(event.x, event.y, boss ? 90 : 16, Color{170, 206, 255, 255}, Color{64, 84, 190, 255});
+                spray(event.x, enemy.box().bottom() - 2, boss ? 40 : 10, Color{132, 112, 96, 255},
+                      Color{76, 64, 66, 255}, false);
+                fall(enemy);
+                if (enemy.tuning().gold > 0) {
+                    floating_.push_back(Floating{std::format("+{} gold", enemy.tuning().gold), event.x,
+                                                 enemy.box().y - 14});
+                }
+                break;
+            }
+            case BattleEventKind::SpellImpact:
+                spray(event.x, event.y, 24, spell_light(event.shot), darker(spell_light(event.shot)));
+                break;
+            case BattleEventKind::HeroHurt:
+                spray(event.x, event.y, 12, Color{255, 128, 120, 255}, Color{156, 24, 52, 255});
+                break;
+            case BattleEventKind::PickupTaken:
+                if (const ItemDef* item = rpg_.find(event.item)) {
+                    floating_.push_back(Floating{item->name, event.x, event.y - 40});
+                }
+                for (int i = 0; i < 12; ++i) {  // twinkles drifting up
+                    Particle p;
+                    p.x = math::pixels_to_coord(event.x + effects_rng_.range(-7, 7));
+                    p.y = math::pixels_to_coord(event.y + effects_rng_.range(-10, 4));
+                    p.vy = effects_rng_.range(-12, -5);
+                    p.life = effects_rng_.range(24, 40);
+                    p.color = p.late = Color{255, 226, 140, 255};
+                    p.glow = true;
+                    p.pulse = effects_rng_.range(10, 18);
+                    particles_.emit(p);
+                }
+                break;
+            case BattleEventKind::RankUp: {
+                notice_ = std::format("You are now a {}.", rpg_.ranks[character_.rank_index(rpg_)].name);
+                notice_ticks_ = 180;
+                const math::Rect body = walker_.player().box();
+                spray(body.x + body.w / 2, body.y, 48, Color{255, 232, 150, 255}, Color{196, 128, 44, 255});
+                break;
+            }
+        }
+    }
+}
+
+void WorldScene::age_effects() {
+    for (Fallen& f : fallen_) ++f.age;
+    std::erase_if(fallen_, [](const Fallen& f) { return f.age >= f.life; });
+    for (Floating& f : floating_) ++f.age;
+    std::erase_if(floating_, [](const Floating& f) { return f.age >= kFloatTicks; });
+    const auto speck = [&](int x, int y, math::Coord vx, math::Coord vy, int life, Color color) {
+        Particle p;
+        p.x = math::pixels_to_coord(x);
+        p.y = math::pixels_to_coord(y);
+        p.vx = vx;
+        p.vy = vy;
+        p.life = life;
+        p.color = color;
+        p.late = darker(color);
+        p.glow = true;
+        particles_.emit(p);
+    };
+    if (ticks_ % 2 == 0) {  // spells leave a trail
+        for (const Projectile& p : battle_.projectiles()) {
+            const math::Rect r = p.rect();
+            speck(p.vx > 0 ? r.x - 4 : r.right() + 4, r.y + r.h / 2 + effects_rng_.range(-3, 3), -p.vx / 8,
+                  effects_rng_.range(-4, 4), effects_rng_.range(10, 18), spell_light(p.shot));
+        }
+    }
+    for (const Enemy& e : battle_.enemies()) {  // a boss in its second phase sheds embers
+        if (!e.alive() || !e.phase2()) continue;
+        const math::Rect b = e.box();
+        if (!boss_raged_) {
+            boss_raged_ = true;
+            burst(particles_, effects_rng_, b.x + b.w / 2, b.y + b.h / 2, 60, Color{255, 150, 90, 255},
+                  Color{150, 24, 36, 255}, true);
+        }
+        if (ticks_ % 3 == 0) {
+            speck(effects_rng_.range(b.x - 6, b.right() + 6), effects_rng_.range(b.y - 8, b.bottom()),
+                  effects_rng_.range(-3, 3), effects_rng_.range(-10, -4), effects_rng_.range(24, 44),
+                  Color{255, 124, 64, 255});
+        }
+    }
+}
+
+void WorldScene::draw_fallen(Image& target) const {
+    for (const Fallen& f : fallen_) {
+        const auto art = enemy_art_.find(f.sprite);
+        if (art == enemy_art_.end()) continue;
+        CellStyle style;
+        style.tint = Color{190, 220, 255, 255};
+        style.mix = std::min(256, 48 + f.age * 208 / f.life);
+        style.hidden = std::max(0, f.age - f.life / 4) * 16 / (f.life - f.life / 4);  // whole at first
+        art->second.sheet.draw_cell_styled(target, f.cell, f.x - camera_.x(), f.y - camera_.y(), f.left, style);
+    }
+}
+
+void WorldScene::draw_floating(Image& target) const {
+    for (const Floating& f : floating_) {
+        Image words(ui::text_width(f.text) + 2, 12);
+        ui::draw_text(words, 0, 1, f.text, kGold);
+        ui::fade_in(target, words, f.x - words.width() / 2 - camera_.x(), f.y - f.age / 3 - camera_.y(),
+                    std::min((kFloatTicks - f.age) * 16, 256));
+    }
+}
+
+// The name and health of a boss that is in sight, along the bottom of the screen.
+void WorldScene::draw_boss_bar(Image& target) const {
+    for (const Enemy& e : battle_.enemies()) {
+        const math::Rect b = e.box();
+        if (!e.alive() || !e.tuning().boss || b.right() < camera_.x() || b.x > camera_.x() + view_width_ ||
+            b.bottom() < camera_.y() || b.y > camera_.y() + view_height_) {
+            continue;
+        }
+        const math::Rect box{view_width_ / 2 - 100, view_height_ - 27, 200, 24};
+        ui::panel(target, box, art_);
+        ui::draw_text(target, box.x + 9, box.y + 9, e.tuning().name, kGold);
+        const int left = box.x + 16 + ui::text_width(e.tuning().name);
+        ui::bar(target, math::Rect{left, box.y + 8, box.right() - 8 - left, 9}, e.health().current, e.health().max,
+                e.phase2() ? Color{236, 92, 40, 255} : Color{188, 40, 80, 255});
+        return;
+    }
 }
 
 void WorldScene::follow_player() {
@@ -340,7 +518,7 @@ void WorldScene::update(const InputState& input, SceneCommands& commands) {
     }
     std::string error;
     const bool was_talking = walker_.speaker() != nullptr;
-    if (wake_ticks_ > 0) --wake_ticks_;
+    if (notice_ticks_ > 0) --notice_ticks_;
     if (arrival_ticks_ > 0) --arrival_ticks_;
     if (!walker_.update(input, error)) throw std::runtime_error(error);
     if (walker_.map_changes() != seen_changes_) reset_camera();
@@ -360,11 +538,13 @@ void WorldScene::update(const InputState& input, SceneCommands& commands) {
     if (!was_talking && !walker_.speaker() && walker_.fade() == 0) {
         const int reach = look_.weapon(character_.equipped(ItemCategory::Weapon)).reach;
         battle_.update(input, walker_.map().tilemap, walker_.mutable_player(), character_, rpg_, reach);
+        show_events();
         if (!character_.hp.alive()) {
             character_.restore_all(rpg_);
             if (!walker_.start(start_map_, error)) throw std::runtime_error(error);
             reset_camera();
-            wake_ticks_ = 180;
+            notice_ = "You fell. You wake in town.";
+            notice_ticks_ = 180;
         }
     }
 
@@ -372,6 +552,7 @@ void WorldScene::update(const InputState& input, SceneCommands& commands) {
     anim_.play(look_.base.animations.find(clip_name(pose)));
     anim_.update();
     follow_player();
+    age_effects();
     ambience_.update(particles_, math::Rect{camera_.x(), camera_.y(), view_width_, view_height_});
     particles_.update();
 }
@@ -425,6 +606,7 @@ void WorldScene::render(Image& target, const FrameInfo&) {
 
     draw_pickups(target);
     draw_enemies(target, false);
+    draw_fallen(target);
     draw_shots(target);
 
     const math::Rect body = walker_.player().box();
@@ -448,8 +630,15 @@ void WorldScene::render(Image& target, const FrameInfo&) {
         cell = pose_at("attack", battle_.swing_ticks());
     }
     const bool blink = battle_.invulnerable() && battle_.hurt_ticks() == 0 && (ticks_ / 3) % 2 == 0;
-    if (!blink) sheet.draw_cell(target, cell, body.x + body.w / 2 - anchor - cam_x,
-                    body.bottom() - look_.anchor_y - cam_y, left);
+    CellStyle hero_style;
+    if (battle_.hurt_ticks() > Battle::kHurtPoseTicks - 6) {  // a red flash as the blow lands
+        hero_style.tint = Color{255, 96, 88, 255};
+        hero_style.mix = 144;
+    }
+    if (!blink) {
+        sheet.draw_cell_styled(target, cell, body.x + body.w / 2 - anchor - cam_x,
+                               body.bottom() - look_.anchor_y - cam_y, left, hero_style);
+    }
     draw_enemies(target, true);
 
     draw_props(target, true);
@@ -459,6 +648,7 @@ void WorldScene::render(Image& target, const FrameInfo&) {
     particles_.draw(target, cam_x, cam_y, false);
     draw_light(target);
     particles_.draw(target, cam_x, cam_y, true);
+    draw_floating(target);
 
     if (menu_open_) {
         // the menu draws what it needs
@@ -470,7 +660,8 @@ void WorldScene::render(Image& target, const FrameInfo&) {
             const int alpha = std::min((kArrivalTicks - arrival_ticks_) * 16, arrival_ticks_ * 8);
             draw_banner(target, map.name, 5, std::min(alpha, 256));
         }
-        if (wake_ticks_ > 0) draw_banner(target, "You fell. You wake in town.", 40, std::min(wake_ticks_ * 8, 256));
+        if (notice_ticks_ > 0) draw_banner(target, notice_, 40, std::min(notice_ticks_ * 8, 256));
+        draw_boss_bar(target);
         if (walker_.npc_here()) {
             draw_prompt(target, "Talk");
         } else if (const MapDoor* door = walker_.door_here()) {

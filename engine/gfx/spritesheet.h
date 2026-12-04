@@ -5,6 +5,14 @@
 
 namespace fax {
 
+// How a cell is drawn: every opaque pixel mixed towards `tint` by mix / 256, and `hidden` of every 16 pixels
+// left out in a regular pattern (0 draws them all, 16 none), for dissolving.
+struct CellStyle {
+    Color tint{255, 255, 255, 255};
+    int mix = 0;
+    int hidden = 0;
+};
+
 // A grid of equally sized sprite cells in one indexed image.
 // Cells are numbered left to right, top to bottom, starting at 0.
 class SpriteSheet {
@@ -24,6 +32,7 @@ public:
 
     // Draws `cell` with its top-left at (x, y). Invalid cells draw nothing.
     void draw_cell(Image& target, int cell, int x, int y, bool flip_x = false) const;
+    void draw_cell_styled(Image& target, int cell, int x, int y, bool flip_x, const CellStyle& style) const;
 
 private:
     IndexedImage image_;
