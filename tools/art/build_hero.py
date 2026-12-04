@@ -155,13 +155,14 @@ def run(i):
     step = i % 5
     height = RUN_HIP[step]
     dy, lean = 16 - height, RUN_LEAN[step]
-    # Arms swing against the legs: at +1 the sword arm is forward, as the near leg is back.
+    # Arms swing against the legs: at +1 both are at the forward end of their swing, as the near leg is back.
     swing = math.cos((i - 3) / 10 * 2 * math.pi)
     p = dict(dx=1, dy=dy, lean=lean, twist=swing, headx=1 + lean, heady=dy, trail=7.5, fly=RUN_FLY[step],
              running=True, solved=True, wave=math.sin(i / 5 * 2 * math.pi) * 2.5,
-             hand=[26.5 + 4.5 * swing, 20.5 - 2.5 * swing + dy], blade=1.0 - 0.3 * swing,
-             # The free hand goes from in front of the chest down and back to the hip.
-             backhand=[15 - 8.5 * swing + 1.5 * swing * swing, 21 + 4 * swing - 2 * swing * swing + dy])
+             # Running, the sword arm is carried behind with the blade trailing, and the free arm reaches ahead.
+             shoulders=((13, 1.0), (18.5, -0.8)),
+             hand=[7.5 + 2.5 * swing, 23.5 + dy], blade=-2.15 + 0.2 * swing,
+             backhand=[25 - 4 * swing, 18 + 2.5 * swing + dy])
     for name, hip, frame in (("near", 16, i), ("far", 15, i + 5)):
         ahead, off, toe = RUN_FOOT[frame % 10]
         p[name] = knee(hip, 41 - height, hip + ahead, 41 - off)
@@ -220,8 +221,9 @@ def solved_poses():
             p = make(i)
             if not p.get("solved"):
                 p = solve(p)
-            for key, shoulder, turn, hand in (("front_arm", 20, 1.2, p["hand"]),
-                                              ("back_arm", 9.5, -0.8, p["backhand"])):
+            # Where each shoulder sits and how far it turns: the sword arm's first, then the free arm's.
+            shoulders = p.get("shoulders", ((20, 1.2), (9.5, -0.8)))
+            for key, (shoulder, turn), hand in zip(("front_arm", "back_arm"), shoulders, (p["hand"], p["backhand"])):
                 # The shoulders lean with the body and turn against the hips.
                 sx = OX + shoulder + p["dx"] + p.get("lean", 0) + turn * p.get("twist", 0)
                 sy = OY + 13.5 + p["dy"]
@@ -438,7 +440,8 @@ def arm(armor, side):
         sx, sy, ex, ey, hx, hy = p[side]
         sleeve = FAR_BLUE if far else BLUE
         leather = FAR_LEATHER if far else LEATHER
-        skin = ("a", "a", "a") if far else SKIN
+        # The far arm is flat and dim, except running, when it reaches out in front and needs to look round.
+        skin = ("a", "a", "b" if p.get("running") else "a") if far else SKIN
         f.paint(f.limb(sx, sy, ex, ey, 2.3, 1.9), sleeve)
         f.paint(f.limb(ex, ey, hx, hy, 1.8, 1.5), leather if armor == "leather" else skin)
         vx, vy = (hx - ex) / FORE, (hy - ey) / FORE
