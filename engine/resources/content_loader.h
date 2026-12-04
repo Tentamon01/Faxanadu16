@@ -12,6 +12,7 @@
 #include "gfx/particles.h"
 #include "gfx/spritesheet.h"
 #include "gfx/tileset.h"
+#include "gfx/ui.h"
 #include "rpg/rpg.h"
 #include "world/background.h"
 #include "world/tilemap.h"
@@ -141,5 +142,8 @@ bool load_encounter(const std::string& path, EncounterAsset& out, std::string& e
 
 // Items, ranks, shop stock and starting kit: faxanadu.rpg. Every id used must be a listed item.
 bool load_rpg_data(const std::string& path, RpgData& out, std::string& error);
+
+// The interface pictures in a folder: frame.png, icons.png, mini.png and spells.png, in the sizes ui::Art describes.
+bool load_ui_art(const std::string& folder, ui::Art& out, std::string& error);
 
 }  // namespace fax

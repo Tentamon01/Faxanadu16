@@ -988,7 +988,9 @@ bool load_rpg_data(const std::string& path, RpgData& out, std::string& error) {
             !get_int_or(v, "mana_cost", 0, 99, 0, item.mana_cost, at, error) ||
             !get_int_or(v, "heal", 0, 999, 0, item.heal, at, error) ||
             !get_int_or(v, "restore", 0, 999, 0, item.restore, at, error) ||
-            !get_int_or(v, "max_stack", 1, 99, 1, item.max_stack, at, error)) {
+            !get_int_or(v, "max_stack", 1, 99, 1, item.max_stack, at, error) ||
+            !get_int_or(v, "icon", 0, 255, 8, item.icon, at, error) ||
+            !get_int_or(v, "shot", 0, 31, 0, item.shot, at, error)) {
             return false;
         }
         data.items.push_back(std::move(item));
@@ -1046,6 +1048,37 @@ bool load_rpg_data(const std::string& path, RpgData& out, std::string& error) {
     }
 
     out = std::move(data);
+    return true;
+}
+
+bool load_ui_art(const std::string& folder, ui::Art& out, std::string& error) {
+    ui::Art art;
+    const auto read = [&](const char* name, Image& image, const char* expected, auto&& fits) {
+        const std::string path = (fs::path(folder) / name).generic_string();
+        if (!load_png(path, image, error)) return false;
+        if (!fits(image)) {
+            error = path + ": expected " + expected;
+            return false;
+        }
+        return true;
+    };
+    if (!read("frame.png", art.frame, "a 24 x 24 picture",
+              [](const Image& i) { return i.width() == 24 && i.height() == 24; }) ||
+        !read("icons.png", art.icons, "a row of 16 x 16 icons, at least 20 of them",
+              [](const Image& i) {
+                  return i.height() == ui::kIconSize && i.width() % ui::kIconSize == 0 &&
+                         i.width() > static_cast<int>(ui::Icon::Right) * ui::kIconSize;
+              }) ||
+        !read("mini.png", art.mini, "three 11 x 11 icons in a row",
+              [](const Image& i) { return i.width() == 3 * ui::kMiniSize && i.height() == ui::kMiniSize; }) ||
+        !read("spells.png", art.spells, "rows of four 16 x 12 frames",
+              [](const Image& i) {
+                  return i.width() == ui::kSpellFrames * ui::kSpellWidth && i.height() >= ui::kSpellHeight &&
+                         i.height() % ui::kSpellHeight == 0;
+              })) {
+        return false;
+    }
+    out = std::move(art);
     return true;
 }
 

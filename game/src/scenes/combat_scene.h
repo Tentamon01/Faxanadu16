@@ -10,6 +10,7 @@
 #include "gameplay/player_controller.h"
 #include "gfx/camera.h"
 #include "gfx/image.h"
+#include "gfx/ui.h"
 #include "math/rng.h"
 #include "resources/content_loader.h"
 #include "rpg/rpg.h"
@@ -83,6 +84,7 @@ private:
     };
 
     RpgData rpg_;
+    ui::Art art_;  // for the menus
     Character character_;
     std::vector<Pickup> pickups_;
     math::Rng rng_{20261203u};

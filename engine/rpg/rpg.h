@@ -28,6 +28,8 @@ struct ItemDef {
     int heal = 0;         // consumable: hit points restored
     int restore = 0;      // consumable: mana restored
     int max_stack = 1;
+    int icon = 8;         // cell of the interface icons (content/world/ui/icons.png); 8 is a bag
+    int shot = 0;         // magic: row of the spell pictures (content/world/ui/spells.png)
 };
 
 // A title earned at an experience total, with the base values it grants.

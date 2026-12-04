@@ -35,6 +35,14 @@
 - The two town gates rebuilt with shingled roofs and lit lanterns; the cave openings gripped by roots of the
   world tree, with a sick green glow and watching eyes going down and moonlight coming up
   (`tools/art/build_gates.py`).
+- A new interface (`tools/art/build_ui.py`, `content/world/ui/`): a mixed-case proportional font, carved window
+  frames and item icons; hit points, mana and gold in small panels; the place name on arrival; talk at the top
+  of the screen with the speaker's portrait; an "up" bubble over the hero by doors and people.
+- Item, shop and healer screens redrawn: a portrait of the hero in what they wear, equipment slots, item
+  descriptions, keeper portraits, prices (red when too dear) and key hints; the world dims behind them.
+- Dropped items show their icon and glint; spells are animated sprites with light of their own colour; hurt
+  enemies show a framed health bar.
+- Names, signs and menu text are in normal case. Item data may name an `icon` and a spell picture (`shot`).
 
 ## Milestone 6 art: the outdoors
 

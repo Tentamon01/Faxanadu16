@@ -88,14 +88,14 @@ FAX_TEST(world_up_in_a_doorway_changes_map_and_returns) {
 
     FAX_REQUIRE(walker.update(press(Action::Up), error));
     FAX_CHECK(idle(walker, AreaWalker::kFadeTicks * 2 + 5));
-    FAX_CHECK(walker.map().name == "ROOT TOWN");
+    FAX_CHECK(walker.map().name == "Root Town");
     FAX_CHECK(walker.fade() == 0);
     FAX_REQUIRE(walker.door_here() != nullptr);
     FAX_CHECK(walker.door_here()->name == "inn");
 
     FAX_REQUIRE(walker.update(press(Action::Up), error));
     FAX_CHECK(idle(walker, AreaWalker::kFadeTicks * 2 + 5));
-    FAX_CHECK(walker.map().name == "INN");
+    FAX_CHECK(walker.map().name == "Inn");
 }
 
 FAX_TEST(world_missing_start_map_is_reported) {
@@ -150,8 +150,7 @@ FAX_TEST(world_every_speech_fits_the_dialogue_box) {
             }
             for (const auto* pages : {&npc.first, &npc.again}) {
                 for (const std::string& page : *pages) {
-                    FAX_CHECK(ui::wrap(page, 58).size() <= 3);
-                    FAX_CHECK(page.find_first_of(";\"()") == std::string::npos);  // not in the font
+                    FAX_CHECK(ui::wrap(page, ui::kSpeechWidth).size() <= ui::kSpeechLines);
                 }
             }
         }

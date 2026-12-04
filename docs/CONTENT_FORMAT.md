@@ -120,7 +120,7 @@ Scenery (all optional; it changes only how a map looks):
 Maps may also have `name` (text shown to the player) and `doors`:
 
 ```json
-"doors": [ { "name": "inn", "label": "INN", "x": 640, "y": 144, "width": 32, "height": 48,
+"doors": [ { "name": "inn", "label": "Inn", "x": 640, "y": 144, "width": 32, "height": 48,
              "target": "inn.json", "target_door": "exit" } ]
 ```
 
@@ -133,13 +133,14 @@ centred on the door with its bottom on the floor. The maps of the first section 
 Maps may have `npcs`:
 
 ```json
-"npcs": [ { "name": "elder", "title": "ELDER", "sprite": "../assets/npc_elder.png", "x": 256, "floor": 192,
+"npcs": [ { "name": "elder", "title": "Elder", "sprite": "../assets/npc_elder.png", "x": 256, "floor": 192,
             "dialogue": ["First page.", "Second page."], "again": ["Said on later visits."] } ]
 ```
 
 `x` is the middle of the figure and `floor` the row its feet stand on, in pixels. `sprite` holds 32x48 frames side
-by side. Each page is 1 to 150 characters and must wrap into three lines of the dialogue box (a test checks this).
-The font has A-Z, 0-9 and `: . , - / + ! ? '`. `again` is optional.
+by side; the head of the first frame is the portrait. Each page is 1 to 150 characters and must wrap into three
+lines of the dialogue box, 280 pixels wide (a test checks this). The font has A-Z, a-z, 0-9 and
+`. , : ; ! ? ' " - + = / ( ) % < >`; anything else shows as a space. `again` is optional.
 
 Optional `service` opens when the talk ends: `"shop:<name>"` (a stock listed under `shops` in the RPG file,
 `content/world/rpg.json`) or `"heal"` with a `fee` in gold.
@@ -201,10 +202,23 @@ A map and the enemies placed on it. Example: `content/test/encounters/combat_tes
 
 Example: `content/test/rpg/rpg.json`.
 
-- `items`: each has `id`, `name`, `category` (`weapon`, `armor`, `shield`, `magic` or `consumable`) and `price`; optional `attack`, `defence`, `power`, `mana_cost`, `heal`, `restore`, `max_stack`.
+- `items`: each has `id`, `name`, `category` (`weapon`, `armor`, `shield`, `magic` or `consumable`) and `price`; optional `attack`, `defence`, `power`, `mana_cost`, `heal`, `restore`, `max_stack`, `icon` (cell of the interface
+  icons; 8, a bag, if absent) and, for magic, `shot` (row of the spell pictures).
 - `ranks`: `name`, `experience`, `max_hp`, `max_mana`, `attack`, `defence`. The first needs 0 experience; each later one more.
 - `shop`: item ids for sale. `sell_percent`: share of the price paid when selling.
 - `start`: `gold`, `equipment` (item ids) and `items` (item ids).
+
+## Interface pictures
+
+`content/world/ui` (painted by `tools/art/build_ui.py`) holds the pictures the interface is drawn with. Pixels
+with alpha below 128 are left out.
+
+- `frame.png`, 24x24: a window border in nine 8x8 slices; the middle slice is ignored.
+- `icons.png`: 16x16 cells in one row. Cells 0-7 and 17-19 are used by the program (heart, drop, coin, star,
+  attack, defence, pointer, up key, bag at 8; down, left and right arrows at 17-19); items name their cells.
+- `mini.png`, 33x11: heart, mana drop and coin, 11x11 each.
+- `spells.png`: a row of four 16x12 frames per spell, flying to the right. The light a spell sheds takes its
+  colour from the bright pixels of its row.
 
 ## Test content generator
 

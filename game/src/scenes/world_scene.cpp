@@ -17,6 +17,10 @@ namespace {
 
 constexpr const char* kHeroPath = "content/world/player/hero_look.json";
 constexpr const char* kTuningPath = "content/test/player/tuning.json";
+constexpr const char* kUiPath = "content/world/ui";
+constexpr int kArrivalTicks = 150;
+constexpr Color kGold{240, 208, 128, 255};
+constexpr Color kText{236, 236, 244, 255};
 
 PlayerTuning load_tuning_or_throw() {
     PlayerTuning tuning;
@@ -52,6 +56,24 @@ int cell_at(const AnimationClip& clip, long long tick) {
     return clip.frames.back().cell;
 }
 
+// The light a spell sheds: the average of the bright pixels in its row of pictures.
+Color light_of(const Image& spells, int row) {
+    int r = 0, g = 0, b = 0, count = 0;
+    for (int y = row * ui::kSpellHeight; y < (row + 1) * ui::kSpellHeight; ++y) {
+        for (int x = 0; x < spells.width(); ++x) {
+            const Color pixel = spells.get(x, y);
+            if (pixel.a < 128 || std::max({pixel.r, pixel.g, pixel.b}) < 160) continue;
+            r += pixel.r;
+            g += pixel.g;
+            b += pixel.b;
+            ++count;
+        }
+    }
+    if (count == 0) return Color{255, 255, 255, 255};
+    return Color{static_cast<std::uint8_t>(r / count), static_cast<std::uint8_t>(g / count),
+                 static_cast<std::uint8_t>(b / count), 255};
+}
+
 const char* clip_name(PlayerState state) {
     switch (state) {
         case PlayerState::Idle: return "idle";
@@ -71,6 +93,10 @@ WorldScene::WorldScene(int view_width, int view_height, const std::string& start
     start_map_ = start_map;
     std::string error;
     if (!load_hero_look(kHeroPath, look_, error)) throw std::runtime_error(error);
+    if (!load_ui_art(kUiPath, art_, error)) throw std::runtime_error(error);
+    for (int row = 0; row < art_.spells.height() / ui::kSpellHeight; ++row) {
+        shot_light_.push_back(light_of(art_.spells, row));
+    }
     for (int i = 0; i <= static_cast<int>(PlayerState::Climb); ++i) {
         const char* clip = clip_name(static_cast<PlayerState>(i));
         if (!look_.base.animations.find(clip)) {
@@ -132,46 +158,97 @@ void WorldScene::draw_enemies(Image& target, bool flying) const {
             }
         }
         if (e.health().current < e.health().max) {
-            const int width = std::max(1, b.w * e.health().current / e.health().max);
-            draw::fill_rect(target, math::Rect{b.x - cam_x, top - 3 - cam_y, width, 2}, Color{255, 230, 90, 255});
+            const int width = std::clamp(b.w, 16, 48);
+            const math::Rect frame{b.x + b.w / 2 - width / 2 - cam_x, top - 6 - cam_y, width, 4};
+            const int filled = std::max(1, (width - 2) * e.health().current / e.health().max);
+            draw::fill_rect(target, frame, Color{16, 10, 24, 255});
+            draw::fill_rect(target, math::Rect{frame.x + 1, frame.y + 1, filled, 1}, Color{248, 112, 128, 255});
+            draw::fill_rect(target, math::Rect{frame.x + 1, frame.y + 2, filled, 1}, Color{176, 40, 72, 255});
         }
     }
 }
 
 void WorldScene::draw_shots(Image& target) const {
-    const int cam_x = camera_.x();
-    const int cam_y = camera_.y();
+    const int rows = art_.spells.height() / ui::kSpellHeight;
     for (const Projectile& p : battle_.projectiles()) {
         const math::Rect r = p.rect();
-        draw::fill_rect(target, math::Rect{r.x - cam_x - 1, r.y - cam_y, r.w + 2, r.h}, Color{48, 90, 200, 255});
-        draw::fill_rect(target, math::Rect{r.x - cam_x, r.y - cam_y, r.w, r.h}, Color{90, 200, 255, 255});
-        draw::fill_rect(target, math::Rect{r.x - cam_x + 1, r.y - cam_y + 1, r.w - 2, r.h - 2},
-                        Color{236, 252, 255, 255});
+        const int row = std::clamp(p.shot, 0, rows - 1);
+        const int frame = static_cast<int>(ticks_ / 3 % ui::kSpellFrames);
+        const math::Rect from{frame * ui::kSpellWidth, row * ui::kSpellHeight, ui::kSpellWidth, ui::kSpellHeight};
+        // The picture's head leads the way: it overlaps the front of the shot and the tail trails behind.
+        const bool left = p.vx < 0;
+        const int x = left ? r.x - 2 : r.right() + 2 - ui::kSpellWidth;
+        draw::blit_region(target, art_.spells, from, x - camera_.x(),
+                          r.y + r.h / 2 - ui::kSpellHeight / 2 - camera_.y(), 1, left);
     }
 }
 
 void WorldScene::draw_pickups(Image& target) const {
     for (const Pickup& p : battle_.pickups()) {
-        const int x = math::coord_to_pixels(p.pos.x) - camera_.x();
-        const int y = math::coord_to_pixels(p.pos.y) - camera_.y();
-        draw::fill_rect(target, math::Rect{x + 3, y, 2, 3}, Color{180, 128, 72, 255});
-        draw::fill_rect(target, math::Rect{x + 1, y + 3, 6, 5}, Color{190, 36, 76, 255});
-        draw::fill_rect(target, math::Rect{x + 2, y + 4, 1, 2}, Color{255, 190, 200, 255});
+        const ItemDef* item = rpg_.find(p.item);
+        if (!item) continue;
+        const int x = math::coord_to_pixels(p.pos.x) + 4 - ui::kIconSize / 2 - camera_.x();
+        const int bob = static_cast<int>((ticks_ / 16 + math::coord_to_pixels(p.pos.x) / 8) % 4);
+        const int lift = bob == 3 ? 1 : bob;  // 0 1 2 1
+        const int y = math::coord_to_pixels(p.pos.y) + 8 - ui::kIconSize - lift - camera_.y();
+        ui::icon(target, art_, item->icon, x, y);
     }
 }
 
-// Place name, hit points, mana and gold, over a dark strip.
+// Hit points and mana at the top left, gold at the top right.
 void WorldScene::draw_status(Image& target) const {
-    const Color gold{236, 214, 150, 255};
-    ui::draw_text(target, 6, 4, "HP", gold);
-    ui::bar(target, math::Rect{22, 3, 80, 9}, character_.hp.current, character_.hp.max, Color{200, 48, 80, 255});
-    ui::draw_text(target, 6, 15, "MP", gold);
-    ui::bar(target, math::Rect{22, 14, 80, 9}, character_.mana.current, std::max(1, character_.mana.max),
-            Color{48, 150, 200, 255});
-    const std::string& name = walker_.map().name;
-    ui::draw_text(target, view_width_ / 2 - ui::text_width(name) / 2, 4, name, gold);
-    const std::string money = std::format("GOLD {}", character_.gold);
-    ui::draw_text(target, view_width_ - 6 - ui::text_width(money), 4, money, gold);
+    ui::panel(target, math::Rect{3, 3, 112, 32}, art_);
+    const auto row = [&](int y, ui::Mini icon, const Health& value, Color fill) {
+        ui::mini_icon(target, art_, icon, 8, y);
+        ui::bar(target, math::Rect{22, y + 2, 58, 7}, value.current, std::max(1, value.max), fill);
+        const std::string numbers = std::format("{}/{}", value.current, value.max);
+        ui::draw_text(target, 84, y + 2, numbers, kText);
+    };
+    row(7, ui::Mini::Heart, character_.hp, Color{212, 52, 82, 255});
+    row(19, ui::Mini::Drop, character_.mana, Color{54, 142, 214, 255});
+
+    const std::string money = std::to_string(character_.gold);
+    const int width = ui::text_width(money) + 28;
+    const math::Rect box{view_width_ - 3 - width, 3, width, 20};
+    ui::panel(target, box, art_);
+    ui::mini_icon(target, art_, ui::Mini::Coin, box.x + 6, box.y + 4);
+    ui::draw_text(target, box.x + 20, box.y + 6, money, kGold);
+}
+
+// A small centred sign, faded in and out by `alpha` (0 to 256).
+void WorldScene::draw_banner(Image& target, const std::string& text, int y, int alpha) const {
+    Image banner(ui::text_width(text) + 24, 20);
+    ui::panel(banner, math::Rect{0, 0, banner.width(), banner.height()}, art_);
+    ui::draw_text(banner, 12, 6, text, kGold);
+    ui::fade_in(target, banner, view_width_ / 2 - banner.width() / 2, y, alpha);
+}
+
+// What a person says, at the top of the screen so that the people stay in view.
+void WorldScene::draw_speech(Image& target, const MapNpc& speaker) const {
+    const math::Rect box{8, 6, view_width_ - 16, 60};
+    ui::panel(target, box, art_);
+
+    draw_portrait(target, speaker, box.x + 7, box.y + 7);
+
+    const int text_x = box.x + 66;
+    ui::draw_text(target, text_x, box.y + 9, speaker.title, kGold);
+    int line_y = box.y + 23;
+    for (const std::string& line : ui::wrap(walker_.speech(), ui::kSpeechWidth)) {
+        ui::draw_text(target, text_x, line_y, line, kText);
+        line_y += ui::kLineHeight;
+    }
+    if (ticks_ / 20 % 2 == 0) ui::icon(target, art_, ui::Icon::Down, box.right() - 21, box.bottom() - 18);
+}
+
+// "Up: ..." above the hero's head: talk to a person or go through a door.
+void WorldScene::draw_prompt(Image& target, const std::string& label) const {
+    const math::Rect body = walker_.player().box();
+    const int width = ui::text_width(label) + 32;
+    const int x = std::clamp(body.x + body.w / 2 - camera_.x() - width / 2, 2, view_width_ - width - 2);
+    const int y = std::max(38, body.bottom() - look_.anchor_y - camera_.y() - 20);  // clear of the head
+    ui::panel(target, math::Rect{x, y, width, 22}, art_);
+    ui::icon(target, art_, ui::Icon::Up, x + 5, y + 3);
+    ui::draw_text(target, x + 24, y + 8, label, kText);
 }
 
 void WorldScene::reset_camera() {
@@ -181,6 +258,7 @@ void WorldScene::reset_camera() {
     const math::Rect box = walker_.player().box();
     camera_.snap_to(box.x + box.w / 2, box.y + box.h / 2);
     seen_changes_ = walker_.map_changes();
+    arrival_ticks_ = kArrivalTicks;
     load_enemy_art();
     battle_.enter(walker_.map_path(), walker_.map());
     start_ambience();
@@ -234,7 +312,12 @@ void WorldScene::draw_light(Image& target) const {
     }
     for (const Projectile& p : battle_.projectiles()) {
         const math::Rect r = p.rect();
-        lights.push_back(Light{r.x + r.w / 2, r.y + r.h / 2, 44, Color{110, 190, 255, 255}, 40, 110});
+        const int row = std::clamp(p.shot, 0, static_cast<int>(shot_light_.size()) - 1);
+        lights.push_back(Light{r.x + r.w / 2, r.y + r.h / 2, 44, shot_light_[static_cast<std::size_t>(row)], 40, 64});
+    }
+    for (const Pickup& p : battle_.pickups()) {  // drops glint so they are not missed
+        lights.push_back(Light{math::coord_to_pixels(p.pos.x) + 4, math::coord_to_pixels(p.pos.y), 24,
+                               Color{190, 164, 112, 255}, 0, 56});
     }
     apply_lighting(target, map.ambient, lights, camera_.x(), camera_.y(), ticks_);
     apply_glows(target, lights, camera_.x(), camera_.y(), ticks_);
@@ -247,23 +330,28 @@ void WorldScene::follow_player() {
 
 void WorldScene::update(const InputState& input, SceneCommands& commands) {
     ++ticks_;
+    menu_open_ = false;  // only the top scene is updated
     refresh_hero_art();  // a menu may have changed what is worn
     if (input.just_pressed(Action::Start) && !walker_.speaker()) {
-        commands.push(std::make_unique<StatusScene>(*this, rpg_, character_));
+        menu_open_ = true;
+        commands.push(std::make_unique<StatusScene>(*this, rpg_, character_, art_, hero_sheet_,
+                                                     look_.anchor_x));
         return;
     }
     std::string error;
     const bool was_talking = walker_.speaker() != nullptr;
     if (wake_ticks_ > 0) --wake_ticks_;
+    if (arrival_ticks_ > 0) --arrival_ticks_;
     if (!walker_.update(input, error)) throw std::runtime_error(error);
     if (walker_.map_changes() != seen_changes_) reset_camera();
     if (const MapNpc* npc = walker_.take_service()) {
+        menu_open_ = true;
         if (npc->service == "heal") {
-            commands.push(std::make_unique<HealScene>(*this, rpg_, character_, npc->fee));
+            commands.push(std::make_unique<HealScene>(*this, rpg_, character_, art_, *npc));
         } else {
             const auto stock = rpg_.shops.find(npc->service.substr(5));
             if (stock == rpg_.shops.end()) throw std::runtime_error("no shop stock named " + npc->service.substr(5));
-            commands.push(std::make_unique<ShopScene>(*this, rpg_, character_, stock->second));
+            commands.push(std::make_unique<ShopScene>(*this, rpg_, character_, art_, npc, stock->second));
         }
         return;
     }
@@ -289,6 +377,7 @@ void WorldScene::update(const InputState& input, SceneCommands& commands) {
 }
 
 void WorldScene::render(Image& target, const FrameInfo&) {
+    refresh_hero_art();  // a menu on top may have just changed what is worn
     const int cam_x = camera_.x();
     const int cam_y = camera_.y();
     const MapAsset& map = walker_.map();
@@ -371,25 +460,22 @@ void WorldScene::render(Image& target, const FrameInfo&) {
     draw_light(target);
     particles_.draw(target, cam_x, cam_y, true);
 
-    draw_status(target);
-    if (wake_ticks_ > 0) {
-        const char* text = "YOU FELL. YOU WAKE IN TOWN.";
-        ui::draw_text(target, view_width_ / 2 - ui::text_width(text) / 2, 40, text, sign);
-    }
-    const MapNpc* near = walker_.npc_here();
-    const MapDoor* door = walker_.door_here();
-    if (const MapNpc* speaker = walker_.speaker()) {
-        const math::Rect box{8, view_height_ - 60, view_width_ - 16, 54};
-        ui::window(target, box);
-        ui::draw_text(target, box.x + 10, box.y + 8, speaker->title, sign);
-        int line_y = box.y + 20;
-        for (const std::string& line : ui::wrap(walker_.speech(), (box.w - 20) / ui::kAdvance)) {
-            ui::draw_text(target, box.x + 10, line_y, line, Color{236, 236, 244, 255});
-            line_y += 10;
+    if (menu_open_) {
+        // the menu draws what it needs
+    } else if (const MapNpc* speaker = walker_.speaker()) {
+        draw_speech(target, *speaker);
+    } else {
+        draw_status(target);
+        if (arrival_ticks_ > 0 && !map.name.empty()) {
+            const int alpha = std::min((kArrivalTicks - arrival_ticks_) * 16, arrival_ticks_ * 8);
+            draw_banner(target, map.name, 5, std::min(alpha, 256));
         }
-    } else if (near || door) {
-        const std::string hint = near ? "UP: TALK" : "UP: " + door->label;
-        ui::draw_text(target, view_width_ / 2 - ui::text_width(hint) / 2, view_height_ - 14, hint, sign);
+        if (wake_ticks_ > 0) draw_banner(target, "You fell. You wake in town.", 40, std::min(wake_ticks_ * 8, 256));
+        if (walker_.npc_here()) {
+            draw_prompt(target, "Talk");
+        } else if (const MapDoor* door = walker_.door_here()) {
+            draw_prompt(target, door->label.empty() ? std::string("Enter") : door->label);
+        }
     }
 
     if (walker_.fade() > 0) {

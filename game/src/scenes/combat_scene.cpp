@@ -122,6 +122,7 @@ CombatScene::CombatScene(int view_width, int view_height, bool start_with_debug)
     swing_hit_.assign(enemies_.size(), false);
 
     if (!load_rpg_data(kRpgPath, rpg_, error)) throw std::runtime_error(error);
+    if (!load_ui_art("content/world/ui", art_, error)) throw std::runtime_error(error);
     for (const EncounterSpawn& spawn : encounter_.spawns) {
         if (!spawn.enemy.drop.empty() && !rpg_.find(spawn.enemy.drop)) {
             throw std::runtime_error(std::format("{}: enemy {} drops unknown item {}", kEncounterPath,
@@ -319,11 +320,12 @@ void CombatScene::update(const InputState& input, SceneCommands& commands) {
     ++ticks_;
 
     if (input.just_pressed(Action::Start)) {
-        commands.push(std::make_unique<StatusScene>(*this, rpg_, character_));
+        commands.push(std::make_unique<StatusScene>(*this, rpg_, character_, art_, hero_sheet_,
+                                                     look_.anchor_x));
         return;
     }
     if (input.just_pressed(Action::Up) && at_shop()) {
-        commands.push(std::make_unique<ShopScene>(*this, rpg_, character_, rpg_.shop));
+        commands.push(std::make_unique<ShopScene>(*this, rpg_, character_, art_, nullptr, rpg_.shop));
         return;
     }
     if (input.just_pressed(Action::Select)) {
@@ -423,6 +425,7 @@ void CombatScene::draw_hud(Image& target) const {
 }
 
 void CombatScene::render(Image& target, const FrameInfo& info) {
+    refresh_hero_art();  // a menu on top may have just changed what is worn
     const int cam_x = camera_.x();
     const int cam_y = camera_.y();
 

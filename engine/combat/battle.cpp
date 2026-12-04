@@ -103,6 +103,8 @@ void Battle::update(const InputState& input, const Tilemap& map, PlayerControlle
         p.damage = stats.spell_power;
         p.ticks_left = kMagicTicks;
         p.alive = true;
+        const ItemDef* spell = rpg.find(hero.equipped(ItemCategory::Magic));
+        p.shot = spell ? spell->shot : 0;
         projectiles_.push_back(p);
     }
 

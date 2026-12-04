@@ -1,7 +1,6 @@
 #include "gfx/ui.h"
 
 #include <algorithm>
-#include <cctype>
 
 #include "gfx/draw.h"
 
@@ -9,37 +8,111 @@ namespace fax::ui {
 
 namespace {
 
-// Each row is 5 bits, the leftmost pixel in the highest bit.
+// Rows from the top, separated by '/'. Capitals are seven rows; descenders add two more.
 struct Glyph {
     char character;
-    unsigned char rows[7];
+    const char* rows;
 };
 
 constexpr Glyph kGlyphs[] = {
-    {'!', {4, 4, 4, 4, 4, 0, 4}},         {'?', {14, 17, 1, 2, 4, 0, 4}},
-    {'\'', {4, 4, 8, 0, 0, 0, 0}},
-    {'.', {0, 0, 0, 0, 0, 12, 12}},       {',', {0, 0, 0, 0, 12, 4, 8}},
-    {':', {0, 12, 12, 0, 12, 12, 0}},     {'-', {0, 0, 0, 31, 0, 0, 0}},
-    {'+', {0, 4, 4, 31, 4, 4, 0}},        {'/', {1, 1, 2, 4, 8, 16, 16}},
-    {'0', {14, 17, 19, 21, 25, 17, 14}},  {'1', {4, 12, 4, 4, 4, 4, 14}},
-    {'2', {14, 17, 1, 2, 4, 8, 31}},      {'3', {30, 1, 1, 14, 1, 1, 30}},
-    {'4', {2, 6, 10, 18, 31, 2, 2}},      {'5', {31, 16, 30, 1, 1, 17, 14}},
-    {'6', {6, 8, 16, 30, 17, 17, 14}},    {'7', {31, 1, 2, 4, 8, 8, 8}},
-    {'8', {14, 17, 17, 14, 17, 17, 14}},  {'9', {14, 17, 17, 15, 1, 2, 12}},
-    {'A', {14, 17, 17, 31, 17, 17, 17}},  {'B', {30, 17, 17, 30, 17, 17, 30}},
-    {'C', {14, 17, 16, 16, 16, 17, 14}},  {'D', {28, 18, 17, 17, 17, 18, 28}},
-    {'E', {31, 16, 16, 30, 16, 16, 31}},  {'F', {31, 16, 16, 30, 16, 16, 16}},
-    {'G', {14, 17, 16, 23, 17, 17, 15}},  {'H', {17, 17, 17, 31, 17, 17, 17}},
-    {'I', {14, 4, 4, 4, 4, 4, 14}},       {'J', {7, 2, 2, 2, 2, 18, 12}},
-    {'K', {17, 18, 20, 24, 20, 18, 17}},  {'L', {16, 16, 16, 16, 16, 16, 31}},
-    {'M', {17, 27, 21, 21, 17, 17, 17}},  {'N', {17, 25, 25, 21, 19, 19, 17}},
-    {'O', {14, 17, 17, 17, 17, 17, 14}},  {'P', {30, 17, 17, 30, 16, 16, 16}},
-    {'Q', {14, 17, 17, 17, 21, 18, 13}},  {'R', {30, 17, 17, 30, 20, 18, 17}},
-    {'S', {15, 16, 16, 14, 1, 1, 30}},    {'T', {31, 4, 4, 4, 4, 4, 4}},
-    {'U', {17, 17, 17, 17, 17, 17, 14}},  {'V', {17, 17, 17, 17, 17, 10, 4}},
-    {'W', {17, 17, 17, 21, 21, 27, 17}},  {'X', {17, 17, 10, 4, 10, 17, 17}},
-    {'Y', {17, 17, 10, 4, 4, 4, 4}},      {'Z', {31, 1, 2, 4, 8, 16, 31}},
+    {'A', ".###./#...#/#...#/#####/#...#/#...#/#...#"},
+    {'B', "####./#...#/#...#/####./#...#/#...#/####."},
+    {'C', ".###./#...#/#..../#..../#..../#...#/.###."},
+    {'D', "###../#..#./#...#/#...#/#...#/#..#./###.."},
+    {'E', "#####/#..../#..../####./#..../#..../#####"},
+    {'F', "#####/#..../#..../####./#..../#..../#...."},
+    {'G', ".###./#...#/#..../#.###/#...#/#...#/.####"},
+    {'H', "#...#/#...#/#...#/#####/#...#/#...#/#...#"},
+    {'I', "###/.#./.#./.#./.#./.#./###"},
+    {'J', "..###/...#./...#./...#./...#./#..#./.##.."},
+    {'K', "#...#/#..#./#.#../##.../#.#../#..#./#...#"},
+    {'L', "#..../#..../#..../#..../#..../#..../#####"},
+    {'M', "#...#/##.##/#.#.#/#.#.#/#...#/#...#/#...#"},
+    {'N', "#...#/##..#/##..#/#.#.#/#..##/#..##/#...#"},
+    {'O', ".###./#...#/#...#/#...#/#...#/#...#/.###."},
+    {'P', "####./#...#/#...#/####./#..../#..../#...."},
+    {'Q', ".###./#...#/#...#/#...#/#.#.#/#..#./.##.#"},
+    {'R', "####./#...#/#...#/####./#.#../#..#./#...#"},
+    {'S', ".####/#..../#..../.###./....#/....#/####."},
+    {'T', "#####/..#../..#../..#../..#../..#../..#.."},
+    {'U', "#...#/#...#/#...#/#...#/#...#/#...#/.###."},
+    {'V', "#...#/#...#/#...#/#...#/#...#/.#.#./..#.."},
+    {'W', "#...#/#...#/#...#/#.#.#/#.#.#/##.##/#...#"},
+    {'X', "#...#/#...#/.#.#./..#../.#.#./#...#/#...#"},
+    {'Y', "#...#/#...#/.#.#./..#../..#../..#../..#.."},
+    {'Z', "#####/....#/...#./..#../.#.../#..../#####"},
+    {'a', "..../..../.##./...#/.###/#..#/.###"},
+    {'b', "#.../#.../###./#..#/#..#/#..#/###."},
+    {'c', "..../..../.###/#.../#.../#.../.###"},
+    {'d', "...#/...#/.###/#..#/#..#/#..#/.###"},
+    {'e', "..../..../.##./#..#/####/#.../.###"},
+    {'f', ".##/#../###/#../#../#../#.."},
+    {'g', "..../..../.###/#..#/#..#/#..#/.###/...#/.##."},
+    {'h', "#.../#.../###./#..#/#..#/#..#/#..#"},
+    {'i', "#/./#/#/#/#/#"},
+    {'j', ".#/../.#/.#/.#/.#/.#/.#/#."},
+    {'k', "#.../#.../#..#/#.#./##../#.#./#..#"},
+    {'l', "#./#./#./#./#./#./.#"},
+    {'m', "...../...../##.#./#.#.#/#.#.#/#.#.#/#.#.#"},
+    {'n', "..../..../###./#..#/#..#/#..#/#..#"},
+    {'o', "..../..../.##./#..#/#..#/#..#/.##."},
+    {'p', "..../..../###./#..#/#..#/#..#/###./#.../#..."},
+    {'q', "..../..../.###/#..#/#..#/#..#/.###/...#/...#"},
+    {'r', ".../.../#.#/##./#../#../#.."},
+    {'s', "..../..../.###/#.../.##./...#/###."},
+    {'t', ".#./.#./###/.#./.#./.#./..#"},
+    {'u', "..../..../#..#/#..#/#..#/#..#/.###"},
+    {'v', "...../...../#...#/#...#/.#.#./.#.#./..#.."},
+    {'w', "...../...../#...#/#.#.#/#.#.#/#.#.#/.#.#."},
+    {'x', "..../..../#..#/#..#/.##./#..#/#..#"},
+    {'y', "..../..../#..#/#..#/#..#/#..#/.###/...#/.##."},
+    {'z', "..../..../####/...#/.##./#.../####"},
+    {'0', ".###./#...#/#..##/#.#.#/##..#/#...#/.###."},
+    {'1', "..#../.##../..#../..#../..#../..#../.###."},
+    {'2', ".###./#...#/....#/...#./..#../.#.../#####"},
+    {'3', "####./....#/....#/.###./....#/....#/####."},
+    {'4', "...#./..##./.#.#./#..#./#####/...#./...#."},
+    {'5', "#####/#..../####./....#/....#/#...#/.###."},
+    {'6', "..##./.#.../#..../####./#...#/#...#/.###."},
+    {'7', "#####/....#/...#./..#../.#.../.#.../.#..."},
+    {'8', ".###./#...#/#...#/.###./#...#/#...#/.###."},
+    {'9', ".###./#...#/#...#/.####/....#/...#./.##.."},
+    {'.', "../../../../../##/##"},
+    {',', "../../../../../##/.#/#."},
+    {':', "../##/##/../##/##/.."},
+    {';', "../##/##/../../##/.#/#."},
+    {'!', "#/#/#/#/#/./#"},
+    {'?', ".###./#...#/....#/...#./..#../...../..#.."},
+    {'\'', "#/#/."},
+    {'"', "#.#/#.#/..."},
+    {'-', ".../.../.../###"},
+    {'+', "...../..#../..#../#####/..#../..#.."},
+    {'=', "..../..../####/..../####"},
+    {'/', "....#/...#./...#./..#../.#.../.#.../#...."},
+    {'(', ".#/#./#./#./#./#./.#"},
+    {')', "#./.#/.#/.#/.#/.#/#."},
+    {'%', "##..#/##.#./...#./..#../.#.../.#.##/#..##"},
+    {'<', ".../..#/.#./#../.#./..#"},
+    {'>', ".../#../.#./..#/.#./#.."},
 };
+
+constexpr int kSpaceAdvance = 4;
+
+const char* rows_of(char character) {
+    for (const Glyph& glyph : kGlyphs) {
+        if (glyph.character == character) return glyph.rows;
+    }
+    return nullptr;
+}
+
+// Pixels from the start of this character to the start of the next.
+int advance(char character) {
+    const char* rows = rows_of(character);
+    if (!rows) return kSpaceAdvance;
+    int width = 0;
+    while (rows[width] != '\0' && rows[width] != '/') ++width;
+    return width + 1;
+}
 
 Color scale(Color c, int percent) {
     const auto channel = [percent](unsigned char v) {
@@ -48,42 +121,50 @@ Color scale(Color c, int percent) {
     return Color{channel(c.r), channel(c.g), channel(c.b), c.a};
 }
 
-void glyph_pixels(Image& target, int x, int y, const Glyph& glyph, Color top, Color bottom) {
-    for (int row = 0; row < kTextHeight; ++row) {
-        for (int col = 0; col < 5; ++col) {
-            if (glyph.rows[row] & (16 >> col)) target.set(x + col, y + row, row < 4 ? top : bottom);
+void glyph_pixels(Image& target, int x, int y, const char* rows, Color top, Color bottom) {
+    int row = 0;
+    int column = 0;
+    for (const char* c = rows; *c != '\0'; ++c) {
+        if (*c == '/') {
+            ++row;
+            column = 0;
+            continue;
         }
+        if (*c == '#') target.set(x + column, y + row, row < 4 ? top : bottom);
+        ++column;
     }
 }
 
 }  // namespace
 
 int text_width(std::string_view text) {
-    return static_cast<int>(text.size()) * kAdvance;
+    int width = 0;
+    for (const char c : text) width += advance(c);
+    return text.empty() ? 0 : width - 1;
 }
 
 void draw_text(Image& target, int x, int y, std::string_view text, Color color) {
     const Color shadow{8, 6, 16, 255};
-    for (char c : text) {
-        const char upper = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
-        for (const Glyph& glyph : kGlyphs) {
-            if (glyph.character != upper) continue;
-            glyph_pixels(target, x + 1, y + 1, glyph, shadow, shadow);
-            glyph_pixels(target, x, y, glyph, color, scale(color, 78));
-            break;
+    for (const char c : text) {
+        if (const char* rows = rows_of(c)) {
+            glyph_pixels(target, x + 1, y + 1, rows, shadow, shadow);
+            glyph_pixels(target, x, y, rows, color, scale(color, 80));
         }
-        x += kAdvance;
+        x += advance(c);
     }
 }
 
-std::vector<std::string> wrap(std::string_view text, int max_characters) {
+std::vector<std::string> wrap(std::string_view text, int max_width) {
     std::vector<std::string> lines;
-    const auto limit = static_cast<std::size_t>(std::max(1, max_characters));
     while (!text.empty()) {
-        std::size_t cut = text.size();
-        if (cut > limit) {
-            cut = text.rfind(' ', limit);
-            if (cut == std::string_view::npos || cut == 0) cut = limit;
+        std::size_t fits = 0;
+        int width = -1;  // no gap after the last letter
+        while (fits < text.size() && width + advance(text[fits]) <= max_width) width += advance(text[fits++]);
+        std::size_t cut = fits;
+        if (fits < text.size()) {
+            const std::size_t space = text.rfind(' ', fits);
+            if (space != std::string_view::npos && space > 0) cut = space;
+            cut = std::max<std::size_t>(cut, 1);
         }
         lines.emplace_back(text.substr(0, cut));
         text.remove_prefix(cut);
@@ -122,6 +203,52 @@ void window(Image& target, const math::Rect& rect) {
     gradient(target, inset(1), Color{252, 228, 160, 255}, Color{128, 84, 40, 255});
     draw::fill_rect(target, inset(3), Color{16, 10, 24, 255});
     gradient(target, inset(4), Color{48, 62, 132, 255}, Color{14, 14, 44, 255});
+}
+
+void panel(Image& target, const math::Rect& rect, const Art& art) {
+    const int s = art.frame.width() / 3;
+    gradient(target, math::Rect{rect.x + 4, rect.y + 4, rect.w - 8, rect.h - 8}, Color{44, 50, 98, 255},
+             Color{18, 16, 38, 255});
+    // The edges repeat between the corners.
+    for (int x = s; x < rect.w - s; x += s) {
+        const int w = std::min(s, rect.w - s - x);
+        draw::blit_region(target, art.frame, math::Rect{s, 0, w, s}, rect.x + x, rect.y);
+        draw::blit_region(target, art.frame, math::Rect{s, 2 * s, w, s}, rect.x + x, rect.bottom() - s);
+    }
+    for (int y = s; y < rect.h - s; y += s) {
+        const int h = std::min(s, rect.h - s - y);
+        draw::blit_region(target, art.frame, math::Rect{0, s, s, h}, rect.x, rect.y + y);
+        draw::blit_region(target, art.frame, math::Rect{2 * s, s, s, h}, rect.right() - s, rect.y + y);
+    }
+    for (int cy = 0; cy < 2; ++cy) {
+        for (int cx = 0; cx < 2; ++cx) {
+            draw::blit_region(target, art.frame, math::Rect{cx * 2 * s, cy * 2 * s, s, s},
+                              cx == 0 ? rect.x : rect.right() - s, cy == 0 ? rect.y : rect.bottom() - s);
+        }
+    }
+}
+
+void icon(Image& target, const Art& art, int index, int x, int y, int scale_by) {
+    if (index < 0 || (index + 1) * kIconSize > art.icons.width()) return;
+    draw::blit_region(target, art.icons, math::Rect{index * kIconSize, 0, kIconSize, kIconSize}, x, y, scale_by);
+}
+
+void mini_icon(Image& target, const Art& art, Mini which, int x, int y) {
+    const int index = static_cast<int>(which);
+    draw::blit_region(target, art.mini, math::Rect{index * kMiniSize, 0, kMiniSize, kMiniSize}, x, y);
+}
+
+void fade_in(Image& target, const Image& overlay, int x, int y, int alpha) {
+    alpha = std::clamp(alpha, 0, 256);
+    for (int row = 0; row < overlay.height(); ++row) {
+        for (int column = 0; column < overlay.width(); ++column) {
+            const Color over = overlay.get(column, row);
+            if (over.a < 128) continue;
+            const Color under = target.get(x + column, y + row);
+            const auto mix = [alpha](int a, int b) { return static_cast<std::uint8_t>((a * alpha + b * (256 - alpha)) / 256); };
+            target.set(x + column, y + row, Color{mix(over.r, under.r), mix(over.g, under.g), mix(over.b, under.b), 255});
+        }
+    }
 }
 
 }  // namespace fax::ui

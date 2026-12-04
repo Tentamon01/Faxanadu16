@@ -4,6 +4,7 @@
   "items": [
     {
       "id": "short_sword",
+      "icon": 9,
       "name": "Short Sword",
       "category": "weapon",
       "price": 100,
@@ -11,6 +12,7 @@
     },
     {
       "id": "long_sword",
+      "icon": 10,
       "name": "Long Sword",
       "category": "weapon",
       "price": 400,
@@ -18,6 +20,7 @@
     },
     {
       "id": "leather_armor",
+      "icon": 11,
       "name": "Leather Armor",
       "category": "armor",
       "price": 200,
@@ -25,6 +28,7 @@
     },
     {
       "id": "wood_shield",
+      "icon": 12,
       "name": "Wood Shield",
       "category": "shield",
       "price": 150,
@@ -32,6 +36,7 @@
     },
     {
       "id": "spark",
+      "icon": 13,
       "name": "Spark",
       "category": "magic",
       "price": 100,
@@ -40,6 +45,8 @@
     },
     {
       "id": "flame",
+      "icon": 14,
+      "shot": 1,
       "name": "Flame",
       "category": "magic",
       "price": 600,
@@ -48,6 +55,7 @@
     },
     {
       "id": "red_potion",
+      "icon": 15,
       "name": "Red Potion",
       "category": "consumable",
       "price": 80,
@@ -56,6 +64,7 @@
     },
     {
       "id": "blue_potion",
+      "icon": 16,
       "name": "Blue Potion",
       "category": "consumable",
       "price": 60,

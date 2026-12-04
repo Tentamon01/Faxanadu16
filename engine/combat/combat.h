@@ -77,6 +77,7 @@ struct Projectile {
     int damage = 0;
     int ticks_left = 0;
     bool alive = false;
+    int shot = 0;  // which spell picture shows it
 
     void update(const Tilemap& map);
     math::Rect rect() const { return box_at(pos, shape); }

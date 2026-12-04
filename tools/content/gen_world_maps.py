@@ -299,69 +299,69 @@ def dress_town(m):
 
 # who -> title, first conversation, what they say afterwards
 PEOPLE = {
-    "storekeeper": ("STOREKEEPER", [
+    "storekeeper": ("Storekeeper", [
         "Welcome in! Mind the crates.",
         "The carts come half as often since the well turned foul, but I still have potions."],
         ["Have a look."]),
-    "smith": ("WEAPON SMITH", [
+    "smith": ("Weapon Smith", [
         "That blade of yours has seen better days.",
         "I've steel on the rack, if you have the coin."],
         ["See anything you like?"]),
-    "armorer": ("ARMORER", [
+    "armorer": ("Armorer", [
         "Leather or plate, a good fit keeps you alive.",
         "Don't go into the roots without something between you and them."],
         ["Let's see what fits."]),
-    "mage": ("MAGE", [
+    "mage": ("Mage", [
         "You can feel it too, can't you? The tree is tired.",
         "Words of power are not given away. But they are sold."],
         ["Choose with care."]),
-    "innkeeper": ("INNKEEPER", [
+    "innkeeper": ("Innkeeper", [
         "A bed and a bowl of something hot, that's what you need.",
         "The rooms are being aired. Sit by the fire a while."],
         ["Rooms are nearly ready, dear."]),
-    "barkeep": ("BARKEEP", [
+    "barkeep": ("Barkeep", [
         "Ale's fine. It's the water I won't serve.",
         "Folk say something stirs under the root caves. Folk say a lot after the third mug."],
         ["Watch yourself out there, friend."]),
-    "elder": ("ELDER", [
+    "elder": ("Elder", [
         "So you've come. Our well has turned foul, and the sickness rises from below.",
         "Take the forest path to the root caves. Find what fouls the water.",
         "A guardian waits there. It keeps the key to the trunk, and we will need it."],
         ["The root caves lie past the forest. Go carefully."]),
-    "priest": ("PRIEST", [
+    "priest": ("Priest", [
         "Peace under the boughs, traveller.",
         "Soon I will write your journey in the great book, so that it is never lost."],
         ["The book is not yet open. May the tree keep you."]),
-    "herbalist": ("HERBALIST", [
+    "herbalist": ("Herbalist", [
         "Sit, sit. You look like you've been walking since the tree was a sapling.",
         "I can mend you properly, for a small fee."],
         ["Let me look at you."]),
-    "woman": ("TOWNSWOMAN", [
+    "woman": ("Townswoman", [
         "I walk to the spring now. Half the morning, for two buckets."],
         ["The elder lives past the tavern, if you're looking."]),
-    "man": ("TOWNSMAN", [
+    "man": ("Townsman", [
         "The forest gate is at the far end of the street. I wouldn't go through it, myself."],
         ["Still set on the forest? Rather you than me."]),
-    "child": ("YOUNG LAD", [
+    "child": ("Young Lad", [
         "Is that a real sword? When I'm bigger I'll climb all the way to the crown!"],
         ["Did you find any monsters yet?"]),
 }
 
 # file, sign over the door in town, name of the interior
 BUILDINGS = [
-    ("general_store", "GENERAL STORE", "GENERAL STORE"),
-    ("weapon_smith", "WEAPONS", "WEAPON SMITH"),
-    ("armorer", "ARMOR", "ARMORER"),
-    ("magic_shop", "MAGIC", "MAGIC SHOP"),
-    ("inn", "INN", "INN"),
-    ("tavern", "TAVERN", "TAVERN"),
-    ("elder_house", "ELDER", "ELDERS HOUSE"),
-    ("church", "CHURCH", "CHURCH"),
-    ("healer", "HERBALIST", "HERBALISTS COTTAGE"),
+    ("general_store", "General Store", "General Store"),
+    ("weapon_smith", "Weapons", "Weapon Smith"),
+    ("armorer", "Armor", "Armorer"),
+    ("magic_shop", "Magic", "Magic Shop"),
+    ("inn", "Inn", "Inn"),
+    ("tavern", "Tavern", "Tavern"),
+    ("elder_house", "Elder", "Elder's House"),
+    ("church", "Church", "Church"),
+    ("healer", "Herbalist", "Herbalist's Cottage"),
 ]
 
 OUT.mkdir(parents=True, exist_ok=True)
-town = Map("ROOT TOWN", 138, height=14, outdoor=True)
+town = Map("Root Town", 138, height=14, outdoor=True)
 for i, (file, sign, title) in enumerate(BUILDINGS):
     column = 8 + i * 14
     town.door(file, column, sign, file, "exit", facade=file)
@@ -370,7 +370,7 @@ for i, (file, sign, title) in enumerate(BUILDINGS):
     room = Map(title, 24, height=14)
     room.backgrounds = [{"image": "../assets/room_" + file + ".png", "parallax_num": 1, "parallax_den": 1,
                          "repeat_x": False, "y": -8}]
-    room.door("exit", 3, "OUT", "town", file, facade="room_exit")
+    room.door("exit", 3, "Out", "town", file, facade="room_exit")
     room.tiles = [0] * len(room.tiles)      # walls and floor are in the picture; collision stays
     keeper = {"general_store": "storekeeper", "weapon_smith": "smith", "armorer": "armorer", "magic_shop": "mage",
               "inn": "innkeeper", "tavern": "barkeep", "elder_house": "elder", "church": "priest",
@@ -381,12 +381,12 @@ for i, (file, sign, title) in enumerate(BUILDINGS):
 # Out in the street, between houses.
 for who, column in (("woman", 15), ("child", 71), ("man", 127)):
     town.person(who, column)
-town.door("forest_gate", 133, "FOREST", "forest", "town_gate", facade="gate_to_forest")
+town.door("forest_gate", 133, "Forest", "forest", "town_gate", facade="gate_to_forest")
 dress_town(town)
 dress_way(town, "gate_to_forest", 133)
 town.save("town")
 
-forest = Map("FOREST PATH", 128, outdoor=True)
+forest = Map("Forest Path", 128, outdoor=True)
 # Its own woods stand in front of the mountains.
 # Moonlight falls between the trunks, mist lies over the path and ferns pass in front of it.
 forest.backgrounds = outdoors() + [layer("forest_far", 1, 5, 70), layer("forest_mist", 1, 3, 100, drift=3, add=True),
@@ -394,11 +394,11 @@ forest.backgrounds = outdoors() + [layer("forest_far", 1, 5, 70), layer("forest_
                                    layer("forest_mist", 3, 4, 112, drift=-5, add=True),
                                    layer("forest_front", 5, 4, 162, front=True)]
 forest.weather = ["fireflies", "leaves"]
-forest.door("town_gate", 3, "TOWN", "town", "forest_gate", facade="gate_to_town")
+forest.door("town_gate", 3, "Town", "town", "forest_gate", facade="gate_to_town")
 for x in (24, 50, 78):
     forest.fill(x, 9, 6, 1, LEDGE, collision=2)
 forest.fill(64, 10, 3, 2, EARTH)
-forest.door("cave_mouth", 122, "CAVES", "root_caves", "entrance", facade="cave_mouth")
+forest.door("cave_mouth", 122, "Caves", "root_caves", "entrance", facade="cave_mouth")
 for kind, x, lift in (("grunt", 400, 0), ("bat", 680, 30), ("grunt", 900, 0), ("brute", 1200, 0),
                       ("bat", 1420, 30), ("grunt", 1680, 0)):
     forest.enemy(kind, x, lift=lift)
@@ -408,7 +408,7 @@ dress_way(forest, "cave_mouth", 122)
 forest.save("forest", spawn_column=7)
 
 # The caves climb: three floors joined by ladders.
-caves = Map("ROOT CAVES", 48, height=32)
+caves = Map("Root Caves", 48, height=32)
 floor = 28
 caves.collision = [0] * (48 * 32)
 caves.tiles = [0] * (48 * 32)
@@ -419,7 +419,7 @@ for y, ladder_x in ((20, 38), (12, 8)):
     caves.fill(1, y, 46, 1, EARTH)
     caves.fill(ladder_x, y, 1, 1, LADDER, collision=3)      # hole in the floor, filled by the ladder
     caves.fill(ladder_x, y + 1, 1, 7, LADDER, collision=3)
-caves.door("entrance", 3, "FOREST", "forest", "cave_mouth", floor=floor, facade="cave_exit")
+caves.door("entrance", 3, "Forest", "forest", "cave_mouth", floor=floor, facade="cave_exit")
 dress_caves(caves, [floor, 20, 12], [(38, 20), (8, 12)])
 dress_way(caves, "cave_exit", 3, floor=floor)
 # Torches mark the way up and frame the guardian's hall.

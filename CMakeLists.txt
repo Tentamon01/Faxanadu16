@@ -132,6 +132,7 @@ add_executable(faxanadu_tests
     tests/unit/resource_tests.cpp
     tests/unit/rpg_tests.cpp
     tests/unit/showcase_tests.cpp
+    tests/unit/ui_tests.cpp
     tests/unit/world_tests.cpp
     tests/unit/battle_tests.cpp
 )
