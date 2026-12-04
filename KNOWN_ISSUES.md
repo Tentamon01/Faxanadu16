@@ -7,7 +7,7 @@ Status as of the Milestone 6 redraw. Items are removed when fixed; new items go 
 00000000. **Climbing**
    - There is no pose for getting on or off a ladder: the view changes from side-on to the back in one frame.
    - The cloak is drawn shorter from behind than side-on, so that the legs can be seen.
-   - The climbing has been checked as still frames, not watched in motion.
+   - The climbing has been checked frame by frame from headless captures of the game, not watched in a live window.
 
 0000000. **Weapons put away**
    - There is no drawing or sheathing animation: the sword is simply in the hand on leaving town.

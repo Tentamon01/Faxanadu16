@@ -766,8 +766,8 @@ def back_weapon(name):
         x, y = OX + AXIS, OY + p["dy"]
         if weapon["carry"] == "back":       # the hilt towards the sword hand's shoulder, clear of the raised arm
             scabbard(f, x - 2.5, y + 13.5, 2.7, weapon["long"])
-        else:                                               # at the right hip, as in the side views
-            scabbard(f, x + 5, y + 23, 2.7, weapon["long"])
+        else:       # at the right hip, as in the side views; far enough out that a raised knee is not cut off
+            scabbard(f, x + 7, y + 22, 2.7, weapon["long"])
     return paint
 
 
