@@ -29,6 +29,12 @@
   own, sun, tree and moon in the church glass. Lanterns, candles and moonlit windows light them, hearths burn
   with sparks, the herbalist's pot steams and a candle marks each way out
   (`tools/art/build_interiors.py`, which replaces `build_interiors.lua`).
+- Forest path: moonlight between the trunks, drifting mist, ferns passing in front of the traveller, fireflies,
+  falling leaves and glowing mushrooms that light their patch. Map layers can now add their light to what is
+  behind them (`"blend": "add"`).
+- The two town gates rebuilt with shingled roofs and lit lanterns; the cave openings gripped by roots of the
+  world tree, with a sick green glow and watching eyes going down and moonlight coming up
+  (`tools/art/build_gates.py`).
 
 ## Milestone 6 art: the outdoors
 

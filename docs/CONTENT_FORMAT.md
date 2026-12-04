@@ -96,6 +96,8 @@ Loader: `engine/resources/content_loader.cpp`. Test content: `content/test/`.
     `repeat_y` wraps it vertically.
   - Optional `drift` slides the layer on its own, in pixels per 64 ticks (negative = rightwards).
   - Optional `"front": true` draws the layer in front of the characters.
+  - Optional `"blend": "add"` adds the layer's colours to what is behind it (mist, light shafts); the default
+    `"normal"` covers it.
 - `spawn` is optional and in pixels. It defaults to (0, 0).
 
 Scenery (all optional; it changes only how a map looks):

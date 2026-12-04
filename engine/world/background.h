@@ -16,9 +16,10 @@ struct BackgroundLayer {
     bool repeat_y = false;   // wrap vertically
     int drift = 0;           // pixels per 64 ticks the layer slides on its own (clouds, mist)
     bool front = false;      // drawn in front of the characters
+    bool add = false;        // adds its colour to what is behind instead of covering it (mist, light shafts)
 };
 
-// Draws the layer. Transparent image pixels show what is already in `target`.
+// Draws the layer. Transparent image pixels show what is already in `target`; an `add` layer brightens it.
 void draw_background(Image& target, const BackgroundLayer& layer, int camera_x, int camera_y = 0,
                      long long ticks = 0);
 

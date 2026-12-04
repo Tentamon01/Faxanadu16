@@ -13,11 +13,15 @@ TILE, FLOOR = 16, 12                    # the floor surface is row 12
 GRASS, EARTH, LADDER, LEDGE = 1, 2, 9, 11
 
 
-def layer(name, num, den, y, repeat=True, drift=0):
+def layer(name, num, den, y, repeat=True, drift=0, front=False, add=False):
     """One background picture from content/world/assets scrolling at num / den of the camera."""
     made = {"image": "../assets/" + name + ".png", "parallax_num": num, "parallax_den": den, "repeat_x": repeat, "y": y}
     if drift:
         made["drift"] = drift
+    if front:
+        made["front"] = True
+    if add:
+        made["blend"] = "add"
     return made
 
 
@@ -118,7 +122,10 @@ def dress_forest(m):
         ground = next(y for y in range(m.h) if m.collision[y * m.w + x] == 1)
         rounded = ground < FLOOR and m.tiles[ground * m.w + x] in (16, 18)   # nothing hangs off a bank's corner
         if rng.random() < 0.42 and not rounded:
-            m.fill(x, ground - 1, 1, 1, rng.choice((1, 1, 1, 2, 2, 3, 4, 5, 8, 9)), collision=0)
+            plant = rng.choice((1, 1, 1, 2, 2, 3, 4, 5, 8, 9))
+            m.fill(x, ground - 1, 1, 1, plant, collision=0)
+            if plant == 5:                                       # glowing mushrooms light their patch
+                m.light(x * TILE + 8, ground * TILE - 6, 38, (92, 196, 204), flicker=10, glow=44)
     m.tileset = "../tilesets/forest.json"
 
 
@@ -239,6 +246,19 @@ def dress_room(room, file):
         room.emitters += [{"kind": kind, "x": x, "y": y} for x, y in points[kind]]
     room.ambient = list(ROOM_AMBIENT)
     room.weather = ["dust"]
+
+
+# Where the gates and cave openings glow, written by tools/art/build_gates.py.
+GATE_POINTS = json.loads((pathlib.Path(__file__).parent / "gate_points.json").read_text(encoding="utf-8"))
+
+
+def dress_way(m, file, column, floor=FLOOR):
+    """The lights of the gate or opening `file` at the doorway in `column`."""
+    middle = column * TILE + TILE
+    for x, y, radius, red, green, blue, flicker, glow in GATE_POINTS[file]:
+        m.light(middle + x, floor * TILE + y, radius, (red, green, blue), flicker=flicker, glow=glow)
+    if file == "cave_mouth":                                   # something watches from inside
+        m.prop("eyes", middle + 5, floor * TILE - 31, frames=8, ticks=22)
 
 
 def dress_town(m):
@@ -363,11 +383,17 @@ for who, column in (("woman", 15), ("child", 71), ("man", 127)):
     town.person(who, column)
 town.door("forest_gate", 133, "FOREST", "forest", "town_gate", facade="gate_to_forest")
 dress_town(town)
+dress_way(town, "gate_to_forest", 133)
 town.save("town")
 
 forest = Map("FOREST PATH", 128, outdoor=True)
 # Its own woods stand in front of the mountains.
-forest.backgrounds = outdoors() + [layer("forest_far", 1, 5, 70), layer("forest_near", 1, 2, -2)]
+# Moonlight falls between the trunks, mist lies over the path and ferns pass in front of it.
+forest.backgrounds = outdoors() + [layer("forest_far", 1, 5, 70), layer("forest_mist", 1, 3, 100, drift=3, add=True),
+                                   layer("forest_beams", 1, 4, 0, add=True), layer("forest_near", 1, 2, -2),
+                                   layer("forest_mist", 3, 4, 112, drift=-5, add=True),
+                                   layer("forest_front", 5, 4, 162, front=True)]
+forest.weather = ["fireflies", "leaves"]
 forest.door("town_gate", 3, "TOWN", "town", "forest_gate", facade="gate_to_town")
 for x in (24, 50, 78):
     forest.fill(x, 9, 6, 1, LEDGE, collision=2)
@@ -377,6 +403,8 @@ for kind, x, lift in (("grunt", 400, 0), ("bat", 680, 30), ("grunt", 900, 0), ("
                       ("bat", 1420, 30), ("grunt", 1680, 0)):
     forest.enemy(kind, x, lift=lift)
 dress_forest(forest)
+dress_way(forest, "gate_to_town", 3)
+dress_way(forest, "cave_mouth", 122)
 forest.save("forest", spawn_column=7)
 
 # The caves climb: three floors joined by ladders.
@@ -393,8 +421,9 @@ for y, ladder_x in ((20, 38), (12, 8)):
     caves.fill(ladder_x, y + 1, 1, 7, LADDER, collision=3)
 caves.door("entrance", 3, "FOREST", "forest", "cave_mouth", floor=floor, facade="cave_exit")
 dress_caves(caves, [floor, 20, 12], [(38, 20), (8, 12)])
+dress_way(caves, "cave_exit", 3, floor=floor)
 # Torches mark the way up and frame the guardian's hall.
-for x, level in ((104, floor), (584, floor), (632, floor), (168, 20), (584, 20), (168, 12), (520, 12), (736, 12)):
+for x, level in ((140, floor), (584, floor), (632, floor), (168, 20), (584, 20), (168, 12), (520, 12), (736, 12)):
     torch(caves, x, level)
 # Water drips from the rock overhead: (x, row of the rock, floor row below).
 for x, under, below in ((232, 20, 28), (456, 20, 28), (296, 12, 20), (488, 12, 20), (232, 6, 12), (680, 6, 12)):

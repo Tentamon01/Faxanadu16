@@ -1,5 +1,6 @@
 #include "world/background.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstring>
 
@@ -49,7 +50,13 @@ void draw_background(Image& target, const BackgroundLayer& layer, int camera_x, 
                 src_x = 0;
             }
             const std::uint8_t* pixel = from + src_x * 4;
-            if (pixel[3] != 0) std::memcpy(to + sx * 4, pixel, 4);
+            if (pixel[3] == 0) continue;
+            std::uint8_t* out = to + sx * 4;
+            if (layer.add) {
+                for (int c = 0; c < 3; ++c) out[c] = static_cast<std::uint8_t>(std::min(255, out[c] + pixel[c]));
+            } else {
+                std::memcpy(out, pixel, 4);
+            }
         }
     }
 }

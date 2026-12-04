@@ -626,6 +626,15 @@ bool load_map_asset(const std::string& path, MapAsset& out, std::string& error) 
             if (!get_bool_or(item, "repeat_y", false, layer.repeat_y, at, error)) return false;
             if (!get_int_or(item, "drift", -256, 256, 0, layer.drift, at, error)) return false;
             if (!get_bool_or(item, "front", false, layer.front, at, error)) return false;
+            if (item.contains("blend")) {
+                std::string blend;
+                if (!get_string(item, "blend", blend, at, error)) return false;
+                if (blend != "normal" && blend != "add") {
+                    error = at.child("blend").error("must be normal or add");
+                    return false;
+                }
+                layer.add = blend == "add";
+            }
 
             std::string png_error;
             if (!load_png(resolve_relative(path, image_name), layer.image, png_error)) {

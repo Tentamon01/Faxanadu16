@@ -58,6 +58,23 @@ FAX_TEST(background_drifts_with_time) {
     FAX_CHECK(target.get(0, 0).r == 2);
 }
 
+FAX_TEST(an_adding_layer_brightens_what_is_behind_and_stops_at_white) {
+    BackgroundLayer layer;
+    layer.image = Image(3, 1);
+    layer.image.set(0, 0, Color{10, 20, 30, 255});
+    layer.image.set(1, 0, Color{200, 200, 200, 255});  // the third pixel stays transparent
+    layer.repeat_x = false;
+    layer.add = true;
+
+    Image target(3, 1);
+    target.fill(Color{100, 100, 100, 255});
+    draw_background(target, layer, 0);
+    FAX_CHECK(target.get(0, 0).r == 110);
+    FAX_CHECK(target.get(0, 0).b == 130);
+    FAX_CHECK(target.get(1, 0).g == 255);
+    FAX_CHECK(target.get(2, 0).r == 100);
+}
+
 FAX_TEST(darkness_dims_the_picture_and_light_restores_it) {
     Image target(64, 8);
     target.fill(Color{100, 100, 100, 255});
@@ -129,6 +146,21 @@ FAX_TEST(map_reads_its_scenery) {
     FAX_CHECK(map.weather.size() == 2 && map.weather[1] == Weather::Dust);
     FAX_CHECK(map.emitters.size() == 1 && map.emitters[0].kind == EmitterKind::Drip);
     FAX_CHECK(map.props.size() == 1 && map.props[0].frames == 4 && map.props[0].front);
+}
+
+FAX_TEST(map_layers_may_ask_to_add_their_light) {
+    const std::string image = fs::absolute("content/test/assets/campfire.png").generic_string();
+    const auto layers = [&image](const char* blend) {
+        return std::string(R"(,"backgrounds":[{"image":")") + image +
+               R"(","parallax_num":1,"parallax_den":2,"blend":")" + blend + R"("}])";
+    };
+    MapAsset map;
+    std::string error;
+    FAX_CHECK(load_map_asset(map_with(layers("add")), map, error));
+    FAX_CHECK(map.backgrounds.size() == 1 && map.backgrounds[0].add);
+    MapAsset other;
+    FAX_CHECK(!load_map_asset(map_with(layers("screen")), other, error));
+    FAX_CHECK(error.find("backgrounds[0].blend") != std::string::npos);
 }
 
 FAX_TEST(map_rejects_broken_scenery) {

@@ -2,9 +2,11 @@
 
     python tools/art/build_forest.py
 
-Writes forest_far.png (768 x 112, ranks of pines in mist) and forest_near.png (768 x 168, old twisted
-trees and undergrowth). Both repeat seamlessly and use at most 15 colours. Needs Pillow. The output is
-the same on every run. All art is original.
+Writes forest_far.png (768 x 112, ranks of pines in mist), forest_near.png (768 x 168, old twisted
+trees and undergrowth), forest_front.png (768 x 56, dark ferns and grass passing in front of the path),
+and two pictures that are added to what is behind them: forest_mist.png (768 x 56) and
+forest_beams.png (768 x 168, moonlight between the trunks). All repeat seamlessly and use at most
+15 colours. Needs Pillow. The output is the same on every run. All art is original.
 """
 import math
 import random
@@ -194,9 +196,113 @@ def near_trees():
     return c.image
 
 
+BAYER = ((0, 8, 2, 10), (12, 4, 14, 6), (3, 11, 1, 9), (15, 7, 13, 5))
+
+# Added to the picture behind, so these are dim: a faint haze and a thicker one.
+MIST = [(4, 7, 14), (8, 13, 24), (12, 19, 33)]
+BEAM = [(3, 4, 10), (6, 9, 18), (9, 13, 25)]
+
+
+def banded(levels, amount, x, y):
+    """One of `levels` for amount 0..1, or None for nothing; dithered between neighbouring bands."""
+    step = amount * len(levels) + (BAYER[y % 4][x % 4] + 0.5) / 16 - 0.5
+    index = int(step)
+    return levels[min(index, len(levels) - 1)] if step >= 0.5 and index >= 0 else None
+
+
+def mist():
+    """Low banks of fog, thickest along the ground."""
+    c = Canvas(56)
+    for y in range(56):
+        for x in range(W):
+            swirl = (math.sin(x / W * math.tau * 3 + y * 0.09) + 0.6 * math.sin(x / W * math.tau * 7 - y * 0.17)
+                     + 0.35 * math.sin(x / W * math.tau * 17 + y * 0.31))
+            height = y / 55                                       # 0 at the top, 1 at the ground
+            amount = (height ** 1.6) * (0.62 + 0.34 * swirl) - 0.06
+            if y > 48:
+                amount *= (56 - y) / 8                            # thins out again under the path
+            colour = banded(MIST, max(0.0, min(0.999, amount)), x, y)
+            if colour:
+                c.put(x, y, colour)
+    return c.image
+
+
+def beams():
+    """Slanting shafts of moonlight, fading towards the ground."""
+    c = Canvas(168)
+    rng = random.Random(9)
+    shafts = [(i * W / 5 + rng.uniform(-40, 40), rng.uniform(8, 20), rng.uniform(0.5, 0.95)) for i in range(5)]
+    for y in range(168):
+        fade = 1.0 if y < 60 else max(0.0, 1 - (y - 60) / 100)
+        for x in range(W):
+            amount = 0.0
+            for start, width, strength in shafts:
+                centre = start - y * 0.46                          # they fall from the upper right
+                away = ((x - centre + W / 2) % W) - W / 2
+                if abs(away) < width:
+                    amount = max(amount, strength * (1 - (away / width) ** 2))
+            colour = banded(BEAM, min(0.999, amount * fade), x, y)
+            if colour:
+                c.put(x, y, colour)
+    return c.image
+
+
+def front():
+    """What grows between the traveller and the eye: nearly black, with a few moonlit tips."""
+    c = Canvas(56)
+    rng = random.Random(23)
+    dark, body, tip = (8, 15, 23), (19, 43, 48), (52, 108, 94)
+
+    def blade(x, base, height, lean, colour):
+        for s in range(height):
+            t = s / height
+            px = x + lean * t * t
+            c.put(px, base - s, colour)
+            if t < 0.55:
+                c.put(px + 1, base - s, colour)
+        c.put(x + lean, base - height, tip)
+
+    def frond(x, base, angle, reach):
+        def at(s):
+            return x + math.cos(angle) * s, base + math.sin(angle) * s + s * s / (reach * 2.8)
+        for s in range(reach):
+            px, py = at(s)
+            if s > 3 and s % 2 == 0:                                # paired leaflets, shorter towards the end
+                for k in range(1, int(6.5 * (1 - s / reach)) + 2):
+                    c.put(px + math.cos(angle - 1.15) * k, py + math.sin(angle - 1.15) * k, body)
+                    c.put(px + math.cos(angle + 1.15) * k, py + math.sin(angle + 1.15) * k, dark)
+            c.put(px, py, body)
+            c.put(px, py + 1, dark)
+        for s in (reach - 1, reach - 2, reach - 4):                  # the moon catches the end
+            c.put(*at(s), tip)
+
+    for y in range(46, 56):                                        # a solid bank along the very bottom
+        for x in range(W):
+            edge = 46 + 3 * math.sin(x / W * math.tau * 11) + 2 * math.sin(x / W * math.tau * 29 + 1)
+            if y >= edge:
+                c.put(x, y, dark)
+    for x in range(0, W, 3):                                       # grass
+        if rng.random() < 0.6:
+            blade(x + rng.randint(-1, 1), 51, rng.randint(7, 20), rng.randint(-6, 6),
+                  body if rng.random() < 0.4 else dark)
+    for x in (40, 170, 300, 430, 585, 700):                         # big ferns
+        x += rng.randint(-20, 20)
+        base = 55
+        for i in range(7):
+            angle = -math.pi + math.pi * (i + 0.5) / 7 + rng.uniform(-0.12, 0.12)
+            frond(x, base, angle, rng.randint(30, 50))
+    for x in (110, 520, 650):                                       # stones
+        r = rng.randint(7, 11)
+        c.disc(x, 55, r, dark)
+        for dx in range(-r + 3, r - 3):
+            c.put(x + dx, 55 - r + abs(dx) // 3, body)
+    return c.image
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, picture in (("forest_far", far_woods()), ("forest_near", near_trees())):
+    for name, picture in (("forest_far", far_woods()), ("forest_near", near_trees()), ("forest_mist", mist()),
+                          ("forest_beams", beams()), ("forest_front", front())):
         colours = {col for _, col in picture.getcolors(200000) if col[3]}
         assert len(colours) <= 15, (name, len(colours))
         picture.save(OUT / (name + ".png"))

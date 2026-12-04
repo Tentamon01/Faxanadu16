@@ -63,7 +63,7 @@ def soil(p, rng):
                     near.append((math.hypot(dx, dy * 1.2), dx, dy, tone))
             near.sort()
             d, dx, dy, tone = near[0]
-            level = 3.2 - y / 24 + tone
+            level = 3.2 - y / 20 + tone
             if near[1][0] - d < 1.0:
                 level -= 1.2
             elif -dx - dy * 1.4 > 2.4:
@@ -130,7 +130,7 @@ def ground():
         r = rng.uniform(1.2, 2.4)
         stone(p, rng.randrange(256), rng.randint(14, 56), r, r * 0.75, glint=1.1)
     for x, y, rx, ry in ((37, 36, 8, 5), (140, 49, 11, 6), (150, 42, 4, 3), (214, 27, 5, 3.5)):
-        stone(p, x, y, rx, ry, glint=1.1)
+        stone(p, x, y, rx, ry, glint=2.0)           # dim, so the repeat does not catch the eye
     # Roots at uneven spacing: a few thick and deep, the rest short.
     for x, length, width, drift in ((6, 14, 2, 0.5), (31, 40, 4, 0.3), (58, 10, 1, -0.4), (92, 24, 3, -0.7),
                                     (104, 9, 1, 0.6), (163, 34, 3, -0.2), (188, 12, 2, 0.8), (233, 44, 4, -0.5)):
