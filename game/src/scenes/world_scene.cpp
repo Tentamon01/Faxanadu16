@@ -15,7 +15,7 @@ namespace fax::game {
 
 namespace {
 
-constexpr const char* kHeroPath = "content/test/player/hero_look.json";
+constexpr const char* kHeroPath = "content/world/player/hero_look.json";
 constexpr const char* kTuningPath = "content/test/player/tuning.json";
 
 PlayerTuning load_tuning_or_throw() {
@@ -88,10 +88,11 @@ WorldScene::WorldScene(int view_width, int view_height, const std::string& start
 void WorldScene::refresh_hero_art() {
     const std::string& weapon = character_.equipped(ItemCategory::Weapon);
     const std::string& armor = character_.equipped(ItemCategory::Armor);
-    const std::string worn = weapon + "|" + armor;
+    const std::string& shield = character_.equipped(ItemCategory::Shield);
+    const std::string worn = weapon + "|" + armor + "|" + shield;
     if (worn == worn_) return;
     std::string error;
-    if (!compose_hero_sheet(look_, weapon, armor, hero_sheet_, error)) throw std::runtime_error(error);
+    if (!compose_hero_sheet(look_, weapon, armor, hero_sheet_, error, shield)) throw std::runtime_error(error);
     worn_ = worn;
 }
 

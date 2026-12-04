@@ -39,12 +39,13 @@ struct HeroWeaponLook {
 struct HeroLook {
     SpriteSheetAsset base;     // cell size and animations; its pixels are the default combination
     std::string layer_folder;  // resolved path
-    std::vector<std::string> layers;  // back to front; "{armor}" and "{weapon}" are replaced
+    std::vector<std::string> layers;  // back to front; "{armor}", "{weapon}" and "{shield}" are replaced
     int anchor_x = 0;  // cell pixel that sits at the bottom centre of the collision box
     int anchor_y = 0;
     std::string default_armor;
     std::string default_weapon;                    // item id
     std::map<std::string, std::string> armor;      // item id -> art name
+    std::map<std::string, std::string> shields;    // item id -> art name; a shield not listed draws nothing
     std::map<std::string, HeroWeaponLook> weapons;  // item id -> art and reach
 
     // Unknown or empty ids fall back to the defaults.
@@ -54,8 +55,9 @@ struct HeroLook {
 
 bool load_hero_look(const std::string& path, HeroLook& out, std::string& error);
 // Stacks the layers for this equipment into one sheet with the same cells as `look.base`.
+// A "{shield}" layer is left out when `shield_item` has no art.
 bool compose_hero_sheet(const HeroLook& look, const std::string& weapon_item, const std::string& armor_item,
-                        SpriteSheet& out, std::string& error);
+                        SpriteSheet& out, std::string& error, const std::string& shield_item = {});
 
 // A doorway in a map: faxanadu.map "doors". `target` is a map path, `target_door` a door in it.
 struct MapDoor {

@@ -50,6 +50,26 @@ FAX_TEST(every_equipment_combination_composes_into_the_hero_sheet) {
     FAX_CHECK(look.armor_art("") == "plate");
 }
 
+FAX_TEST(world_hero_composes_every_equipment_combination_with_and_without_a_shield) {
+    HeroLook look;
+    std::string error;
+    FAX_REQUIRE(load_hero_look("content/world/player/hero_look.json", look, error));
+    for (const char* clip : {"idle", "run", "rise", "fall", "land", "climb", "attack", "hurt"}) {
+        FAX_CHECK(look.base.animations.find(clip) != nullptr);
+    }
+    for (const char* weapon : {"short_sword", "long_sword"}) {
+        for (const char* armor : {"", "leather_armor"}) {
+            for (const char* shield : {"", "wood_shield"}) {
+                SpriteSheet sheet;
+                FAX_REQUIRE(compose_hero_sheet(look, weapon, armor, sheet, error, shield));
+                FAX_CHECK(sheet.cell_count() == look.base.sheet.cell_count());
+            }
+        }
+    }
+    FAX_CHECK(look.armor_art("") == "tunic" && look.armor_art("leather_armor") == "leather");
+    FAX_CHECK(look.anchor_y == look.base.sheet.cell_height() - 1);  // the soles stand on the floor
+}
+
 FAX_TEST(showcase_sheets_have_the_expected_animations) {
     struct Expected {
         const char* sheet;

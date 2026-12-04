@@ -1,0 +1,209 @@
+{
+ "schema": "faxanadu.spritesheet",
+ "version": 1,
+ "image": "hero.png",
+ "cell": [
+  72,
+  52
+ ],
+ "animations": {
+  "idle": {
+   "loop": true,
+   "frames": [
+    {
+     "cell": 0,
+     "ticks": 14
+    },
+    {
+     "cell": 1,
+     "ticks": 14
+    },
+    {
+     "cell": 2,
+     "ticks": 14
+    },
+    {
+     "cell": 3,
+     "ticks": 14
+    }
+   ]
+  },
+  "walk": {
+   "loop": true,
+   "frames": [
+    {
+     "cell": 4,
+     "ticks": 6
+    },
+    {
+     "cell": 5,
+     "ticks": 6
+    },
+    {
+     "cell": 6,
+     "ticks": 6
+    },
+    {
+     "cell": 7,
+     "ticks": 6
+    },
+    {
+     "cell": 8,
+     "ticks": 6
+    },
+    {
+     "cell": 9,
+     "ticks": 6
+    },
+    {
+     "cell": 10,
+     "ticks": 6
+    },
+    {
+     "cell": 11,
+     "ticks": 6
+    }
+   ]
+  },
+  "attack": {
+   "loop": false,
+   "frames": [
+    {
+     "cell": 12,
+     "ticks": 2
+    },
+    {
+     "cell": 13,
+     "ticks": 2
+    },
+    {
+     "cell": 14,
+     "ticks": 3
+    },
+    {
+     "cell": 15,
+     "ticks": 3
+    },
+    {
+     "cell": 16,
+     "ticks": 3
+    },
+    {
+     "cell": 17,
+     "ticks": 3
+    }
+   ]
+  },
+  "hurt": {
+   "loop": false,
+   "frames": [
+    {
+     "cell": 18,
+     "ticks": 8
+    },
+    {
+     "cell": 19,
+     "ticks": 8
+    },
+    {
+     "cell": 20,
+     "ticks": 8
+    }
+   ]
+  },
+  "run": {
+   "loop": true,
+   "frames": [
+    {
+     "cell": 21,
+     "ticks": 4
+    },
+    {
+     "cell": 22,
+     "ticks": 4
+    },
+    {
+     "cell": 23,
+     "ticks": 4
+    },
+    {
+     "cell": 24,
+     "ticks": 4
+    },
+    {
+     "cell": 25,
+     "ticks": 4
+    },
+    {
+     "cell": 26,
+     "ticks": 4
+    },
+    {
+     "cell": 27,
+     "ticks": 4
+    },
+    {
+     "cell": 28,
+     "ticks": 4
+    }
+   ]
+  },
+  "jump": {
+   "loop": false,
+   "frames": [
+    {
+     "cell": 29,
+     "ticks": 10
+    },
+    {
+     "cell": 30,
+     "ticks": 10
+    },
+    {
+     "cell": 31,
+     "ticks": 10
+    }
+   ]
+  },
+  "rise": {
+   "loop": false,
+   "frames": [
+    {
+     "cell": 29,
+     "ticks": 4
+    }
+   ]
+  },
+  "fall": {
+   "loop": false,
+   "frames": [
+    {
+     "cell": 31,
+     "ticks": 4
+    }
+   ]
+  },
+  "land": {
+   "loop": false,
+   "frames": [
+    {
+     "cell": 32,
+     "ticks": 6
+    }
+   ]
+  },
+  "climb": {
+   "loop": true,
+   "frames": [
+    {
+     "cell": 33,
+     "ticks": 10
+    },
+    {
+     "cell": 34,
+     "ticks": 10
+    }
+   ]
+  }
+ }
+}

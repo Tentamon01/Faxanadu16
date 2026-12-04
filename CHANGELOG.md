@@ -22,6 +22,9 @@
   lights the cave, each with walking, warning, striking and hurt poses (`tools/art/build_enemies.py`,
   `content/world/enemies/`, `content/world/spritesheets/`). Their statistics are unchanged. Sprites can carry a
   light, and flying enemies are drawn in front of the hero.
+- A new hero for the world, in layers (`tools/art/build_hero.py`, `content/world/player/`): a travelling tunic
+  at the start, leather armour when worn, a wooden shield on the back when equipped, a sword flash on the swing,
+  and the long sword visibly longer. The test scenes keep the earlier hero.
 
 ## Milestone 6 art: the outdoors
 

@@ -375,6 +375,9 @@ bool load_hero_look(const std::string& path, HeroLook& out, std::string& error) 
         look.anchor_x = doc.at("anchor").at(0).get<int>();
         look.anchor_y = doc.at("anchor").at(1).get<int>();
         for (const auto& [item, art] : doc.at("armor").items()) look.armor[item] = art.get<std::string>();
+        if (doc.contains("shields")) {
+            for (const auto& [item, art] : doc.at("shields").items()) look.shields[item] = art.get<std::string>();
+        }
         for (const auto& [item, value] : doc.at("weapons").items()) {
             look.weapons[item] = HeroWeaponLook{value.at("art").get<std::string>(), value.at("reach").get<int>()};
         }
@@ -393,16 +396,21 @@ bool load_hero_look(const std::string& path, HeroLook& out, std::string& error) 
 }
 
 bool compose_hero_sheet(const HeroLook& look, const std::string& weapon_item, const std::string& armor_item,
-                        SpriteSheet& out, std::string& error) {
+                        SpriteSheet& out, std::string& error, const std::string& shield_item) {
     const auto replace = [](std::string text, const std::string& token, const std::string& value) {
         const auto at = text.find(token);
         if (at != std::string::npos) text.replace(at, token.size(), value);
         return text;
     };
     Image stacked;
+    const auto shield = look.shields.find(shield_item);
     for (const std::string& name : look.layers) {
-        const std::string file = replace(replace(name, "{armor}", look.armor_art(armor_item)), "{weapon}",
-                                         look.weapon(weapon_item).art);
+        std::string file = replace(replace(name, "{armor}", look.armor_art(armor_item)), "{weapon}",
+                                   look.weapon(weapon_item).art);
+        if (file.find("{shield}") != std::string::npos) {
+            if (shield == look.shields.end()) continue;
+            file = replace(file, "{shield}", shield->second);
+        }
         const std::string path = look.layer_folder + "/" + file + ".png";
         Image layer;
         if (!load_png(path, layer, error)) return false;

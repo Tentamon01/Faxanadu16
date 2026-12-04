@@ -229,6 +229,8 @@ python tools/content/gen_test_assets.py
 ## faxanadu.hero_look
 
 `sheet` (a spritesheet giving cell size and animations), `layer_folder`, `layers` (file names back to front, with
-`{armor}` and `{weapon}` replaced), `anchor` (cell pixel placed at the bottom centre of the collision box),
-`default_armor`, `armor` (item id to art name), `default_weapon`, `weapons` (item id to `art` and melee `reach` in
-pixels). See `content/test/player/hero_look.json`.
+`{armor}`, `{weapon}` and `{shield}` replaced), `anchor` (cell pixel placed at the bottom centre of the collision
+box), `default_armor`, `armor` (item id to art name), `default_weapon`, `weapons` (item id to `art` and melee
+`reach` in pixels) and, optionally, `shields` (item id to art name; a `{shield}` layer is left out without one).
+All layers together must use at most 15 colours. The game's hero is `content/world/player/hero_look.json`;
+the test scenes use `content/test/player/hero_look.json`.
