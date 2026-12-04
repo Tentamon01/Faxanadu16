@@ -302,6 +302,26 @@ FAX_TEST(ladder_entry_snaps_to_the_column_centre) {
     FAX_CHECK(math::coord_to_pixels(c.position().x) == 76);
 }
 
+// Walking into a ladder with Up held: the hero takes hold once, when the middle is over it, and climbs.
+FAX_TEST(walking_into_a_ladder_with_up_held_takes_hold_once_from_either_side) {
+    const Tilemap map = ground_map(ladder_cells());
+    for (const Action way : {Action::Right, Action::Left}) {
+        PlayerController c;
+        c.place(way == Action::Right ? 50 : 106, 124);
+        for (int i = 0; i < 30; ++i) c.update(input(0), map);
+        FAX_REQUIRE(c.on_ground());
+        int grabs = 0;
+        for (int i = 0; i < 60; ++i) {
+            const bool before = c.climbing();
+            c.update(input(bit(Action::Up) | bit(way)), map);
+            if (!before && c.climbing()) ++grabs;
+            if (grabs > 0 && !c.climbing()) break;  // over the top
+        }
+        FAX_CHECK(grabs == 1);
+        FAX_CHECK(c.box().bottom() < 120);  // well on the way up
+    }
+}
+
 FAX_TEST(jump_leaves_the_ladder) {
     const Tilemap map = ground_map(ladder_cells());
     PlayerController c;

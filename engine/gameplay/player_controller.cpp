@@ -81,11 +81,13 @@ void PlayerController::update_ladder(const InputState& input, const Tilemap& map
         return;
     }
 
-    // Start climbing: Up while touching a ladder, or Down while in the air touching one.
-    if (on_ladder && (up || (down_held && !on_ground_))) {
-        const math::Rect b = box();
+    // Start climbing: Up, or Down while in the air, once the middle of the box is over a ladder. Taking hold
+    // by an edge would snap the hero to the empty column beside it, and let go again, over and over.
+    const math::Rect b = box();
+    const int center_x = b.x + b.w / 2;
+    if (map.any_cell_with(math::Rect{center_x, b.y, 1, b.h}, CollisionType::Ladder) &&
+        (up || (down_held && !on_ground_))) {
         const int tile = map.tile_size();
-        const int center_x = b.x + b.w / 2;
         const int ladder_column = floor_div(center_x, tile);
         // Snap the box to the centre of the ladder column.
         const int box_x = ladder_column * tile + tile / 2 - tuning_.box.width / 2;

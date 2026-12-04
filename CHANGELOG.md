@@ -1,5 +1,10 @@
 # Changelog
 
+## Fixed: caught beside a ladder
+
+- Walking up to a ladder with Up held no longer leaves the hero grabbing and letting go without end. The
+  hero takes hold once their middle is over the ladder.
+
 ## Keys can be changed; plain HP and MP bars
 
 - F2 in the world (also from the items screen) opens a controls screen. Up, Down, Left, Right, Jump, Attack,
