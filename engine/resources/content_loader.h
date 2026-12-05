@@ -94,6 +94,7 @@ struct MapNpc {
     int x = 0;          // pixel at the middle of the figure
     int floor = 0;      // pixel row the feet stand on
     Image sheet;        // 32x48 idle frames side by side, facing the viewer
+    Image portrait;     // optional 48x44 face for speech and shops; empty: the sprite's head is used
     std::vector<std::string> first;
     std::vector<std::string> again;  // empty: repeats `first`
     std::string service;             // empty, "heal" or "shop:<stock name>": offered when the talk ends

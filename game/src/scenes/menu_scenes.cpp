@@ -108,6 +108,10 @@ void draw_portrait(Image& target, const MapNpc& npc, int x, int y) {
         ++head;
     }
     well(target, math::Rect{x, y, 50, 46});
+    if (npc.portrait.width() == 48 && npc.portrait.height() == 44) {
+        draw::blit(target, npc.portrait, x + 1, y + 1);
+        return;
+    }
     draw::blit_region(target, npc.sheet, math::Rect{4, std::max(0, head - 1), 24, 22}, x + 1, y + 1, 2);
 }
 

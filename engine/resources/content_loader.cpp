@@ -738,6 +738,18 @@ bool load_map_asset(const std::string& path, MapAsset& out, std::string& error) 
                 error = at.child("sprite").error("expected 32x48 frames side by side");
                 return false;
             }
+            if (item.contains("portrait")) {
+                std::string face;
+                if (!get_string(item, "portrait", face, at, error)) return false;
+                if (!load_png(resolve_relative(path, face), npc.portrait, png_error)) {
+                    error = at.child("portrait").error(png_error);
+                    return false;
+                }
+                if (npc.portrait.width() != 48 || npc.portrait.height() != 44) {
+                    error = at.child("portrait").error("expected a 48x44 picture");
+                    return false;
+                }
+            }
             const auto pages = [&](const char* key, std::vector<std::string>& into) {
                 const json* list = nullptr;
                 if (!get_array(item, key, list, at, error)) return false;
