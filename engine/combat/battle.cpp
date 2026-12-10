@@ -23,7 +23,7 @@ math::Rect Battle::sword_box(const PlayerController& player, int reach) {
     return math::Rect{player.facing_left() ? box.x - reach : box.right(), box.bottom() - 30, reach, 20};
 }
 
-void Battle::enter(const std::string& map_path, const MapAsset& map) {
+void Battle::enter(const std::string& map_path, const MapAsset& map, const math::Rect* screen) {
     map_path_ = map_path;
     safe_ = map.safe;
     enemies_.clear();
@@ -34,9 +34,21 @@ void Battle::enter(const std::string& map_path, const MapAsset& map) {
     invuln_ = {};
     hurt_ticks_ = 0;
     cast_ticks_ = -1;
-    for (const EnemySpawn& spawn : map.enemies) {
-        if (spawn.enemy.boss && defeated_bosses_.count(map_path + "/" + spawn.enemy.name)) continue;
-        enemies_.emplace_back(spawn.enemy, spawn.x, spawn.y);
+    spawn(map, screen);
+}
+
+void Battle::enter_screen(const MapAsset& map, const math::Rect& screen) {
+    projectiles_.clear();
+    pickups_.clear();
+    spawn(map, &screen);
+}
+
+void Battle::spawn(const MapAsset& map, const math::Rect* screen) {
+    enemies_.clear();
+    for (const EnemySpawn& at : map.enemies) {
+        if (screen && !screen->contains(at.x, at.y)) continue;
+        if (at.enemy.boss && defeated_bosses_.count(map_path_ + "/" + at.enemy.name)) continue;
+        enemies_.emplace_back(at.enemy, at.x, at.y);
     }
     swing_hit_.assign(enemies_.size(), false);
 }
@@ -60,16 +72,19 @@ void Battle::reward(std::size_t index, Character& hero) {
     events_.push_back(BattleEvent{BattleEventKind::EnemyDefeated, body.x + body.w / 2, body.y + body.h / 2,
                                   static_cast<int>(index)});
     hero.gain_experience(enemy.tuning().experience);
-    hero.gold += enemy.tuning().gold;
     if (enemy.tuning().boss) defeated_bosses_.insert(map_path_ + "/" + enemy.tuning().name);
-    if (!enemy.tuning().drop.empty() && rng_.range(1, 100) <= enemy.tuning().drop_chance_pct) {
-        const math::Rect b = enemy.box();
+    const math::Rect b = enemy.box();
+    const auto leave = [&](PickupKind kind, int amount, int dx) {
         Pickup pickup;
-        pickup.pos.x = math::pixels_to_coord(b.x + b.w / 2 - 4);
+        pickup.pos.x = math::pixels_to_coord(b.x + b.w / 2 - 4 + dx);
         pickup.pos.y = math::pixels_to_coord(b.bottom() - 8);
-        pickup.item = enemy.tuning().drop;
-        pickups_.push_back(std::move(pickup));
-    }
+        pickup.kind = kind;
+        pickup.amount = amount;
+        pickups_.push_back(pickup);
+    };
+    const bool bread = enemy.tuning().bread_chance_pct > 0 && rng_.range(1, 100) <= enemy.tuning().bread_chance_pct;
+    if (enemy.tuning().gold > 0) leave(PickupKind::Coin, enemy.tuning().gold, bread ? -6 : 0);
+    if (bread) leave(PickupKind::Bread, rng_.range(kBreadMinPct, kBreadMaxPct), enemy.tuning().gold > 0 ? 6 : 0);
 }
 
 void Battle::update(const InputState& input, const Tilemap& map, PlayerController& player, Character& hero,
@@ -179,18 +194,29 @@ void Battle::update(const InputState& input, const Tilemap& map, PlayerControlle
         }
     }
 
-    // drops fall and are collected on touch, if there is room
+    // coins and bread fall, and are taken on touch: coins add to the gold, bread restores health at once
     const BoxShape shape{0, 0, 8, 8};
     for (Pickup& p : pickups_) {
+        ++p.age;
         p.vy = std::min(p.vy + 8, 160);
         if (move_box(map, p.pos, shape, 0, p.vy, false).blocked_y) p.vy = 0;
     }
     std::erase_if(pickups_, [&](const Pickup& p) {
+        if (p.age >= kPickupLife) return true;
         if (!box_at(p.pos, shape).intersects(player.box())) return false;
-        const ItemDef* item = rpg.find(p.item);
-        if (!item || !hero.inventory.add(*item)) return false;
         const math::Rect at = box_at(p.pos, shape);
-        events_.push_back(BattleEvent{BattleEventKind::PickupTaken, at.x + at.w / 2, at.y + at.h / 2, -1, 0, p.item});
+        BattleEvent event{BattleEventKind::PickupTaken, at.x + at.w / 2, at.y + at.h / 2, -1, 0};
+        if (p.kind == PickupKind::Coin) {
+            hero.gold += p.amount;
+            event.item = "coin";
+            event.amount = p.amount;
+        } else {
+            const int before = hero.hp.current;
+            hero.hp.current = std::min(hero.hp.max, hero.hp.current + std::max(1, hero.hp.max * p.amount / 100));
+            event.item = "bread";
+            event.amount = hero.hp.current - before;
+        }
+        events_.push_back(std::move(event));
         return true;
     });
 }

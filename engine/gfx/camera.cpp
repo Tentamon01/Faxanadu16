@@ -26,6 +26,32 @@ void Camera::snap_to(int target_x, int target_y) {
     clamp();
 }
 
+void Camera::snap_to_screen(int target_x, int target_y) {
+    x_ = view_width_ > 0 ? target_x / view_width_ * view_width_ : 0;
+    const bool paged = world_height_ - view_height_ > kSlack;
+    y_ = paged && view_height_ > 0 ? target_y / view_height_ * view_height_ : world_height_;
+    clamp();
+}
+
+bool Camera::flip_to(int target_x, int target_y) {
+    const int old_x = x_;
+    const int old_y = y_;
+    if (target_x < x_) {
+        x_ -= view_width_;
+    } else if (target_x >= x_ + view_width_) {
+        x_ += view_width_;
+    }
+    if (world_height_ - view_height_ > kSlack) {
+        if (target_y < y_) {
+            y_ -= view_height_;
+        } else if (target_y >= y_ + view_height_) {
+            y_ += view_height_;
+        }
+    }
+    clamp();
+    return x_ != old_x || y_ != old_y;
+}
+
 void Camera::follow(int target_x, int target_y) {
     // Target position relative to the view.
     const int rel_x = target_x - x_;

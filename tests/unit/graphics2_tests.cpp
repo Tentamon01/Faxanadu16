@@ -354,3 +354,33 @@ FAX_TEST(debug_text_width_and_drawing) {
     FAX_CHECK((target.get(1, 1) == Color{255, 255, 255, 255}));
     FAX_CHECK((target.get(0, 1) == Color{0, 0, 0, 0}));
 }
+
+FAX_TEST(camera_flips_a_whole_screen_when_the_target_leaves_it) {
+    Camera camera;
+    camera.set_view_size(100, 60);
+    camera.set_world_size(450, 60);
+    camera.snap_to_screen(30, 30);
+    FAX_CHECK(camera.x() == 0);
+    FAX_CHECK(!camera.flip_to(99, 30) && camera.x() == 0);   // still inside: nothing moves
+    FAX_CHECK(camera.flip_to(100, 30) && camera.x() == 100);  // out at the right: the next screen, at once
+    FAX_CHECK(!camera.flip_to(100, 30));
+    FAX_CHECK(camera.flip_to(99, 30) && camera.x() == 0);     // and back
+    camera.snap_to_screen(430, 30);
+    FAX_CHECK(camera.x() == 350);                             // the last screen holds the end of the world
+    FAX_CHECK(camera.flip_to(349, 30) && camera.x() == 250);
+}
+
+FAX_TEST(camera_pages_up_and_down_only_in_a_world_clearly_taller_than_the_view) {
+    Camera low;
+    low.set_view_size(100, 60);
+    low.set_world_size(100, 70);  // hardly taller: shows the bottom and stays
+    low.snap_to_screen(50, 30);
+    FAX_CHECK(low.y() == 10 && !low.flip_to(50, 5) && low.y() == 10);
+    Camera tall;
+    tall.set_view_size(100, 60);
+    tall.set_world_size(100, 200);
+    tall.snap_to_screen(50, 30);
+    FAX_CHECK(tall.y() == 0);
+    FAX_CHECK(tall.flip_to(50, 60) && tall.y() == 60);
+    FAX_CHECK(tall.flip_to(50, 59) && tall.y() == 0);
+}

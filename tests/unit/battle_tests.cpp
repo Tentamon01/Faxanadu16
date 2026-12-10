@@ -75,6 +75,8 @@ FAX_TEST(battle_defeating_an_enemy_pays_and_it_returns_on_reentry_but_a_boss_doe
             s.tick(press ? InputState{action_bit(Action::Attack), action_bit(Action::Attack)} : InputState{});
         }
         FAX_CHECK(!s.battle.enemies()[0].alive());
+        // The kill leaves coins beside the hero, who takes them on the way: the gold arrives from them.
+        for (int i = 0; i < 90; ++i) s.tick(InputState{action_bit(Action::Right), 0});
         FAX_CHECK(s.hero.gold == gold + spawn.enemy.gold);
         s.battle.enter("test/" + spawn.enemy.name, single);
         FAX_CHECK(s.battle.enemies().size() == (spawn.enemy.boss ? 0u : 1u));
@@ -105,7 +107,7 @@ FAX_TEST(battle_leaves_the_sword_sheathed_in_town_and_in_houses) {
     }
 }
 
-FAX_TEST(battle_reports_the_blow_the_defeat_the_drop_taken_and_keeps_the_rank) {
+FAX_TEST(battle_reports_the_blow_the_defeat_the_coins_and_bread_taken_and_keeps_the_rank) {
     Setup s;
     FAX_REQUIRE(s.start("content/world/maps/forest.json"));
     MapAsset single = s.walker.map();
@@ -114,16 +116,28 @@ FAX_TEST(battle_reports_the_blow_the_defeat_the_drop_taken_and_keeps_the_rank) {
     tuning.max_hp = 1;
     tuning.contact_damage = tuning.attack_power = tuning.aggro_range = tuning.patrol_speed = 0;
     tuning.experience = 100000;  // enough for a higher rank, which only a priest bestows
-    tuning.drop = "red_potion";
-    tuning.drop_chance_pct = 100;
+    tuning.gold = 30;
+    tuning.bread_chance_pct = 100;
+    s.hero.hp.take(4);
+    const int gold_before = s.hero.gold;
     const math::Rect pb = s.walker.player().box();
     single.enemies[0].x = pb.right() + 2;
     single.enemies[0].y = pb.bottom() - tuning.box.height;
     s.battle.enter("test/report", single);
 
+    int coins = 0, loaves = 0, healed = 0;
+    const auto note_pickups = [&] {
+        for (const BattleEvent& event : s.battle.events()) {
+            if (event.kind != BattleEventKind::PickupTaken) continue;
+            coins += event.item == "coin";
+            loaves += event.item == "bread";
+            if (event.item == "bread") healed = event.amount;
+        }
+    };
     bool hit = false, defeated = false;
     for (int i = 0; i < 200 && !defeated; ++i) {
         s.tick(i % 40 == 30 ? press(Action::Attack) : InputState{});
+        note_pickups();
         hit = hit || happened(s.battle, BattleEventKind::EnemyHit);
         for (const BattleEvent& event : s.battle.events()) {
             if (event.kind != BattleEventKind::EnemyDefeated) continue;
@@ -134,20 +148,17 @@ FAX_TEST(battle_reports_the_blow_the_defeat_the_drop_taken_and_keeps_the_rank) {
     }
     FAX_CHECK(hit && defeated);
     FAX_CHECK(s.hero.experience >= 100000);
-    FAX_REQUIRE(s.battle.pickups().size() == 1);
     s.tick(InputState{});
     FAX_CHECK(!happened(s.battle, BattleEventKind::EnemyDefeated));  // said once
 
-    bool taken = false;
-    for (int i = 0; i < 120 && !taken; ++i) {
+    const int hurt_at = 4 > s.hero.hp.max ? 0 : s.hero.hp.max - 4;
+    for (int i = 0; i < 160; ++i) {
         s.tick(InputState{action_bit(Action::Right), 0});
-        for (const BattleEvent& event : s.battle.events()) {
-            if (event.kind != BattleEventKind::PickupTaken) continue;
-            taken = true;
-            FAX_CHECK(event.item == "red_potion");
-        }
+        note_pickups();
     }
-    FAX_CHECK(taken);
+    FAX_CHECK(coins == 1 && loaves == 1 && s.hero.gold == gold_before + 30);
+    FAX_CHECK(healed >= 1 && s.hero.hp.current == hurt_at + healed);
+    FAX_CHECK(healed <= s.hero.hp.max * Battle::kBreadMaxPct / 100 + 1);
 }
 
 FAX_TEST(battle_reports_a_spell_ending_and_the_hero_hurt) {
@@ -184,4 +195,21 @@ FAX_TEST(battle_reports_a_spell_ending_and_the_hero_hurt) {
     FAX_CHECK(happened(s.battle, BattleEventKind::HeroHurt));
     s.tick(InputState{});
     FAX_CHECK(!happened(s.battle, BattleEventKind::HeroHurt));  // safe for a moment
+}
+
+FAX_TEST(battle_a_screen_holds_only_the_enemies_that_start_on_it_and_they_come_back) {
+    Setup s;
+    FAX_REQUIRE(s.start("content/world/maps/forest.json"));
+    const MapAsset& forest = s.walker.map();
+    FAX_REQUIRE(forest.enemies.size() == 6);
+    const math::Rect first{0, 0, 384, 216};
+    const math::Rect second{384, 0, 384, 216};
+    s.battle.enter("test/screens", forest, &first);
+    FAX_CHECK(s.battle.enemies().empty());  // the first enemy stands at x = 400, on the second screen
+    s.battle.enter_screen(forest, second);
+    FAX_REQUIRE(s.battle.enemies().size() == 2);  // the grunt at 400 and the bat at 680
+    // Defeat one, leave and return: it is back.
+    s.battle.enter_screen(forest, first);
+    s.battle.enter_screen(forest, second);
+    FAX_CHECK(s.battle.enemies().size() == 2 && s.battle.enemies().front().alive());
 }

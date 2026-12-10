@@ -4,6 +4,12 @@ Status as of the Milestone 6 redraw. Items are removed when fixed; new items go 
 
 ## Open
 
+00000000000000. **Screens and loot**
+   - Enemies that were chasing the hero vanish when the screen flips, and come back at their starting places.
+   - Where a map's width is not a whole number of screens (the forest), the last screen overlaps the one before.
+   - Checked by tests and headless pictures; the flip and the fireball have not been watched in a live window.
+   - The loaf of bread has no picture of its own beyond a few drawn pixels; coins use the interface coin.
+
 0000000000000. **Saving**
    - One book only, and only the priest writes it. The map's fallen enemies, picked-up items and opened doors are
      not saved: the world is as it is on entering.

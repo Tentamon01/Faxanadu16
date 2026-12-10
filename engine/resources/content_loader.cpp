@@ -912,6 +912,7 @@ bool load_enemy_tuning(const std::string& path, EnemyTuning& out, std::string& e
     if (!get_int_or(doc, "gold", 0, 99999, 0, t.gold, root, error)) return false;
     if (doc.contains("drop") && !get_string(doc, "drop", t.drop, root, error)) return false;
     if (!get_int_or(doc, "drop_chance_pct", 0, 100, 0, t.drop_chance_pct, root, error)) return false;
+    if (!get_int_or(doc, "bread_chance_pct", 0, 100, 0, t.bread_chance_pct, root, error)) return false;
     if (!get_bool_or(doc, "boss", false, t.boss, root, error)) return false;
     if (!get_int_or(doc, "phase2_hp", 0, 999, 0, t.phase2_hp, root, error)) return false;
     if (!get_int_or(doc, "phase2_speed_pct", 1, 1000, 100, t.phase2_speed_pct, root, error)) return false;

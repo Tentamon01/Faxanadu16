@@ -26,6 +26,13 @@ public:
     // Moves the view just enough to keep the target inside the dead zone, then clamps.
     void follow(int target_x, int target_y);
 
+    // Screen by screen, as in the first Zelda and Faxanadu: the view stays where it is until the target
+    // leaves it, then moves by a whole screen towards it, at once. Where the world is hardly taller than the
+    // view (up to kSlack more), it is not moved up and down at all and shows the bottom.
+    static constexpr int kSlack = 24;
+    void snap_to_screen(int target_x, int target_y);  // the screen of the grid that holds the target
+    bool flip_to(int target_x, int target_y);         // true if the view moved
+
     int x() const { return x_; }
     int y() const { return y_; }
     math::Rect view_rect() const { return math::Rect{x_, y_, view_width_, view_height_}; }

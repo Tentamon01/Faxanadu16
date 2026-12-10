@@ -45,15 +45,13 @@ public:
     void render(Image& target, const FrameInfo& info) override;
 
 private:
-    // A defeated enemy, dissolving where it fell.
-    struct Fallen {
-        std::string sprite;  // key into enemy_art_
-        int cell = 0;
-        int x = 0;  // sprite top-left, world pixels
+    // The small fireball where an enemy was defeated.
+    struct Blast {
+        int x = 0;  // world pixels, the middle
         int y = 0;
-        bool left = false;
+        int radius = 6;
         int age = 0;
-        int life = 24;
+        int life = 12;
     };
 
     // A word rising from where something was gained.
@@ -66,6 +64,7 @@ private:
 
     void reset_camera();
     void follow_player();
+    void enter_screen();  // the view has flipped: this screen's enemies appear afresh
     void open_editor(SceneCommands& commands);
     bool save_hero_sheet(const HeroSheet& sheet, bool restart, std::string& error);
     void refresh_hero_art();
@@ -84,10 +83,9 @@ private:
     void draw_light(Image& target) const;
     void show_events();   // sparks and the like for what the battle did this tick
     void age_effects();   // spell trails, a boss's embers, dissolving bodies
-    void fall(const Enemy& enemy);
-    void draw_fallen(Image& target) const;
     void draw_boss_bar(Image& target) const;
     void draw_floating(Image& target) const;
+    void draw_blasts(Image& target) const;
     Color spell_light(int shot) const;
 
     int view_width_;
@@ -111,8 +109,8 @@ private:
     std::string saved_map_;  // the church that last wrote the book; empty: none yet
     Battle battle_;
     std::map<std::string, SpriteSheetAsset> enemy_art_;  // by sheet path
-    std::vector<Fallen> fallen_;
     std::vector<Floating> floating_;
+    std::vector<Blast> blasts_;
     math::Rng effects_rng_{9001};  // for looks only, never the game's dice
     bool show_boxes_ = false;
     bool boss_raged_ = false;      // the second phase has been announced

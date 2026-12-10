@@ -184,7 +184,7 @@ One enemy type. Example: `content/test/enemies/grunt.json`; the game's own are i
 - `body_width`, `body_height` (optional, 0..256): what blows and the hero touch, standing on the middle of the bottom of `box`; 0 means the box itself.
 - `sprite` (optional): path, relative to the enemy file, of a sprite sheet with `move` and `attack` clips. Sprites face right; each cell is centred on the collision box with the bottom edges aligned. In the world, optional `windup` and `hurt` clips play during those states (without `windup`, the attack pose flickers as the warning); `windup`, `attack` and `hurt` start when the state does.
 - `experience` and `gold` (optional, 0..99999): awarded when the player defeats the enemy.
-- `drop` (optional item id) and `drop_chance_pct` (0..100): the item the enemy may leave behind.
+- `bread_chance_pct` (optional, 0..100): the chance that a loaf of bread is left beside the coins (`gold`). The loaf restores 10 to 15 percent of the hero's hit points when touched. `drop` (an item id) and `drop_chance_pct` are used only by the combat test scene.
 - `boss` (true or false, default false). A boss may set `phase2_hp` (phase 2 starts at or below this many hit points; 0 means none), `phase2_speed_pct` (default 100) and `phase2_attack_bonus` (default 0). `phase2_hp` on a non-boss is an error.
 
 ## Encounter: `faxanadu.encounter`

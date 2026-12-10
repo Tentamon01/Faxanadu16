@@ -15,11 +15,15 @@
 
 namespace fax {
 
-// A dropped item lying in the world.
+// What a defeated enemy leaves: coins (the enemy's gold) and, from some, a loaf of bread. Nothing else.
+enum class PickupKind : std::uint8_t { Coin, Bread };
+
 struct Pickup {
     Pos pos;
     math::Coord vy = 0;
-    std::string item;
+    PickupKind kind = PickupKind::Coin;
+    int amount = 0;  // Coin: gold. Bread: percent of the hit point maximum it restores
+    int age = 0;     // ticks lying there; it is gone after kLife
 };
 
 // Something that happened during the last update, for the view to show.
@@ -31,7 +35,8 @@ struct BattleEvent {
     int y = 0;
     int enemy = -1;  // EnemyHit and EnemyDefeated: index in enemies()
     int shot = 0;    // SpellImpact: which spell picture
-    std::string item;  // PickupTaken: what was taken
+    std::string item;  // PickupTaken: "coin" or "bread"
+    int amount = 0;    // PickupTaken: gold gained, or hit points restored
 };
 
 // Fighting on one map of the world: the map's enemies, the hero's sword and magic, damage, drops and rewards.
@@ -52,12 +57,19 @@ public:
     static constexpr int kCastDuration = 20;
     static constexpr int kCastRelease = 8;  // the spell leaves the hand this far into the cast
     static constexpr int kHeroHeight = 44;  // of the hero as drawn; the box that walks is shorter
+    static constexpr int kPickupLife = 600;     // a coin or loaf is gone after ten seconds
+    static constexpr int kBreadMinPct = 10;     // a loaf restores 10 to 15 percent of the maximum
+    static constexpr int kBreadMaxPct = 15;
 
     // What can be struck: as wide as the walking box, as tall as the picture.
     static math::Rect hero_body(const PlayerController& player);
     static math::Rect sword_box(const PlayerController& player, int reach);
 
-    void enter(const std::string& map_path, const MapAsset& map);
+    // Enters a map. With a `screen`, only the enemies that start inside it appear.
+    void enter(const std::string& map_path, const MapAsset& map, const math::Rect* screen = nullptr);
+    // The view has moved to another screen of the same map: the enemies there appear afresh (a defeated boss
+    // stays away), and what lay on the old screen, and shots in flight, are gone.
+    void enter_screen(const MapAsset& map, const math::Rect& screen);
 
     // One tick, after the player has moved. `reach` is the equipped weapon's reach in pixels.
     // Attack swings (not in a safe map, where the weapon stays sheathed), Magic casts, Item drinks the first
@@ -79,8 +91,9 @@ public:
 private:
     void hurt(Character& hero, const RpgData& rpg, PlayerController& player, int damage, math::Coord kx,
               math::Coord ky);
-    // Pays for the enemy at this index if it has just been defeated.
+    // Pays for the enemy at this index if it has just been defeated: experience now, coins and bread to pick up.
     void reward(std::size_t enemy, Character& hero);
+    void spawn(const MapAsset& map, const math::Rect* screen);
 
     std::string map_path_;
     bool safe_ = false;  // the map's own

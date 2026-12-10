@@ -1,5 +1,17 @@
 # Changelog
 
+## Screen by screen, and a smaller kind of loot
+
+- The view no longer scrolls. It stays on one screen until the hero walks off its edge, then flips to the next
+  at once, as in the first Zelda and Faxanadu. Going up or down works the same way in tall places.
+- Each screen's enemies appear when it is entered, so going back one screen brings them back. A defeated boss
+  stays away. Coins and bread on the old screen, and shots in flight, are gone.
+- A defeated enemy goes up in a small fireball, not a dissolving body.
+- Enemies never leave items now. They leave coins: their gold lies where they fell and is taken by touch.
+  Some (the grunt, the brute) may also leave a loaf of bread, which restores 10 to 15 percent of the hero's
+  hit points the moment it is touched. Both are gone after ten seconds, blinking at the end.
+- Enemy files take `bread_chance_pct`. `drop` and `drop_chance_pct` remain for the combat test scene only.
+
 ## The church saves the game
 
 - Speaking with the priest writes the hero's progress into the book: rank, experience, gold, hit points, mana,

@@ -1,5 +1,6 @@
 #include "scenes/world_scene.h"
 
+#include <cmath>
 #include <algorithm>
 #include <filesystem>
 #include <format>
@@ -228,14 +229,32 @@ void WorldScene::draw_shots(Image& target) const {
 }
 
 void WorldScene::draw_pickups(Image& target) const {
+    // A loaf of bread, 10 x 6: o outline, c crust, h lit crust, s a score mark.
+    static const char* const kLoaf[6] = {"..oooooo..", ".ohhhcsco.", "ohhcscscco", "occcccccco", ".occcccco.", "..oooooo.."};
+    const auto loaf_colour = [](char key) {
+        switch (key) {
+            case 'o': return Color{82, 46, 34, 255};
+            case 'h': return Color{244, 196, 112, 255};
+            case 's': return Color{140, 80, 42, 255};
+            default: return Color{204, 136, 66, 255};
+        }
+    };
     for (const Pickup& p : battle_.pickups()) {
-        const ItemDef* item = rpg_.find(p.item);
-        if (!item) continue;
-        const int x = math::coord_to_pixels(p.pos.x) + 4 - ui::kIconSize / 2 - camera_.x();
+        if (p.age > Battle::kPickupLife - 120 && p.age / 6 % 2 == 0) continue;  // blinks before it goes
         const int bob = static_cast<int>((ticks_ / 16 + math::coord_to_pixels(p.pos.x) / 8) % 4);
         const int lift = bob == 3 ? 1 : bob;  // 0 1 2 1
-        const int y = math::coord_to_pixels(p.pos.y) + 8 - ui::kIconSize - lift - camera_.y();
-        ui::icon(target, art_, item->icon, x, y);
+        const int x = math::coord_to_pixels(p.pos.x) + 4 - camera_.x();
+        const int y = math::coord_to_pixels(p.pos.y) + 8 - lift - camera_.y();
+        if (p.kind == PickupKind::Coin) {
+            ui::mini_icon(target, art_, ui::Mini::Coin, x - ui::kMiniSize / 2, y - ui::kMiniSize);
+            continue;
+        }
+        for (int row = 0; row < 6; ++row) {
+            for (int column = 0; column < 10; ++column) {
+                if (kLoaf[row][column] == '.') continue;
+                target.set(x - 5 + column, y - 6 + row, loaf_colour(kLoaf[row][column]));
+            }
+        }
     }
 }
 
@@ -298,15 +317,15 @@ void WorldScene::reset_camera() {
     camera_.set_world_size(walker_.map().tilemap.pixel_width(), walker_.map().tilemap.pixel_height());
     camera_.set_dead_zone(math::Rect{view_width_ / 2 - 48, view_height_ / 2 - 32, 96, 64});
     const math::Rect box = walker_.player().box();
-    camera_.snap_to(box.x + box.w / 2, box.y + box.h / 2);
+    camera_.snap_to_screen(box.x + box.w / 2, box.y + box.h / 2);
     seen_changes_ = walker_.map_changes();
     arrival_ticks_ = kArrivalTicks;
     notice_ticks_ = 0;
-    fallen_.clear();
     floating_.clear();
     boss_raged_ = false;
     load_enemy_art();
-    battle_.enter(walker_.map_path(), walker_.map());
+    const math::Rect screen = camera_.view_rect();
+    battle_.enter(walker_.map_path(), walker_.map(), &screen);
     start_ambience();
 }
 
@@ -377,23 +396,6 @@ Color WorldScene::spell_light(int shot) const {
     return shot_light_[static_cast<std::size_t>(std::clamp(shot, 0, static_cast<int>(shot_light_.size()) - 1))];
 }
 
-void WorldScene::fall(const Enemy& enemy) {
-    const auto art = enemy_art_.find(enemy.tuning().sprite);
-    if (art == enemy_art_.end()) return;
-    const AnimationClip* clip = art->second.animations.find("hurt");
-    if (!clip) clip = art->second.animations.find("move");
-    const math::Rect b = enemy.box();
-    Fallen fallen;
-    fallen.sprite = enemy.tuning().sprite;
-    fallen.cell = clip->frames.front().cell;
-    const math::Rect size = art->second.sheet.cell_rect(fallen.cell);
-    fallen.x = b.x + b.w / 2 - size.w / 2;
-    fallen.y = b.bottom() - size.h;
-    fallen.left = enemy.facing_left();
-    fallen.life = enemy.tuning().boss ? 80 : 24;
-    fallen_.push_back(std::move(fallen));
-}
-
 void WorldScene::show_events() {
     const auto spray = [&](int x, int y, int amount, Color color, Color late, bool glow = true) {
         burst(particles_, effects_rng_, x, y, amount, color, late, glow);
@@ -404,16 +406,12 @@ void WorldScene::show_events() {
                 spray(event.x, event.y, 10, Color{255, 250, 214, 255}, Color{255, 164, 56, 255});
                 break;
             case BattleEventKind::EnemyDefeated: {
+                // A small blast where it stood: a flash, embers, a puff of smoke. A boss goes up in a larger one.
                 const Enemy& enemy = battle_.enemies()[static_cast<std::size_t>(event.enemy)];
                 const bool boss = enemy.tuning().boss;
-                spray(event.x, event.y, boss ? 90 : 16, Color{170, 206, 255, 255}, Color{64, 84, 190, 255});
-                spray(event.x, enemy.box().bottom() - 2, boss ? 40 : 10, Color{132, 112, 96, 255},
-                      Color{76, 64, 66, 255}, false);
-                fall(enemy);
-                if (enemy.tuning().gold > 0) {
-                    floating_.push_back(Floating{std::format("+{} gold", enemy.tuning().gold), event.x,
-                                                 enemy.box().y - 14});
-                }
+                blasts_.push_back(Blast{event.x, event.y, boss ? 16 : 7, 0, boss ? 22 : 12});
+                spray(event.x, event.y, boss ? 70 : 8, Color{255, 248, 214, 255}, Color{226, 88, 36, 255});
+                spray(event.x, event.y, boss ? 24 : 4, Color{120, 110, 118, 255}, Color{56, 50, 62, 255}, false);
                 break;
             }
             case BattleEventKind::SpellImpact:
@@ -422,31 +420,36 @@ void WorldScene::show_events() {
             case BattleEventKind::HeroHurt:
                 spray(event.x, event.y, 12, Color{255, 128, 120, 255}, Color{156, 24, 52, 255});
                 break;
-            case BattleEventKind::PickupTaken:
-                if (const ItemDef* item = rpg_.find(event.item)) {
-                    floating_.push_back(Floating{item->name, event.x, event.y - 40});
+            case BattleEventKind::PickupTaken: {
+                const bool bread = event.item == "bread";
+                if (bread ? event.amount > 0 : true) {
+                    floating_.push_back(Floating{bread ? std::format("+{} HP", event.amount)
+                                                       : std::format("+{} gold", event.amount),
+                                                 event.x, event.y - 14});
                 }
-                for (int i = 0; i < 12; ++i) {  // twinkles drifting up
+                const Color glint = bread ? Color{255, 168, 120, 255} : Color{255, 226, 140, 255};
+                for (int i = 0; i < 8; ++i) {  // twinkles drifting up
                     Particle p;
-                    p.x = math::pixels_to_coord(event.x + effects_rng_.range(-7, 7));
-                    p.y = math::pixels_to_coord(event.y + effects_rng_.range(-10, 4));
+                    p.x = math::pixels_to_coord(event.x + effects_rng_.range(-6, 6));
+                    p.y = math::pixels_to_coord(event.y + effects_rng_.range(-8, 4));
                     p.vy = effects_rng_.range(-12, -5);
-                    p.life = effects_rng_.range(24, 40);
-                    p.color = p.late = Color{255, 226, 140, 255};
+                    p.life = effects_rng_.range(20, 32);
+                    p.color = p.late = glint;
                     p.glow = true;
                     p.pulse = effects_rng_.range(10, 18);
                     particles_.emit(p);
                 }
                 break;
+            }
         }
     }
 }
 
 void WorldScene::age_effects() {
-    for (Fallen& f : fallen_) ++f.age;
-    std::erase_if(fallen_, [](const Fallen& f) { return f.age >= f.life; });
     for (Floating& f : floating_) ++f.age;
     std::erase_if(floating_, [](const Floating& f) { return f.age >= kFloatTicks; });
+    for (Blast& b : blasts_) ++b.age;
+    std::erase_if(blasts_, [](const Blast& b) { return b.age >= b.life; });
     const auto speck = [&](int x, int y, math::Coord vx, math::Coord vy, int life, Color color) {
         Particle p;
         p.x = math::pixels_to_coord(x);
@@ -482,15 +485,31 @@ void WorldScene::age_effects() {
     }
 }
 
-void WorldScene::draw_fallen(Image& target) const {
-    for (const Fallen& f : fallen_) {
-        const auto art = enemy_art_.find(f.sprite);
-        if (art == enemy_art_.end()) continue;
-        CellStyle style;
-        style.tint = Color{190, 220, 255, 255};
-        style.mix = std::min(256, 48 + f.age * 208 / f.life);
-        style.hidden = std::max(0, f.age - f.life / 4) * 16 / (f.life - f.life / 4);  // whole at first
-        art->second.sheet.draw_cell_styled(target, f.cell, f.x - camera_.x(), f.y - camera_.y(), f.left, style);
+// A round flash that swells, burns orange and thins to a ring of dark red: a pixel disc per frame.
+void WorldScene::draw_blasts(Image& target) const {
+    for (const Blast& b : blasts_) {
+        const double t = static_cast<double>(b.age) / b.life;
+        const double radius = b.radius * (0.35 + 0.95 * std::sqrt(t)) * (1.0 - 0.25 * t);
+        const int reach = static_cast<int>(radius) + 1;
+        for (int dy = -reach; dy <= reach; ++dy) {
+            for (int dx = -reach; dx <= reach; ++dx) {
+                const double d = std::sqrt(static_cast<double>(dx * dx + dy * dy));
+                if (d > radius) continue;
+                const double edge = d / radius;  // 0 in the middle, 1 at the rim
+                Color colour;
+                if (t < 0.2) {
+                    colour = edge < 0.6 ? Color{255, 252, 230, 255} : Color{255, 222, 120, 255};
+                } else if (t < 0.5) {
+                    colour = edge < 0.4 ? Color{255, 236, 150, 255} : edge < 0.8 ? Color{255, 150, 56, 255}
+                                                                                 : Color{214, 74, 40, 255};
+                } else {
+                    if (edge < 0.55 && (dx + dy) % 2 == 0) continue;  // thinning from the middle, like smoke
+                    colour = edge < 0.8 ? Color{176, 66, 44, 255} : Color{96, 44, 52, 255};
+                    if (t > 0.8 && (dx + dy + b.age) % 3 != 0) continue;
+                }
+                target.set(b.x + dx - camera_.x(), b.y + dy - camera_.y(), colour);
+            }
+        }
     }
 }
 
@@ -521,9 +540,19 @@ void WorldScene::draw_boss_bar(Image& target) const {
     }
 }
 
+// The view stays on its screen until the hero leaves it, then flips to the next, as in the first Zelda.
 void WorldScene::follow_player() {
     const math::Rect box = walker_.player().box();
-    camera_.follow(box.x + box.w / 2, box.y + box.h / 2);
+    if (camera_.flip_to(box.x + box.w / 2, box.y + box.h / 2)) enter_screen();
+}
+
+// What the screen holds is created afresh each time it is entered, so that its enemies are back.
+void WorldScene::enter_screen() {
+    floating_.clear();
+    blasts_.clear();
+    boss_raged_ = false;
+    const math::Rect screen = camera_.view_rect();
+    battle_.enter_screen(walker_.map(), screen);
 }
 
 void WorldScene::open_editor(SceneCommands& commands) {
@@ -729,7 +758,7 @@ void WorldScene::render(Image& target, const FrameInfo&) {
 
     draw_pickups(target);
     draw_enemies(target, false);
-    draw_fallen(target);
+    draw_blasts(target);
     draw_shots(target);
 
     const math::Rect body = walker_.player().box();
