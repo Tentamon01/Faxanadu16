@@ -1,7 +1,7 @@
 // Faxanadu Enhanced – PC entry point (Milestone 1).
 //
 // Usage:
-//   faxanadu.exe [--config <path>] [--map <map json>] [--screenshot <png path>] [--frames <n>]
+//   faxanadu.exe [--new] [--config <path>] [--map <map json>] [--screenshot <png path>] [--frames <n>]
 //
 // --screenshot with --frames runs a fixed number of frames, saves the internal
 // framebuffer as a PNG, and exits. This is how rendering is verified without a display.
@@ -32,6 +32,7 @@ struct CommandLine {
     std::string start_scene = "combat";  // world | combat | platformer | scroll | pattern | box | showcase[-old]
     std::string map = "content/world/maps/town.json";  // --map: where the world scene starts
     bool debug_overlay = false;          // --debug: start with the F1 overlay on
+    bool new_game = false;               // --new: ignore the saved game (the church still writes a new one)
     fax::RunOptions run;
 };
 
@@ -45,6 +46,8 @@ bool parse_arguments(int argc, char** argv, CommandLine& out) {
             out.start_scene = argv[++i];
         } else if (arg == "--map" && has_value) {
             out.map = argv[++i];
+        } else if (arg == "--new") {
+            out.new_game = true;
         } else if (arg == "--debug") {
             out.debug_overlay = true;
         } else if (arg == "--screenshot" && has_value) {
@@ -105,7 +108,7 @@ int main(int argc, char** argv) {
         } else if (cli.start_scene == "world") {
             scene = std::make_unique<fax::game::WorldScene>(config.render.internal_width,
                                                             config.render.internal_height, cli.map, &platform, &platform,
-                                                            FAX_SOURCE_DIR);
+                                                            FAX_SOURCE_DIR, "config/save.json", !cli.new_game);
         } else if (cli.start_scene == "pattern") {
             scene = std::make_unique<fax::game::PatternScene>();
         } else if (cli.start_scene == "box") {

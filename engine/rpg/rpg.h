@@ -113,6 +113,11 @@ public:
     void revive(const RpgData& data);
     Stats stats(const RpgData& data) const;
 
+    // Puts back saved progress in place of the starting kit. Unknown items are skipped; equipment goes to its
+    // slot by category, in whatever order it is given; a rank past the end is clamped.
+    void restore(const RpgData& data, std::size_t rank, int saved_experience, int saved_gold,
+                 const std::array<std::string, kEquipSlots>& worn, const std::vector<ItemStack>& stacks);
+
     void gain_experience(int amount);
     void restore_all(const RpgData& data);
     // Full hit points and mana for `fee` gold. Nothing is charged if nothing is missing.

@@ -90,6 +90,29 @@ bool Character::rank_up(const RpgData& data) {
     return true;
 }
 
+void Character::restore(const RpgData& data, std::size_t rank, int saved_experience, int saved_gold,
+                        const std::array<std::string, kEquipSlots>& worn, const std::vector<ItemStack>& stacks) {
+    rank_ = data.ranks.empty() ? 0 : std::min(rank, data.ranks.size() - 1);
+    experience = saved_experience;
+    gold = saved_gold;
+    equipment_ = {};
+    for (const std::string& id : worn) {
+        const ItemDef* item = data.find(id);
+        if (item && item->category != ItemCategory::Consumable) {
+            equipment_[static_cast<std::size_t>(item->category)] = id;
+        }
+    }
+    inventory = Inventory{};
+    for (const ItemStack& stack : stacks) {
+        const ItemDef* item = data.find(stack.id);
+        if (!item) continue;
+        for (int i = 0; i < stack.count; ++i) {
+            if (!inventory.add(*item)) break;
+        }
+    }
+    refresh_maximums(data);
+}
+
 void Character::revive(const RpgData& data) {
     if (!data.ranks.empty()) gold = data.ranks[rank_index(data)].gold;
     restore_all(data);

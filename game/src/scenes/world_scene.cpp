@@ -98,12 +98,14 @@ const char* clip_name(PlayerState state) {
 }  // namespace
 
 WorldScene::WorldScene(int view_width, int view_height, const std::string& start_map,
-                       KeyboardSetup* keyboard, EditorDevice* editor, std::string source_dir)
+                       KeyboardSetup* keyboard, EditorDevice* editor, std::string source_dir,
+                       std::string save_path, bool continue_game)
     : view_width_(view_width),
       view_height_(view_height),
       keyboard_(keyboard),
       editor_(editor),
       source_dir_(std::move(source_dir)),
+      save_path_(std::move(save_path)),
       walker_(load_tuning_or_throw()) {
     start_map_ = start_map;
     std::string error;
@@ -121,6 +123,16 @@ WorldScene::WorldScene(int view_width, int view_height, const std::string& start
     if (!walker_.start(start_map, error)) throw std::runtime_error(error);
     if (!load_rpg_data(kRpgPath, rpg_, error)) throw std::runtime_error(error);
     character_ = Character(rpg_);
+    if (continue_game && !save_path_.empty()) {
+        SaveGame saved;
+        std::string unused;
+        if (read_save(save_path_, saved, unused) && walker_.start(saved.map, unused)) {
+            apply_save(saved, rpg_, character_);
+            saved_map_ = saved.map;
+        } else if (!walker_.start(start_map, error)) {  // a failed start may have left the walker half set
+            throw std::runtime_error(error);
+        }
+    }
     refresh_hero_art();
     anim_.play(look_.base.animations.find("idle"));
     reset_camera();
@@ -560,7 +572,16 @@ void WorldScene::meet_priest() {
                       ? std::format("{} more experience is needed.", rpg_.ranks[next].experience - character_.experience)
                       : std::string("There is no higher rank.");
     }
-    notice_ticks_ = 180;
+    if (!save_path_.empty()) {
+        std::string error;
+        if (write_save(save_path_, capture_save(character_, rpg_, walker_.map_path()), error)) {
+            saved_map_ = walker_.map_path();
+            notice_ = "Your journey is written. " + notice_;
+        } else {
+            notice_ = "The book could not be written.";
+        }
+    }
+    notice_ticks_ = 240;
 }
 
 void WorldScene::draw_boxes(Image& target) const {
@@ -639,9 +660,9 @@ void WorldScene::update(const InputState& input, SceneCommands& commands) {
         show_events();
         if (!character_.hp.alive()) {
             character_.revive(rpg_);
-            if (!walker_.start(start_map_, error)) throw std::runtime_error(error);
+            if (!walker_.start(saved_map_.empty() ? start_map_ : saved_map_, error)) throw std::runtime_error(error);
             reset_camera();
-            notice_ = "You fell. You wake in town.";
+            notice_ = saved_map_.empty() ? "You fell. You wake in town." : "You fell. You wake in the church.";
             notice_ticks_ = 180;
         }
     }

@@ -4,6 +4,12 @@ Status as of the Milestone 6 redraw. Items are removed when fixed; new items go 
 
 ## Open
 
+0000000000000. **Saving**
+   - One book only, and only the priest writes it. The map's fallen enemies, picked-up items and opened doors are
+     not saved: the world is as it is on entering.
+   - Checked by unit tests and by headless pictures (write, then continue); not played in a live window.
+   - There is no title screen, so continuing is automatic.
+
 000000000000. **Mixed art styles among the townsfolk**
    - The storekeeper, innkeeper, barkeep, elder and the woman in town still have the earlier hand-drawn bodies and
      faces; the other seven use the new generated references. They need reference pictures too.

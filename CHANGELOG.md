@@ -1,5 +1,17 @@
 # Changelog
 
+## The church saves the game
+
+- Speaking with the priest writes the hero's progress into the book: rank, experience, gold, hit points, mana,
+  what is worn and what is carried. The message now begins "Your journey is written."
+- Starting the game continues from the book, in the church that wrote it. `--new` starts afresh; the next
+  visit to a priest writes over the old book.
+- After a fall, the hero wakes in the church that last wrote the book (in town, if none yet).
+- The book is `config/save.json` beside the program, written to a temporary file first so that a crash cannot
+  leave half a book. It survives changes to the game's data: unknown items are dropped and a rank past the end
+  is clamped.
+- `faxanadu_shots <map> --save <file> ...` tries it without a window.
+
 ## New faces and bodies for seven townsfolk
 
 - The weapon smith, herbalist, mage, priest, armorer, the young man in the hat and the youth now have a new face

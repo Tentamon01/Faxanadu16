@@ -8,7 +8,6 @@
 //   U30 D30 L30 R30 J30   hold up, down, left, right or jump for that many ticks
 //   _20                   wait 20 ticks
 //   >picture.png          save what is on screen
-#include <cstdlib>
 #include <format>
 #include <memory>
 #include <optional>
@@ -77,14 +76,22 @@ public:
 
 int main(int argc, char** argv) {
     if (argc < 3) {
-        fax::log::error("usage: faxanadu_shots <map.json> <step>...");
+        fax::log::error("usage: faxanadu_shots <map.json> [--save <file>] <step>...");
         return 2;
+    }
+    // "--save <file>" right after the map lets the church write and read a book, to try saving.
+    std::string save_path;
+    int first_step = 2;
+    if (std::string_view{argv[2]} == "--save" && argc > 3) {
+        save_path = argv[3];
+        first_step = 4;
     }
     try {
         NoKeyboard keyboard;
         Mouse mouse;
         fax::SceneStack stack;
-        stack.push(std::make_unique<fax::game::WorldScene>(kWidth, kHeight, argv[1], &keyboard, &mouse));
+        stack.push(std::make_unique<fax::game::WorldScene>(kWidth, kHeight, argv[1], &keyboard, &mouse, std::string{},
+                                                          save_path));
         long long ticks = 0;
         const auto tick = [&](std::uint32_t held, std::uint32_t pressed) {
             fax::SceneCommands commands;
@@ -92,7 +99,7 @@ int main(int argc, char** argv) {
             stack.apply(commands);
             ++ticks;
         };
-        for (int i = 2; i < argc; ++i) {
+        for (int i = first_step; i < argc; ++i) {
             const std::string step = argv[i];
             if (step.empty()) continue;
             if (step[0] == '>') {

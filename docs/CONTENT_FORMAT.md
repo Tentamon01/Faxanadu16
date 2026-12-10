@@ -212,6 +212,12 @@ Example: `content/test/rpg/rpg.json`.
 - `shop`: item ids for sale. `sell_percent`: share of the price paid when selling.
 - `start`: `equipment` (item ids) and `items` (item ids).
 
+## Save: `faxanadu.save`
+
+Written to `config/save.json` when the hero speaks with a priest (an NPC with `"service": "rank"`). Fields:
+`map` (the church to wake in), `rank` (index), `experience`, `gold`, `hp`, `mana`, `equipment` (item ids) and
+`items` (`id` and `count`). Unknown ids are dropped and a rank past the end is clamped when it is read.
+
 ## Interface pictures
 
 `content/world/ui` (painted by `tools/art/build_ui.py`) holds the pictures the interface is drawn with. Pixels

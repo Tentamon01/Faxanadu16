@@ -43,6 +43,7 @@ add_library(faxanadu_engine STATIC
     engine/resources/content_loader.cpp
     engine/rpg/rpg.cpp
     engine/rpg/hero_edit.cpp
+    engine/rpg/save_game.cpp
     engine/resources/image_cache.cpp
     engine/resources/image_io.cpp
     engine/resources/stb_impl.cpp
@@ -132,6 +133,7 @@ add_executable(faxanadu_tests
     tests/unit/enemy_tests.cpp
     tests/unit/gameplay_tests.cpp
     tests/unit/hero_edit_tests.cpp
+    tests/unit/save_game_tests.cpp
     tests/unit/key_binding_tests.cpp
     tests/unit/gfx_tests.cpp
     tests/unit/graphics2_tests.cpp

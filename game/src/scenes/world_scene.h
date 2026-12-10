@@ -14,6 +14,7 @@
 #include "resources/content_loader.h"
 #include "rpg/hero_edit.h"
 #include "rpg/rpg.h"
+#include "rpg/save_game.h"
 #include "world/area_walker.h"
 
 namespace fax::game {
@@ -35,7 +36,9 @@ public:
     WorldScene(int view_width, int view_height, const std::string& start_map = "content/world/maps/town.json",
                KeyboardSetup* keyboard = nullptr,  // without one the keys cannot be changed
                EditorDevice* editor = nullptr,    // without one there is no editor
-               std::string source_dir = {});      // the project folder, so that edits outlive a rebuild
+               std::string source_dir = {},       // the project folder, so that edits outlive a rebuild
+               std::string save_path = {},        // where the church writes the book; empty: no saving
+               bool continue_game = true);        // wake at the saved church when there is a save
 
     const char* name() const override { return "world"; }
     void update(const InputState& input, SceneCommands& commands) override;
@@ -104,6 +107,8 @@ private:
     SpriteSheet hero_behind_;  // on a ladder; never mirrored
     std::string worn_;
     std::string start_map_;
+    std::string save_path_;
+    std::string saved_map_;  // the church that last wrote the book; empty: none yet
     Battle battle_;
     std::map<std::string, SpriteSheetAsset> enemy_art_;  // by sheet path
     std::vector<Fallen> fallen_;
