@@ -457,8 +457,13 @@ PEOPLE = {
 }
 
 
+IMPORTED = {"smith", "herbalist", "mage", "priest", "child", "armorer", "man"}   # see import_reference.py
+
+
 def main():
     for who, spec in PEOPLE.items():
+        if who in IMPORTED:
+            continue
         spec = dict(spec, who=who)
         sheet = Canvas(32 * 8, 48)
         colours = palette(spec)

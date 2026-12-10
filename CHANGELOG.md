@@ -1,5 +1,14 @@
 # Changelog
 
+## New faces and bodies for seven townsfolk
+
+- The weapon smith, herbalist, mage, priest, armorer, the young man in the hat and the youth now have a new face
+  portrait and a matching body. Both come from reference pictures made with an image generator, turned into
+  real pixel art by `tools/art/import_reference.py`: a pixel grid, one palette of 14 to 19 colours each, a
+  clean dark outline, no stray pixels.
+- The portraits have their own dark backdrop. The bodies keep the eight pictures of breathing, a step and a pause.
+- `build_people.py` and `build_portraits.py` skip these seven, so rerunning them leaves the new art alone.
+
 ## Ranks, momentum, committed jumps, casting
 
 - A rank is taken by talking to the priest in the church, once there is enough experience. It shortens the
