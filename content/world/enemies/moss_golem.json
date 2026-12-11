@@ -1,0 +1,75 @@
+{
+ "schema": "faxanadu.enemy",
+ "version": 1,
+ "behaviour": "walker",
+ "name": "Moss Golem",
+ "sprite": "../spritesheets/moss_golem.json",
+ "box": {
+  "offset_x": 0,
+  "offset_y": 0,
+  "width": 36,
+  "height": 40
+ },
+ "hitbox": {
+  "offset_x": 26,
+  "offset_y": 8,
+  "width": 24,
+  "height": 26
+ },
+ "gravity": 10,
+ "max_fall_speed": 200,
+ "hurt_ticks": 12,
+ "invuln_ticks": 18,
+ "knockback_x": 48,
+ "knockback_y": -48,
+ "experience": 500,
+ "gold": 120,
+ "bread_chance_pct": 100,
+ "body_width": 48,
+ "body_height": 50,
+ "max_hp": 28,
+ "defence": 2,
+ "attack_power": 4,
+ "contact_damage": 2,
+ "patrol_speed": 8,
+ "chase_speed": 16,
+ "aggro_range": 220,
+ "attack_range": 40,
+ "windup_ticks": 36,
+ "attack_ticks": 14,
+ "recover_ticks": 40,
+ "armoured": true,
+ "shot_size": 8,
+ "shot_ticks": 120,
+ "moves": [
+  {
+   "name": "slam",
+   "kind": "strike",
+   "windup": 36,
+   "active": 14,
+   "recover": 40,
+   "max_range": 56
+  },
+  {
+   "name": "quake",
+   "kind": "wave",
+   "windup": 32,
+   "active": 6,
+   "recover": 50,
+   "min_range": 40,
+   "speed": 44
+  },
+  {
+   "name": "leap",
+   "kind": "leap",
+   "windup": 28,
+   "active": 70,
+   "recover": 40,
+   "min_range": 60,
+   "max_range": 170,
+   "speed": 40,
+   "lift": 110,
+   "damage_bonus": 1
+  }
+ ]
+}

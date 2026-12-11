@@ -1,5 +1,14 @@
 # Changelog
 
+## Root caves enemies
+
+- Six new enemies drawn in code (`tools/art/build_roots_enemies.py`): Moss Beetle (walker), Spore Pod (shooter that
+  lobs spores and backs away), Bramble Hopper (hopper), Tusk Boar (charger), Glow Moth (a swooper, the bat
+  recoloured) and the Moss Golem, a mini-boss (armoured; slam, a quake along the floor, and a leap).
+- They are placed through the three levels of the root caves, with the golem on the middle level and the
+  Guardian still at the top.
+- Still to come for the Roots set: two more ordinary enemies, two more mini-bosses, and a death animation for all.
+
 ## Bestiary viewer and rules
 
 - `faxanadu --scene bestiary` shows every enemy file against a flat floor with a stand-in for the hero. Left and

@@ -1,0 +1,42 @@
+{
+ "schema": "faxanadu.enemy",
+ "version": 1,
+ "behaviour": "hopper",
+ "name": "Bramble Hopper",
+ "sprite": "../spritesheets/bramble_hopper.json",
+ "box": {
+  "offset_x": 0,
+  "offset_y": 0,
+  "width": 18,
+  "height": 14
+ },
+ "hitbox": {
+  "offset_x": 10,
+  "offset_y": 2,
+  "width": 8,
+  "height": 8
+ },
+ "gravity": 10,
+ "max_fall_speed": 200,
+ "hurt_ticks": 12,
+ "invuln_ticks": 18,
+ "knockback_x": 40,
+ "knockback_y": -48,
+ "experience": 120,
+ "gold": 14,
+ "body_width": 22,
+ "body_height": 18,
+ "max_hp": 3,
+ "defence": 0,
+ "attack_power": 2,
+ "contact_damage": 2,
+ "patrol_speed": 14,
+ "chase_speed": 30,
+ "aggro_range": 150,
+ "attack_range": 16,
+ "windup_ticks": 16,
+ "attack_ticks": 6,
+ "recover_ticks": 30,
+ "hop_speed": 112,
+ "hop_ticks": 45
+}

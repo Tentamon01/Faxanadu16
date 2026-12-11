@@ -1,0 +1,41 @@
+{
+ "schema": "faxanadu.enemy",
+ "version": 1,
+ "behaviour": "swooper",
+ "name": "Glow Moth",
+ "sprite": "../spritesheets/glow_moth.json",
+ "box": {
+  "offset_x": 2,
+  "offset_y": 2,
+  "width": 8,
+  "height": 6
+ },
+ "hitbox": {
+  "offset_x": 0,
+  "offset_y": 6,
+  "width": 8,
+  "height": 4
+ },
+ "experience": 170,
+ "gold": 12,
+ "body_width": 20,
+ "body_height": 14,
+ "max_hp": 2,
+ "defence": 0,
+ "attack_power": 2,
+ "contact_damage": 1,
+ "patrol_speed": 20,
+ "chase_speed": 18,
+ "gravity": 0,
+ "max_fall_speed": 200,
+ "aggro_range": 150,
+ "attack_range": 70,
+ "windup_ticks": 24,
+ "attack_ticks": 60,
+ "recover_ticks": 50,
+ "hurt_ticks": 10,
+ "invuln_ticks": 16,
+ "knockback_x": 32,
+ "knockback_y": -24,
+ "swoop_speed": 60
+}

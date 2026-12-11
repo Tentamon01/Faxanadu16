@@ -1,0 +1,41 @@
+{
+ "schema": "faxanadu.enemy",
+ "version": 1,
+ "behaviour": "walker",
+ "name": "Moss Beetle",
+ "sprite": "../spritesheets/moss_beetle.json",
+ "box": {
+  "offset_x": 0,
+  "offset_y": 0,
+  "width": 20,
+  "height": 10
+ },
+ "hitbox": {
+  "offset_x": 16,
+  "offset_y": 0,
+  "width": 10,
+  "height": 8
+ },
+ "gravity": 10,
+ "max_fall_speed": 200,
+ "hurt_ticks": 12,
+ "invuln_ticks": 18,
+ "knockback_x": 40,
+ "knockback_y": -48,
+ "experience": 80,
+ "gold": 8,
+ "bread_chance_pct": 10,
+ "body_width": 22,
+ "body_height": 12,
+ "max_hp": 3,
+ "defence": 1,
+ "attack_power": 2,
+ "contact_damage": 1,
+ "patrol_speed": 10,
+ "chase_speed": 20,
+ "aggro_range": 100,
+ "attack_range": 10,
+ "windup_ticks": 20,
+ "attack_ticks": 8,
+ "recover_ticks": 30
+}
