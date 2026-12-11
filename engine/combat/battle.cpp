@@ -51,8 +51,9 @@ void Battle::spawn(const MapAsset& map, const math::Rect* screen) {
         // Never at the edge of a screen, where the hero arrives: it would be struck at once.
         int x = at.x;
         if (screen) {
-            const int lo = screen->x + kScreenEdgeMargin;
-            const int hi = screen->right() - kScreenEdgeMargin - at.enemy.box.width;
+            const BoxShape& box = at.enemy.box;  // the margin is kept by the collision box, not its origin
+            const int lo = screen->x + kScreenEdgeMargin - box.offset_x;
+            const int hi = screen->right() - kScreenEdgeMargin - box.offset_x - box.width;
             if (lo <= hi) x = std::clamp(x, lo, hi);
         }
         enemies_.emplace_back(at.enemy, x, at.y);
