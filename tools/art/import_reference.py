@@ -262,6 +262,27 @@ def body_sheet(img, column, who, out_dir):
     sheet.save("npc_" + who, limit=15, folder=out_dir)
 
 
+def mode_resize(figure, width, height):
+    """Each new pixel takes the most common colour of the block it covers: crisp where the source is already
+    pixel art on a coarse grid, where averaging would smear small details such as eyes and cap brims."""
+    sx, sy = figure.width / width, figure.height / height
+    src = figure.load()
+    out = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    dst = out.load()
+    for y in range(height):
+        for x in range(width):
+            x0, x1 = int(x * sx), max(int(x * sx) + 1, int((x + 1) * sx))
+            y0, y1 = int(y * sy), max(int(y * sy) + 1, int((y + 1) * sy))
+            block = [src[i, j] for j in range(y0, min(y1, figure.height)) for i in range(x0, min(x1, figure.width))]
+            solid = [c[:3] for c in block if c[3] >= 128]
+            if len(solid) * 2 >= len(block) and solid:
+                dst[x, y] = Counter((c[0] // 12, c[1] // 12, c[2] // 12) for c in solid).most_common(1)[0][0] + (0,)
+                best = Counter((c[0] // 12, c[1] // 12, c[2] // 12) for c in solid).most_common(1)[0][0]
+                mean = [c for c in solid if (c[0] // 12, c[1] // 12, c[2] // 12) == best]
+                dst[x, y] = tuple(sum(c[k] for c in mean) // len(mean) for k in range(3)) + (255,)
+    return out
+
+
 STRIP_FACES = (10, 195)     # rows of the strip sheet: faces, then (below their labels) the standing bodies
 STRIP_BODIES = (232, 445)
 
@@ -272,19 +293,22 @@ def strip_sheet(img, names, out_dir):
     for who, box in zip(names, boxes(*STRIP_FACES)):
         if who != "-":
             face_picture(img, box).save("face_" + who, limit=22, folder=out_dir)
-    figures = [cut(img, box, tolerance=70) for box in boxes(*STRIP_BODIES)]
+    figures = [cut(img, box, tolerance=20) for box in boxes(*STRIP_BODIES)]   # dark hair is close to the backdrop
     scale = min(0.39, 46 / max(f.height for f in figures), 30 / max(f.width for f in figures))
     for who, figure in zip(names, figures):
         if who == "-":
             continue
-        small = figure.resize((max(1, round(figure.width * scale)), max(1, round(figure.height * scale))), Image.BOX)
+        small = mode_resize(figure, max(1, round(figure.width * scale)), max(1, round(figure.height * scale)))
         pixels, _ = clean(small, 13)
         pixels = darken_rim(pixels)
         cell = {}
         ox, oy = (32 - small.width) // 2, 47 - small.height
         for (x, y), colour in pixels.items():
             cell[(x + ox, y + oy)] = colour
-        cell = drop_specks(cell)
+        # The sheet draws its own dark rim; drop it so the one outline added below is not a double ring.
+        rim = {at for at, c in cell.items() if sum(c) < 150 and
+               any((at[0] + dx, at[1] + dy) not in cell for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))}
+        cell = drop_specks({at: c for at, c in cell.items() if at not in rim})
         for at, colour in outline(cell).items():
             if 0 <= at[0] < 32 and 0 <= at[1] < 48:
                 cell[at] = colour
