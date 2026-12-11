@@ -14,7 +14,8 @@ rebuilds the town, forest, root caves and houses from scratch; do not run it ove
 # a comment
 name = Mossy Hollow          # shown in the game
 file = mossy_hollow          # the map file it writes
-theme = caves                # "caves" or "forest"
+theme = caves                # "caves", "forest" or "dungeon"
+biome = crown                # optional: roots (default), lower_trunk, branches, high_boughs, crown
 spawn = 44 12                # column and floor row where the hero appears
 
 [grid]
@@ -32,6 +33,8 @@ one object per line
 - A floor is a row of solid cells with air above. The caves theme finds floors and ladders on its own.
 - The forest theme treats the unbroken solid rows at the bottom as the road (turf and soil); every other solid cell
   is a mossy bank. It scatters plants and glowing mushrooms, and adds the night sky, mountains and mist.
+- The dungeon theme is the forest tiles walled in: hall backdrops, dim light, dust or motes. It is for
+  interiors; torches (`torch`) light it. See DUNGEON_DESIGN.md.
 - A map with a layout is only ever written from it: `gen_world_maps.py` skips those maps.
 - Rows 0 to 5 above the highest floor are dressed as rock overhead, out of reach, like the root caves.
 

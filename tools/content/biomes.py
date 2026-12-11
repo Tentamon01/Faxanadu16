@@ -7,6 +7,7 @@ stone and air (sky, water, distance).
 
 BIOMES = {
     "roots": {
+        "weather_dungeon": ["dust"],
         "title": "Roots",
         "weather_forest": ["fireflies", "leaves"],
         "weather_caves": ["spores"],
@@ -14,6 +15,7 @@ BIOMES = {
         "torch": (255, 168, 92), "crystal": (112, 200, 255), "fungus": (186, 132, 255), "glow": (92, 196, 204),
     },
     "lower_trunk": {
+        "weather_dungeon": ["rain", "spores"],
         "title": "Lower trunk: flooded galleries inside the great trunk",
         "weather_forest": ["motes", "rain"],
         "weather_caves": ["rain", "spores"],
@@ -27,6 +29,7 @@ BIOMES = {
         },
     },
     "branches": {
+        "weather_dungeon": ["dust", "gusts"],
         "title": "Branches: wind, cliffs and bridges under a dusk sky",
         "weather_forest": ["gusts", "leaves"],
         "weather_caves": ["dust", "gusts"],
@@ -40,6 +43,7 @@ BIOMES = {
         },
     },
     "high_boughs": {
+        "weather_dungeon": ["snow"],
         "title": "High boughs: snow, frost and a haunted wood",
         "weather_forest": ["snow", "gusts"],
         "weather_caves": ["snow", "spores"],
@@ -53,6 +57,7 @@ BIOMES = {
         },
     },
     "crown": {
+        "weather_dungeon": ["motes", "dust"],
         "title": "Crown: the ancient settlement and the last stronghold, gold and violet",
         "weather_forest": ["motes", "gusts"],
         "weather_caves": ["motes", "dust"],

@@ -19,7 +19,7 @@ TILE = g.TILE
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SCREEN_W, SCREEN_H = 24, 14
 CELLS = {"#": (g.EARTH, 1), ".": (0, 0), "H": (g.LADDER, 3), "=": (g.LEDGE, 2)}
-THEMES = {"caves": "#.H", "forest": "#.H="}
+THEMES = {"caves": "#.H", "forest": "#.H=", "dungeon": "#.H="}
 
 
 class LayoutError(Exception):
@@ -96,7 +96,7 @@ FOREST_BACKGROUNDS = [("forest_far", 1, 5, 70, {}), ("forest_mist", 1, 3, 100, {
                       ("forest_front", 5, 4, 162, {"front": True})]
 
 
-def dress_forest(m, grid, width, height, biome="roots"):
+def dress_forest(m, grid, width, height, biome="roots", indoor=False):
     """Turf, banks, logs, vines, plants and glowing mushrooms. What is solid stays as written."""
     rng = random.Random(5)
     ground = height
@@ -137,11 +137,18 @@ def dress_forest(m, grid, width, height, biome="roots"):
                 m.tiles[(y - 1) * width + x] = plant
                 if plant == 5:                       # glowing mushrooms light their patch
                     m.light(x * TILE + 8, y * TILE - 6, 38, BIOMES[biome]["glow"], flicker=10, glow=44)
-    if biome in LAYERS:
+    if indoor:                                     # a dungeon: the same tiles, walled in, dim, with hall backdrops
+        m.backgrounds = [{"image": f"../assets/{biome}_{name}.png", "parallax_num": 1, "parallax_den": den,
+                          "parallax_y_num": 1, "parallax_y_den": den, "repeat_x": True, "repeat_y": True, "y": 0}
+                         for name, den in (("hall", 6), ("hall_mid", 3))]
+        m.ambient = BIOMES[biome]["ambient_caves"]
+        m.weather = BIOMES[biome]["weather_dungeon"]
+    elif biome in LAYERS:
         m.backgrounds = [g.layer(n, a, b, yy, **extra) for n, a, b, yy, extra in LAYERS[biome]]
     else:
         m.backgrounds = g.outdoors() + [g.layer(n, a, b, yy, **extra) for n, a, b, yy, extra in FOREST_BACKGROUNDS]
-    m.weather = BIOMES[biome]["weather_forest"]
+    if not indoor:
+        m.weather = BIOMES[biome]["weather_forest"]
     m.tileset = "../tilesets/forest.json" if biome == "roots" else f"../tilesets/forest_{biome}.json"
 
 
@@ -240,8 +247,8 @@ def build(path):
                 raise LayoutError(f"unknown object '{what}'")
         except (ValueError, IndexError) as err:
             raise LayoutError(f"{path}:{number}: bad '{what}' line ({err})")
-    if theme == "forest":
-        dress_forest(m, grid, width, height, biome)
+    if theme in ("forest", "dungeon"):
+        dress_forest(m, grid, width, height, biome, indoor=(theme == "dungeon"))
     m.save(head["file"])
     out = g.OUT / (head["file"] + ".json")
     doc = json.loads(out.read_text(encoding="utf-8"))

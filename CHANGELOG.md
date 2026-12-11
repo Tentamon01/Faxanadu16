@@ -1,5 +1,13 @@
 # Changelog
 
+## Dungeons (first pass)
+
+- A dungeon theme for the layout tool, in all five biomes, with hall backdrops (brick walls, arched niches, pillars).
+- Five sample dungeons of 3 x 3 screens, planned from studying classic castle levels (`docs/DUNGEON_DESIGN.md`):
+  Root Barrow, Sunken Galleries, Windwatch Keep, Frost Hall, Gilded Vault. Not reachable from the world yet.
+- Not done: dungeon-only tile art, keys and locked doors, switches, hazards; the caves of the new biomes are
+  still recolours.
+
 ## Biomes
 
 - Five biomes (roots, lower trunk, branches, high boughs, crown). The four new ones have **hand-drawn outdoor art**:
