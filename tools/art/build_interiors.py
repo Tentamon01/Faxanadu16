@@ -549,14 +549,15 @@ class Room:
 
     def chair(self, x, floor=FLOOR, facing=1):
         def draw(p, ox, oy):
-            back = ox if facing > 0 else ox + 11
-            self.block(p, back, oy, 4, 34, W2, W3, W1)
+            # About half the hero's height: a seat 12 pixels up and a back 26 pixels tall.
+            back = ox if facing > 0 else ox + 8
+            self.block(p, back, oy, 4, 26, W2, W3, W1)
             p.rect(back, oy + 2, 4, 3, W3)
-            self.block(p, ox, oy + 19, 15, 4, W3, P3, W1)
-            p.rect(ox + (11 if facing > 0 else 1), oy + 23, 3, 11, W2)
-            p.rect(ox + (1 if facing > 0 else 4), oy + 15, 10, 4, self.light)
-            p.rect(ox + (1 if facing > 0 else 4), oy + 18, 10, 1, self.dark)
-        self.piece(x, floor - 34, 15, 34, draw)
+            self.block(p, ox, oy + 17, 12, 3, W3, P3, W1)
+            p.rect(ox + (8 if facing > 0 else 1), oy + 20, 3, 6, W2)
+            p.rect(ox + (1 if facing > 0 else 4), oy + 14, 7, 3, self.light)
+            p.rect(ox + (1 if facing > 0 else 4), oy + 16, 7, 1, self.dark)
+        self.piece(x, floor - 26, 12, 26, draw)
 
     def mug(self, x, y):
         def draw(p, ox, oy):
@@ -1154,12 +1155,12 @@ def church():
     r.lamp(274, 66, 74, WARM, 6, 60)
     for x in (114, 164):                                          # pews
         def pew(p, ox, oy):
-            r.block(p, ox, oy, 7, 44, W2, W3, W1)
-            p.disc(ox + 3, oy, 3.5, W3)
-            r.block(p, ox + 6, oy + 22, 34, 6, W3, P3, W1)
-            r.block(p, ox + 32, oy + 28, 5, 16, W2, W3, W1)
-            p.rect(ox + 6, oy + 8, 4, 14, W1)
-        r.piece(x, FLOOR - 44, 40, 44, pew)
+            r.block(p, ox, oy, 5, 27, W2, W3, W1)                 # a pew: back 27 tall, seat 12 up, 30 long
+            p.disc(ox + 2, oy, 2.5, W3)
+            r.block(p, ox + 4, oy + 14, 26, 4, W3, P3, W1)
+            r.block(p, ox + 25, oy + 18, 4, 9, W2, W3, W1)
+            p.rect(ox + 4, oy + 6, 3, 8, W1)
+        r.piece(x, FLOOR - 27, 30, 27, pew)
 
     def altar(p, ox, oy):
         r.block(p, ox, oy, 62, 7, S4, P3, S2)

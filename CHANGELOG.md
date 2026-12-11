@@ -1,5 +1,7 @@
 # Changelog
 
+- Chairs and the church pews are about half the hero's height now (a seat 12 pixels up) instead of as tall as he is.
+
 ## Zones in whole screens
 
 - The view is now 384 x 224, exactly one screen of 24 x 14 tiles (it was 216 tall, which cut a strip off
