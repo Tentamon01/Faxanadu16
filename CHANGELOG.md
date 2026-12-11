@@ -1,5 +1,15 @@
 # Changelog
 
+## Text map layouts and the Mossy Hollow
+
+- Maps can be written as text layouts (`content/world/layouts/*.txt`, format in docs/LAYOUT_FORMAT.md) and built
+  with `tools/content/build_layout.py`. The caves theme is ready: it works out floors and ladders itself and dresses
+  the rock, mushrooms, crystals, torches and light. `gen_world_maps.py` can now be imported without rewriting maps.
+- The first layout is the **Mossy Hollow**: an optional cave off the middle level of the root caves (a new door at
+  its right end), with six enemies and a hermit who runs a magic shop at the bottom.
+- Still missing from the world plan: flags, chests, switches, hidden doors and breakable walls (so the hollow has a
+  shop but no secret yet), a world map screen, and saving the world state.
+
 ## Root caves enemies
 
 - Six new enemies drawn in code (`tools/art/build_roots_enemies.py`): Moss Beetle (walker), Spore Pod (shooter that

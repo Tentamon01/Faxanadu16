@@ -78,7 +78,7 @@ has to come before the content:
 2. **World flags** (the plan's step 3): remember "boss defeated", "door opened", "secret found", "shop
    discovered"; used by dialogue, doors, shops and the map.
 3. **Chests, switches, locked and hidden doors**, and a **breakable wall** collision type for secret rooms.
-4. **Text map layouts**: a map is a small text file (one character per tile, a legend, and a list of doors, people,
+4. **Text map layouts** (done: docs/LAYOUT_FORMAT.md, caves theme): a map is a small text file (one character per tile, a legend, and a list of doors, people,
    enemies and secrets), turned into the map JSON by a tool. Easy to write and to read in a diff, no editor needed.
    `tools/content/gen_world_maps.py` is the start of this; it needs bringing up to date first.
 5. **A world map screen** showing the screens you have visited, with the secrets you found marked.

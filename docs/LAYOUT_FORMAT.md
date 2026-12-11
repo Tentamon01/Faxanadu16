@@ -1,0 +1,46 @@
+# Text map layouts
+
+A map can be written as a small text file and built into the map JSON by a tool. There is no map editor.
+
+    python tools/content/build_layout.py content/world/layouts/mossy_hollow.txt
+
+The tool dresses the map for its theme (rock, roots, mushrooms, crystals, light) and writes
+`content/world/maps/<file>.json`. It only ever writes that one map. (`tools/content/gen_world_maps.py` still
+rebuilds the town, forest, root caves and houses from scratch; do not run it over hand-edited maps.)
+
+## The file
+
+```
+# a comment
+name = Mossy Hollow          # shown in the game
+file = mossy_hollow          # the map file it writes
+theme = caves                # only "caves" so far
+spawn = 44 12                # column and floor row where the hero appears
+
+[grid]
+one line per row, one character per 16-pixel tile
+
+[objects]
+one object per line
+```
+
+## The grid
+
+- `#` solid rock, `.` air, `H` ladder (a ladder's top cell sits in the floor row, as a hole in it).
+- The grid is whole screens: a multiple of 24 columns and 14 rows. The first and last column must be `#`.
+- A floor is a row of solid cells with air above. The theme finds floors and ladders on its own.
+- Rows 0 to 5 above the highest floor are dressed as rock overhead, out of reach, like the root caves.
+
+## Objects
+
+Columns and rows are tile numbers; a *floor row* is the row of the solid cells the thing stands above.
+
+| Line | Meaning |
+|---|---|
+| `door NAME COL FLOORROW TARGETMAP TARGETDOOR LABEL [FACADE]` | A doorway (2 x 3 tiles). The other map needs a door back; a test checks it. |
+| `torch COL FLOORROW` | A standing torch with its light and sparks. |
+| `drip COL ROCKROW FLOORROW` | Water dripping from the rock above to the floor below. |
+| `enemy KIND COL FLOORROW [LIFT]` | An enemy file from `content/world/enemies/` (without `.json`); `LIFT` raises fliers, in pixels. |
+| `npc SPRITE COL FLOORROW SERVICE "TITLE" "LINE" ...` | A person. `SERVICE` is `none`, `heal` or `shop:general`, `shop:weapons`, `shop:armor`, `shop:magic`. The last line is what they say when talked to again. |
+
+Mistakes (a ragged grid, a wrong size, an unknown character or object) stop the build with the line number.

@@ -361,81 +361,89 @@ BUILDINGS = [
     ("healer", "Herbalist", "Herbalist's Cottage"),
 ]
 
-OUT.mkdir(parents=True, exist_ok=True)
-town = Map("Root Town", 138, height=14, outdoor=True)
-town.safe = True
-for i, (file, sign, title) in enumerate(BUILDINGS):
-    column = 8 + i * 14
-    town.door(file, column, sign, file, "exit", facade=file)
-    dress_house(town, file, column)
-    # A furnished backdrop fills the room; 14 tiles tall, so it sits 8 pixels above the view.
-    room = Map(title, 24, height=14)
-    room.safe = True
-    room.backgrounds = [{"image": "../assets/room_" + file + ".png", "parallax_num": 1, "parallax_den": 1,
-                         "repeat_x": False, "y": -8}]
-    room.door("exit", 3, "Out", "town", file, facade="room_exit")
-    room.tiles = [0] * len(room.tiles)      # walls and floor are in the picture; collision stays
-    keeper = {"general_store": "storekeeper", "weapon_smith": "smith", "armorer": "armorer", "magic_shop": "mage",
-              "inn": "innkeeper", "tavern": "barkeep", "elder_house": "elder", "church": "priest",
-              "healer": "herbalist"}[file]
-    room.person(keeper, 16)
-    dress_room(room, file)
-    room.save(file, spawn_column=6)
-# Out in the street, between houses.
-for who, column in (("woman", 15), ("child", 71), ("man", 127)):
-    town.person(who, column)
-town.door("forest_gate", 133, "Forest", "forest", "town_gate", facade="gate_to_forest")
-dress_town(town)
-dress_way(town, "gate_to_forest", 133)
-town.save("town")
 
-forest = Map("Forest Path", 128, outdoor=True)
-# Its own woods stand in front of the mountains.
-# Moonlight falls between the trunks, mist lies over the path and ferns pass in front of it.
-forest.backgrounds = outdoors() + [layer("forest_far", 1, 5, 70), layer("forest_mist", 1, 3, 100, drift=3, add=True),
-                                   layer("forest_beams", 1, 4, 0, add=True), layer("forest_near", 1, 2, -2),
-                                   layer("forest_mist", 3, 4, 112, drift=-5, add=True),
-                                   layer("forest_front", 5, 4, 162, front=True)]
-forest.weather = ["fireflies", "leaves"]
-forest.door("town_gate", 3, "Town", "town", "forest_gate", facade="gate_to_town")
-for x in (24, 50, 78):
-    forest.fill(x, 9, 6, 1, LEDGE, collision=2)
-forest.fill(64, 10, 3, 2, EARTH)
-forest.door("cave_mouth", 122, "Caves", "root_caves", "entrance", facade="cave_mouth")
-for kind, x, lift in (("grunt", 400, 0), ("bat", 680, 30), ("grunt", 900, 0), ("brute", 1200, 0),
-                      ("bat", 1420, 30), ("grunt", 1680, 0)):
-    forest.enemy(kind, x, lift=lift)
-dress_forest(forest)
-dress_way(forest, "gate_to_town", 3)
-dress_way(forest, "cave_mouth", 122)
-forest.save("forest", spawn_column=7)
+def generate():
+    """Rewrites town, forest, root caves and the interiors. Hand edits to those maps are lost."""
+    OUT.mkdir(parents=True, exist_ok=True)
+    town = Map("Root Town", 138, height=14, outdoor=True)
+    town.safe = True
+    for i, (file, sign, title) in enumerate(BUILDINGS):
+        column = 8 + i * 14
+        town.door(file, column, sign, file, "exit", facade=file)
+        dress_house(town, file, column)
+        # A furnished backdrop fills the room; 14 tiles tall, so it sits 8 pixels above the view.
+        room = Map(title, 24, height=14)
+        room.safe = True
+        room.backgrounds = [{"image": "../assets/room_" + file + ".png", "parallax_num": 1, "parallax_den": 1,
+                             "repeat_x": False, "y": -8}]
+        room.door("exit", 3, "Out", "town", file, facade="room_exit")
+        room.tiles = [0] * len(room.tiles)      # walls and floor are in the picture; collision stays
+        keeper = {"general_store": "storekeeper", "weapon_smith": "smith", "armorer": "armorer", "magic_shop": "mage",
+                  "inn": "innkeeper", "tavern": "barkeep", "elder_house": "elder", "church": "priest",
+                  "healer": "herbalist"}[file]
+        room.person(keeper, 16)
+        dress_room(room, file)
+        room.save(file, spawn_column=6)
+    # Out in the street, between houses.
+    for who, column in (("woman", 15), ("child", 71), ("man", 127)):
+        town.person(who, column)
+    town.door("forest_gate", 133, "Forest", "forest", "town_gate", facade="gate_to_forest")
+    dress_town(town)
+    dress_way(town, "gate_to_forest", 133)
+    town.save("town")
 
-# The caves climb: three floors joined by ladders.
-caves = Map("Root Caves", 48, height=32)
-floor = 28
-caves.collision = [0] * (48 * 32)
-caves.tiles = [0] * (48 * 32)
-caves.fill(0, 0, 1, 32, EARTH)
-caves.fill(47, 0, 1, 32, EARTH)
-caves.fill(0, floor, 48, 32 - floor, EARTH)
-for y, ladder_x in ((20, 38), (12, 8)):
-    caves.fill(1, y, 46, 1, EARTH)
-    caves.fill(ladder_x, y, 1, 1, LADDER, collision=3)      # hole in the floor, filled by the ladder
-    caves.fill(ladder_x, y + 1, 1, 7, LADDER, collision=3)
-caves.door("entrance", 3, "Forest", "forest", "cave_mouth", floor=floor, facade="cave_exit")
-dress_caves(caves, [floor, 20, 12], [(38, 20), (8, 12)])
-dress_way(caves, "cave_exit", 3, floor=floor)
-# Torches mark the way up and frame the guardian's hall.
-for x, level in ((140, floor), (584, floor), (632, floor), (168, 20), (584, 20), (168, 12), (520, 12), (736, 12)):
-    torch(caves, x, level)
-# Water drips from the rock overhead: (x, row of the rock, floor row below).
-for x, under, below in ((232, 20, 28), (456, 20, 28), (296, 12, 20), (488, 12, 20), (232, 6, 12), (680, 6, 12)):
-    caves.emitters.append({"kind": "drip", "x": x, "y": (under + 1) * TILE, "length": (below - under - 1) * TILE})
-for kind, x, level, lift in (("grunt", 360, floor, 0), ("bat", 520, floor, 30), ("brute", 330, 20, 0),
-                             ("bat", 180, 20, 30), ("grunt", 520, 20, 0), ("boss", 620, 12, 0)):
-    caves.enemy(kind, x, floor=level, lift=lift)
-caves.save("root_caves", spawn_column=7)
-doc = json.loads((OUT / "root_caves.json").read_text(encoding="utf-8"))
-doc["spawn"] = {"x": 7 * TILE, "y": (floor - 2) * TILE}
-(OUT / "root_caves.json").write_text(json.dumps(doc, separators=(",", ":")) + "\n", encoding="utf-8")
-print(len(list(OUT.glob("*.json"))), "maps")
+    forest = Map("Forest Path", 128, outdoor=True)
+    # Its own woods stand in front of the mountains.
+    # Moonlight falls between the trunks, mist lies over the path and ferns pass in front of it.
+    forest.backgrounds = outdoors() + [layer("forest_far", 1, 5, 70), layer("forest_mist", 1, 3, 100, drift=3, add=True),
+                                       layer("forest_beams", 1, 4, 0, add=True), layer("forest_near", 1, 2, -2),
+                                       layer("forest_mist", 3, 4, 112, drift=-5, add=True),
+                                       layer("forest_front", 5, 4, 162, front=True)]
+    forest.weather = ["fireflies", "leaves"]
+    forest.door("town_gate", 3, "Town", "town", "forest_gate", facade="gate_to_town")
+    for x in (24, 50, 78):
+        forest.fill(x, 9, 6, 1, LEDGE, collision=2)
+    forest.fill(64, 10, 3, 2, EARTH)
+    forest.door("cave_mouth", 122, "Caves", "root_caves", "entrance", facade="cave_mouth")
+    for kind, x, lift in (("grunt", 400, 0), ("bat", 680, 30), ("grunt", 900, 0), ("brute", 1200, 0),
+                          ("bat", 1420, 30), ("grunt", 1680, 0)):
+        forest.enemy(kind, x, lift=lift)
+    dress_forest(forest)
+    dress_way(forest, "gate_to_town", 3)
+    dress_way(forest, "cave_mouth", 122)
+    forest.save("forest", spawn_column=7)
+
+    # The caves climb: three floors joined by ladders.
+    caves = Map("Root Caves", 48, height=32)
+    floor = 28
+    caves.collision = [0] * (48 * 32)
+    caves.tiles = [0] * (48 * 32)
+    caves.fill(0, 0, 1, 32, EARTH)
+    caves.fill(47, 0, 1, 32, EARTH)
+    caves.fill(0, floor, 48, 32 - floor, EARTH)
+    for y, ladder_x in ((20, 38), (12, 8)):
+        caves.fill(1, y, 46, 1, EARTH)
+        caves.fill(ladder_x, y, 1, 1, LADDER, collision=3)      # hole in the floor, filled by the ladder
+        caves.fill(ladder_x, y + 1, 1, 7, LADDER, collision=3)
+    caves.door("entrance", 3, "Forest", "forest", "cave_mouth", floor=floor, facade="cave_exit")
+    dress_caves(caves, [floor, 20, 12], [(38, 20), (8, 12)])
+    dress_way(caves, "cave_exit", 3, floor=floor)
+    # Torches mark the way up and frame the guardian's hall.
+    for x, level in ((140, floor), (584, floor), (632, floor), (168, 20), (584, 20), (168, 12), (520, 12), (736, 12)):
+        torch(caves, x, level)
+    # Water drips from the rock overhead: (x, row of the rock, floor row below).
+    for x, under, below in ((232, 20, 28), (456, 20, 28), (296, 12, 20), (488, 12, 20), (232, 6, 12), (680, 6, 12)):
+        caves.emitters.append({"kind": "drip", "x": x, "y": (under + 1) * TILE, "length": (below - under - 1) * TILE})
+    for kind, x, level, lift in (("grunt", 360, floor, 0), ("bat", 520, floor, 30), ("brute", 330, 20, 0),
+                                 ("bat", 180, 20, 30), ("grunt", 520, 20, 0), ("boss", 620, 12, 0)):
+        caves.enemy(kind, x, floor=level, lift=lift)
+    caves.save("root_caves", spawn_column=7)
+    doc = json.loads((OUT / "root_caves.json").read_text(encoding="utf-8"))
+    doc["spawn"] = {"x": 7 * TILE, "y": (floor - 2) * TILE}
+    (OUT / "root_caves.json").write_text(json.dumps(doc, separators=(",", ":")) + "\n", encoding="utf-8")
+    print(len(list(OUT.glob("*.json"))), "maps")
+
+
+
+if __name__ == "__main__":
+    generate()

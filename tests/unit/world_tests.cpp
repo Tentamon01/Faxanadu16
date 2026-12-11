@@ -48,7 +48,7 @@ FAX_TEST(world_every_door_leads_somewhere_and_back) {
             if (seen.insert(door.target).second) open.push_back(door.target);
         }
     }
-    FAX_CHECK(seen.size() == 12);  // town, nine buildings, forest, caves
+    FAX_CHECK(seen.size() == 13);  // town, nine buildings, forest, caves, mossy hollow
 }
 
 FAX_TEST(world_arriving_at_any_door_stands_on_the_ground_in_that_door) {
