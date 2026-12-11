@@ -2,8 +2,9 @@
 
 ## Biomes
 
-- Five biomes (roots, lower trunk, branches, high boughs, crown), each with recoloured tiles, backgrounds, weather
-  and light colours; `biome = NAME` in a layout header picks one. See `docs/BIOMES.md`.
+- Five biomes (roots, lower trunk, branches, high boughs, crown). The four new ones have **hand-drawn outdoor art**:
+  their own ground, plants, ledges, ladders, walls, sky and backdrop layers. Their caves are recolours so far. Each
+  has its own weather and light colours; `biome = NAME` in a layout header picks one. See `docs/BIOMES.md`.
 - New weather: snow, rain, gusts and motes.
 - `tools/art/build_biomes.py` makes the recoloured art; `tools/content/biomes.py` is the table.
 

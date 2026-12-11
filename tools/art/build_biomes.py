@@ -21,8 +21,7 @@ from biomes import BIOMES  # noqa: E402
 
 ASSETS = Path(__file__).resolve().parents[2] / "content" / "world" / "assets"
 TILESETS = ASSETS.parent / "tilesets"
-PICTURES = ["tiles_forest", "tiles_caves", "sky_night", "mountains_far", "mountains_near", "clouds", "world_tree",
-            "forest_far", "forest_near", "forest_front", "forest_mist", "forest_beams", "cave_back", "cave_mid"]
+PICTURES = ["tiles_caves", "cave_back", "cave_mid"]       # the outdoor art of each biome is drawn by hand
 
 
 def kind_of(r, g, b):
@@ -76,7 +75,7 @@ def main():
         for picture in PICTURES:
             image = Image.open(ASSETS / (picture + ".png")).convert("RGBA")
             recolour(image, biome["ramps"]).save(ASSETS / f"{picture}_{name}.png")
-        for family in ("forest", "caves"):
+        for family in ("caves",):
             data = json.loads((TILESETS / (family + ".json")).read_text(encoding="utf-8"))
             data["image"] = f"../assets/tiles_{family}_{name}.png"
             (TILESETS / f"{family}_{name}.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")

@@ -66,3 +66,27 @@ BIOMES = {
         },
     },
 }
+
+
+# Background layers of the outdoor maps of the four upper biomes: (picture, parallax num, den, y, options).
+# Roots keeps the forest layers in build_layout.py.
+LAYERS = {
+    "lower_trunk": [("lower_trunk_sky", 0, 1, 0, {}), ("lower_trunk_far", 1, 10, 0, {}),
+                    ("lower_trunk_mist", 1, 3, 112, {"drift": 3, "add": True}),
+                    ("lower_trunk_beams", 1, 6, 0, {"add": True}), ("lower_trunk_near", 1, 4, 0, {}),
+                    ("lower_trunk_mist", 3, 4, 124, {"drift": -5, "add": True}),
+                    ("lower_trunk_front", 5, 4, 162, {"front": True})],
+    "branches": [("branches_sky", 0, 1, 0, {}), ("branches_clouds", 1, 24, 12, {"drift": -5}),
+                 ("branches_far", 1, 12, 40, {}), ("branches_mist", 1, 3, 100, {"drift": 4, "add": True}),
+                 ("branches_beams", 1, 6, 0, {"add": True}), ("branches_near", 1, 4, 0, {}),
+                 ("branches_front", 5, 4, 162, {"front": True})],
+    "high_boughs": [("high_boughs_sky", 0, 1, 0, {}), ("high_boughs_far", 1, 12, 60, {}),
+                    ("high_boughs_beams", 1, 16, 0, {"add": True}),
+                    ("high_boughs_mist", 1, 3, 100, {"drift": 3, "add": True}), ("high_boughs_near", 1, 4, 52, {}),
+                    ("high_boughs_mist", 3, 4, 124, {"drift": -5, "add": True}),
+                    ("high_boughs_front", 5, 4, 162, {"front": True})],
+    "crown": [("crown_sky", 0, 1, 0, {}), ("crown_far", 1, 14, 54, {}),
+              ("crown_mist", 1, 3, 108, {"drift": 3, "add": True}), ("crown_beams", 1, 8, 0, {"add": True}),
+              ("crown_near", 1, 4, 0, {}), ("crown_mist", 3, 4, 124, {"drift": -5, "add": True}),
+              ("crown_front", 5, 4, 162, {"front": True})],
+}

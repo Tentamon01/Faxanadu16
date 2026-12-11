@@ -12,7 +12,7 @@ import shlex
 import sys
 
 import gen_world_maps as g
-from biomes import BIOMES
+from biomes import BIOMES, LAYERS
 
 g.FROM_LAYOUT = True
 TILE = g.TILE
@@ -137,8 +137,10 @@ def dress_forest(m, grid, width, height, biome="roots"):
                 m.tiles[(y - 1) * width + x] = plant
                 if plant == 5:                       # glowing mushrooms light their patch
                     m.light(x * TILE + 8, y * TILE - 6, 38, BIOMES[biome]["glow"], flicker=10, glow=44)
-    m.backgrounds = retheme(g.outdoors() + [g.layer(n, a, b, yy, **extra) for n, a, b, yy, extra in FOREST_BACKGROUNDS],
-                            biome)
+    if biome in LAYERS:
+        m.backgrounds = [g.layer(n, a, b, yy, **extra) for n, a, b, yy, extra in LAYERS[biome]]
+    else:
+        m.backgrounds = g.outdoors() + [g.layer(n, a, b, yy, **extra) for n, a, b, yy, extra in FOREST_BACKGROUNDS]
     m.weather = BIOMES[biome]["weather_forest"]
     m.tileset = "../tilesets/forest.json" if biome == "roots" else f"../tilesets/forest_{biome}.json"
 
