@@ -384,3 +384,18 @@ FAX_TEST(camera_pages_up_and_down_only_in_a_world_clearly_taller_than_the_view) 
     FAX_CHECK(tall.flip_to(50, 60) && tall.y() == 60);
     FAX_CHECK(tall.flip_to(50, 59) && tall.y() == 0);
 }
+
+FAX_TEST(camera_can_glide_to_the_next_screen) {
+    Camera camera;
+    camera.set_view_size(100, 60);
+    camera.set_world_size(450, 60);
+    camera.snap_to_screen(30, 30);
+    FAX_CHECK(camera.flip_to(100, 30, 10));
+    FAX_CHECK(camera.sliding() && camera.x() == 0);          // starts where it was
+    FAX_CHECK(camera.screen_rect().x == 100);                // heads for the next screen
+    FAX_CHECK(!camera.flip_to(200, 30, 10));                 // no second flip while gliding
+    for (int i = 0; i < 5; ++i) camera.tick();
+    FAX_CHECK(camera.x() > 0 && camera.x() < 100);
+    for (int i = 0; i < 5; ++i) camera.tick();
+    FAX_CHECK(!camera.sliding() && camera.x() == 100);
+}

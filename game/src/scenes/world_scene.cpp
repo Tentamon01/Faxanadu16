@@ -24,6 +24,7 @@ constexpr const char* kRpgPath = "content/world/rpg.json";
 constexpr const char* kUiPath = "content/world/ui";
 constexpr int kArrivalTicks = 150;
 constexpr int kFloatTicks = 60;
+constexpr int kScreenSlideTicks = 36;  // the view glides to the next screen in a little over half a second
 constexpr Color kGold{240, 208, 128, 255};
 constexpr Color kText{236, 236, 244, 255};
 
@@ -324,7 +325,7 @@ void WorldScene::reset_camera() {
     floating_.clear();
     boss_raged_ = false;
     load_enemy_art();
-    const math::Rect screen = camera_.view_rect();
+    const math::Rect screen = camera_.screen_rect();
     battle_.enter(walker_.map_path(), walker_.map(), &screen);
     start_ambience();
 }
@@ -543,7 +544,7 @@ void WorldScene::draw_boss_bar(Image& target) const {
 // The view stays on its screen until the hero leaves it, then flips to the next, as in the first Zelda.
 void WorldScene::follow_player() {
     const math::Rect box = walker_.player().box();
-    if (camera_.flip_to(box.x + box.w / 2, box.y + box.h / 2)) enter_screen();
+    if (camera_.flip_to(box.x + box.w / 2, box.y + box.h / 2, kScreenSlideTicks)) enter_screen();
 }
 
 // What the screen holds is created afresh each time it is entered, so that its enemies are back.
@@ -551,7 +552,7 @@ void WorldScene::enter_screen() {
     floating_.clear();
     blasts_.clear();
     boss_raged_ = false;
-    const math::Rect screen = camera_.view_rect();
+    const math::Rect screen = camera_.screen_rect();
     battle_.enter_screen(walker_.map(), screen);
 }
 
@@ -652,6 +653,13 @@ void WorldScene::update(const InputState& input, SceneCommands& commands) {
         menu_open_ = true;
         commands.push(std::make_unique<StatusScene>(*this, rpg_, character_, art_, hero_sheet_,
                                                      look_.anchor_x, keyboard_));
+        return;
+    }
+    if (camera_.sliding()) {  // the view glides to the next screen: everything else holds still
+        camera_.tick();
+        age_effects();
+        ambience_.update(particles_, camera_.view_rect());
+        particles_.update();
         return;
     }
     std::string error;

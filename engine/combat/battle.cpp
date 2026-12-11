@@ -48,7 +48,14 @@ void Battle::spawn(const MapAsset& map, const math::Rect* screen) {
     for (const EnemySpawn& at : map.enemies) {
         if (screen && !screen->contains(at.x, at.y)) continue;
         if (at.enemy.boss && defeated_bosses_.count(map_path_ + "/" + at.enemy.name)) continue;
-        enemies_.emplace_back(at.enemy, at.x, at.y);
+        // Never at the edge of a screen, where the hero arrives: it would be struck at once.
+        int x = at.x;
+        if (screen) {
+            const int lo = screen->x + kScreenEdgeMargin;
+            const int hi = screen->right() - kScreenEdgeMargin - at.enemy.box.width;
+            if (lo <= hi) x = std::clamp(x, lo, hi);
+        }
+        enemies_.emplace_back(at.enemy, x, at.y);
     }
     swing_hit_.assign(enemies_.size(), false);
 }

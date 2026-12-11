@@ -27,13 +27,31 @@ void Camera::snap_to(int target_x, int target_y) {
 }
 
 void Camera::snap_to_screen(int target_x, int target_y) {
+    slide_left_ = 0;
     x_ = view_width_ > 0 ? target_x / view_width_ * view_width_ : 0;
     const bool paged = world_height_ - view_height_ > kSlack;
     y_ = paged && view_height_ > 0 ? target_y / view_height_ * view_height_ : world_height_;
     clamp();
 }
 
-bool Camera::flip_to(int target_x, int target_y) {
+int Camera::x() const {
+    if (slide_left_ <= 0) return x_;
+    const double t = 1.0 - static_cast<double>(slide_left_) / slide_length_;
+    return from_x_ + static_cast<int>((x_ - from_x_) * (t * t * (3.0 - 2.0 * t)));
+}
+
+int Camera::y() const {
+    if (slide_left_ <= 0) return y_;
+    const double t = 1.0 - static_cast<double>(slide_left_) / slide_length_;
+    return from_y_ + static_cast<int>((y_ - from_y_) * (t * t * (3.0 - 2.0 * t)));
+}
+
+void Camera::tick() {
+    if (slide_left_ > 0) --slide_left_;
+}
+
+bool Camera::flip_to(int target_x, int target_y, int slide_ticks) {
+    if (slide_left_ > 0) return false;
     const int old_x = x_;
     const int old_y = y_;
     if (target_x < x_) {
@@ -49,7 +67,13 @@ bool Camera::flip_to(int target_x, int target_y) {
         }
     }
     clamp();
-    return x_ != old_x || y_ != old_y;
+    const bool moved = x_ != old_x || y_ != old_y;
+    if (moved && slide_ticks > 0) {
+        from_x_ = old_x;
+        from_y_ = old_y;
+        slide_length_ = slide_left_ = slide_ticks;
+    }
+    return moved;
 }
 
 void Camera::follow(int target_x, int target_y) {

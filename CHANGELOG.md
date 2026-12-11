@@ -1,5 +1,11 @@
 # Changelog
 
+## Smooth screen changes, safer arrivals
+
+- The view glides to the next screen (about 0.6 seconds, eased) instead of jumping. Everything holds still
+  while it glides.
+- Enemies never start within 120 pixels of a screen's side, so the hero does not arrive next to one.
+
 - `faxanadu.exe` now opens the world by default. The earlier test scenes need `--scene combat` and so on.
 
 ## The last five townsfolk

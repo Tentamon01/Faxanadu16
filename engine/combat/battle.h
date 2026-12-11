@@ -58,6 +58,7 @@ public:
     static constexpr int kCastRelease = 8;  // the spell leaves the hand this far into the cast
     static constexpr int kHeroHeight = 44;  // of the hero as drawn; the box that walks is shorter
     static constexpr int kPickupLife = 600;     // a coin or loaf is gone after ten seconds
+    static constexpr int kScreenEdgeMargin = 120;  // enemies start at least this far in from a screen's sides
     static constexpr int kBreadMinPct = 10;     // a loaf restores 10 to 15 percent of the maximum
     static constexpr int kBreadMaxPct = 15;
 

@@ -208,6 +208,10 @@ FAX_TEST(battle_a_screen_holds_only_the_enemies_that_start_on_it_and_they_come_b
     FAX_CHECK(s.battle.enemies().empty());  // the first enemy stands at x = 400, on the second screen
     s.battle.enter_screen(forest, second);
     FAX_REQUIRE(s.battle.enemies().size() == 2);  // the grunt at 400 and the bat at 680
+    for (const Enemy& enemy : s.battle.enemies()) {  // none starts at a screen's side, where the hero arrives
+        FAX_CHECK(enemy.box().x >= second.x + Battle::kScreenEdgeMargin);
+        FAX_CHECK(enemy.box().right() <= second.right() - Battle::kScreenEdgeMargin);
+    }
     // Defeat one, leave and return: it is back.
     s.battle.enter_screen(forest, first);
     s.battle.enter_screen(forest, second);
