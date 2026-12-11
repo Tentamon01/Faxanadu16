@@ -193,6 +193,12 @@ One enemy type. Example: `content/test/enemies/grunt.json`; the game's own are i
 - `experience` and `gold` (optional, 0..99999): awarded when the player defeats the enemy.
 - `bread_chance_pct` (optional, 0..100): the chance that a loaf of bread is left beside the coins (`gold`). The loaf restores 10 to 15 percent of the hero's hit points when touched. `drop` (an item id) and `drop_chance_pct` are used only by the combat test scene.
 - `boss` (true or false, default false). A boss may set `phase2_hp` (phase 2 starts at or below this many hit points; 0 means none), `phase2_speed_pct` (default 100) and `phase2_attack_bonus` (default 0). `phase2_hp` on a non-boss is an error.
+- `behaviour` (optional, default `walker`): how it moves and strikes. Every kind uses the same states (patrol, chase, windup as the warning, attack, recover), so the same sprite clips work for all of them.
+  - `walker`: patrols, chases, strikes in melee (a flyer when `gravity` is 0).
+  - `charger`: chases until `attack_range` away, winds up, then rushes in a straight line at `charge_speed` (default 64) for up to `attack_ticks`, ending early against a wall.
+  - `hopper`: rests `hop_ticks` (default 50), then jumps toward the hero at `hop_speed` (default 112), with the sideways speed of `chase_speed`. It has no melee attack: it hurts by touch (`contact_damage`).
+  - `swooper`: always flies. It hovers at the height it started at and, when the hero is within `attack_range` sideways and below it, winds up and dives at where the hero was at `swoop_speed` (default 56) for up to `attack_ticks`, then climbs back.
+  - `shooter`: backs away if the hero is nearer than `keep_distance`; within `attack_range` it winds up and fires one shot, then recovers. Shot settings: `shot_speed` (40), `shot_ticks` (life, 120), `shot_aim` (aimed at the hero, else straight ahead), `shot_lift` and `shot_gravity` (a lob), `shot_size` (pixels, 6). The shot's damage is `attack_power`; it leaves from the middle of `hitbox`.
 
 ## Encounter: `faxanadu.encounter`
 

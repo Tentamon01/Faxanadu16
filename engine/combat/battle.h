@@ -80,6 +80,7 @@ public:
 
     const std::vector<Enemy>& enemies() const { return enemies_; }
     const std::vector<Projectile>& projectiles() const { return projectiles_; }
+    const std::vector<EnemyShot>& enemy_shots() const { return enemy_shots_; }
     const std::vector<Pickup>& pickups() const { return pickups_; }
     const std::vector<BattleEvent>& events() const { return events_; }  // from the last update
     bool swinging() const { return melee_.in_progress(); }
@@ -101,6 +102,7 @@ private:
     std::vector<Enemy> enemies_;
     std::vector<bool> swing_hit_;
     std::vector<Projectile> projectiles_;
+    std::vector<EnemyShot> enemy_shots_;
     std::vector<Pickup> pickups_;
     std::vector<BattleEvent> events_;
     std::set<std::string> defeated_bosses_;  // "<map path>/<enemy name>"

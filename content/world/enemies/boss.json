@@ -1,6 +1,7 @@
 {
   "schema": "faxanadu.enemy",
   "version": 1,
+  "behaviour": "walker",
   "name": "Guardian",
   "sprite": "../spritesheets/boss.json",
   "box": { "offset_x": 0, "offset_y": 0, "width": 24, "height": 28 },

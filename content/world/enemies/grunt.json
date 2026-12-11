@@ -1,6 +1,7 @@
 {
   "schema": "faxanadu.enemy",
   "version": 1,
+  "behaviour": "walker",
   "name": "Grunt",
   "sprite": "../spritesheets/grunt.json",
   "box": { "offset_x": 0, "offset_y": 0, "width": 12, "height": 14 },

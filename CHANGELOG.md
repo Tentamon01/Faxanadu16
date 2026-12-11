@@ -1,5 +1,14 @@
 # Changelog
 
+## Enemy behaviours
+
+- Enemy files take a `behaviour`: `walker` (as before), `charger`, `hopper`, `swooper` or `shooter`, with their own
+  settings. All use the same states, so the existing sprite clips work for them.
+- Enemies can fire shots that fly (straight, aimed or lobbed), hurt the hero and stop at walls. They are drawn
+  as a small pulsing orb. The four existing enemies are marked `walker` and behave as before.
+- Seven tests cover the behaviours, the loader and a shot hurting the hero through the battle code.
+- Not yet: the boss move system, new enemy art and the bestiary viewer (see docs/BESTIARY.md).
+
 - Chairs and the church pews are about half the hero's height now (a seat 12 pixels up) instead of as tall as he is.
 
 ## Zones in whole screens

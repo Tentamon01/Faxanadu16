@@ -1,6 +1,7 @@
 {
   "schema": "faxanadu.enemy",
   "version": 1,
+  "behaviour": "walker",
   "name": "Brute",
   "sprite": "../spritesheets/brute.json",
   "box": { "offset_x": 0, "offset_y": 0, "width": 16, "height": 20 },

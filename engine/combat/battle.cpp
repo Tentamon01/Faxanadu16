@@ -28,6 +28,7 @@ void Battle::enter(const std::string& map_path, const MapAsset& map, const math:
     safe_ = map.safe;
     enemies_.clear();
     projectiles_.clear();
+    enemy_shots_.clear();
     pickups_.clear();
     events_.clear();
     melee_ = {};
@@ -39,6 +40,7 @@ void Battle::enter(const std::string& map_path, const MapAsset& map, const math:
 
 void Battle::enter_screen(const MapAsset& map, const math::Rect& screen) {
     projectiles_.clear();
+    enemy_shots_.clear();
     pickups_.clear();
     spawn(map, &screen);
 }
@@ -167,7 +169,7 @@ void Battle::update(const InputState& input, const Tilemap& map, PlayerControlle
         e.update(map, player.box());
         if (has_screen_) e.confine(screen_);
         const math::Rect pb = hero_body(player);
-        if (e.attack_active()) {
+        if (e.melee_active()) {
             const Hitbox hit = e.attack_hitbox();
             if (hitbox_overlaps(hit, pb)) hurt(hero, rpg, player, hit.damage, hit.knockback_x, hit.knockback_y);
         } else if (e.tuning().contact_damage > 0 && e.body().intersects(pb)) {
@@ -177,6 +179,22 @@ void Battle::update(const InputState& input, const Tilemap& map, PlayerControlle
                  kPlayerKnockY);
         }
     }
+
+    // shots from the enemies: they hurt the hero, and stop at a wall
+    for (Enemy& e : enemies_) {
+        if (auto shot = e.take_shot()) enemy_shots_.push_back(*shot);
+    }
+    for (EnemyShot& shot : enemy_shots_) {
+        shot.update(map);
+        if (!shot.alive) continue;
+        const math::Rect hero_box = hero_body(player);
+        if (shot.rect().intersects(hero_box)) {
+            const bool from_right = (hero_box.x + hero_box.w / 2) < (shot.rect().x + shot.rect().w / 2);
+            hurt(hero, rpg, player, shot.damage, from_right ? -kPlayerKnockX : kPlayerKnockX, kPlayerKnockY);
+            shot.alive = false;
+        }
+    }
+    std::erase_if(enemy_shots_, [](const EnemyShot& shot) { return !shot.alive; });
 
     for (Projectile& p : projectiles_) {
         p.update(map);

@@ -1,6 +1,7 @@
 {
   "schema": "faxanadu.enemy",
   "version": 1,
+  "behaviour": "walker",
   "name": "Bat",
   "sprite": "../spritesheets/bat.json",
   "box": { "offset_x": 2, "offset_y": 2, "width": 8, "height": 6 },

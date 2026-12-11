@@ -1,6 +1,7 @@
 #include "gameplay/enemy.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <utility>
 
@@ -25,6 +26,14 @@ Enemy::Enemy(EnemyTuning tuning, int x_px, int y_px) : tuning_(std::move(tuning)
     pos_.y = math::pixels_to_coord(y_px);
     health_.max = tuning_.max_hp;
     health_.reset();
+    home_y_ = pos_.y;
+    hop_wait_ = tuning_.hop_ticks / 2;  // the first hop does not wait for a whole rest
+}
+
+std::optional<EnemyShot> Enemy::take_shot() {
+    std::optional<EnemyShot> out;
+    out.swap(shot_);
+    return out;
 }
 
 Hitbox Enemy::attack_hitbox() const {
@@ -44,6 +53,8 @@ Hitbox Enemy::attack_hitbox() const {
 void Enemy::enter(EnemyState next) {
     state_ = next;
     state_age_ = 0;
+    if (next != EnemyState::Attack) dive_vx_ = dive_vy_ = 0;
+    if (next == EnemyState::Windup) fired_ = false;
 }
 
 math::Rect Enemy::body() const {
@@ -115,12 +126,18 @@ void Enemy::update(const Tilemap& map, const math::Rect& player) {
     invuln_.tick();
     ++state_age_;
 
+    const Behaviour kind = tuning_.behaviour;
     const math::Rect me = box();
     const int dx = (player.x + player.w / 2) - (me.x + me.w / 2);
     const int dy = (player.y + player.h / 2) - (me.y + me.h / 2);
-    const bool flying = tuning_.gravity == 0;
+    const bool flying = tuning_.gravity == 0 || kind == Behaviour::Swooper;
     const bool aggro = std::abs(dx) <= tuning_.aggro_range && std::abs(dy) <= tuning_.aggro_range;
     const int speed_pct = phase2_ ? tuning_.phase2_speed_pct : 100;
+    const auto normalised = [](int x, int y, int speed, math::Coord& out_x, math::Coord& out_y) {
+        const int length = std::max(1, static_cast<int>(std::sqrt(static_cast<double>(x * x + y * y))));
+        out_x = x * speed / length;
+        out_y = y * speed / length;
+    };
 
     if (state_ == EnemyState::Patrol && aggro) enter(EnemyState::Chase);
     if (state_ == EnemyState::Chase && !aggro) enter(EnemyState::Patrol);
@@ -134,6 +151,12 @@ void Enemy::update(const Tilemap& map, const math::Rect& player) {
     math::Coord target_vx = 0;
     math::Coord target_vy = 0;
     bool steer_y = false;
+    const auto begin_windup = [&] {
+        enter(EnemyState::Windup);
+        timer_.start(tuning_.windup_ticks);
+        aim_dx_ = dx;
+        aim_dy_ = dy;
+    };
 
     switch (state_) {
         case EnemyState::Patrol:
@@ -142,13 +165,32 @@ void Enemy::update(const Tilemap& map, const math::Rect& player) {
         case EnemyState::Chase: {
             if (dx != 0) facing_left_ = dx < 0;
             const int gap = std::abs(dx) - (me.w + player.w) / 2;
-            if (gap <= tuning_.attack_range && std::abs(dy) <= 24) {
-                enter(EnemyState::Windup);
-                timer_.start(tuning_.windup_ticks);
-                break;
+            if (kind == Behaviour::Hopper) {
+                target_vx = 0;  // hops, set below
+            } else if (kind == Behaviour::Swooper) {
+                if (std::abs(dx) <= tuning_.attack_range && dy > 8) {
+                    begin_windup();
+                    break;
+                }
+                target_vx = sign_of(dx) * tuning_.chase_speed * speed_pct / 100;
+            } else if (kind == Behaviour::Shooter) {
+                if (std::abs(dx) < tuning_.keep_distance && !retreat_blocked_) {
+                    target_vx = -sign_of(dx) * tuning_.chase_speed * speed_pct / 100;  // backs away
+                } else if (gap <= tuning_.attack_range && std::abs(dy) <= 48) {
+                    begin_windup();
+                    break;
+                } else {
+                    target_vx = sign_of(dx) * tuning_.chase_speed * speed_pct / 100;
+                }
+                if (std::abs(dx) >= tuning_.keep_distance) retreat_blocked_ = false;
+            } else {
+                if (gap <= tuning_.attack_range && std::abs(dy) <= 24) {
+                    begin_windup();
+                    break;
+                }
+                target_vx = sign_of(dx) * tuning_.chase_speed * speed_pct / 100;
             }
-            target_vx = sign_of(dx) * tuning_.chase_speed * speed_pct / 100;
-            if (flying) {
+            if (flying && kind != Behaviour::Swooper) {
                 steer_y = true;
                 target_vy = (std::abs(dy) > 4 ? sign_of(dy) : 0) * tuning_.chase_speed * speed_pct / 200;
             }
@@ -158,10 +200,68 @@ void Enemy::update(const Tilemap& map, const math::Rect& player) {
             if (dx != 0) facing_left_ = dx < 0;
             break;
         case EnemyState::Attack:
+            if (kind == Behaviour::Charger) {
+                target_vx = (facing_left_ ? -1 : 1) * tuning_.charge_speed * speed_pct / 100;
+            } else if (kind == Behaviour::Swooper) {
+                if (dive_vx_ == 0 && dive_vy_ == 0) {
+                    normalised(aim_dx_, std::max(aim_dy_, 8), tuning_.swoop_speed * speed_pct / 100, dive_vx_, dive_vy_);
+                }
+                target_vx = dive_vx_;
+                target_vy = dive_vy_;
+                steer_y = true;
+            } else if (kind == Behaviour::Shooter && !fired_) {
+                fired_ = true;
+                EnemyShot shot;
+                const int size = std::max(2, tuning_.shot_size);
+                shot.shape = BoxShape{0, 0, size, size};
+                const int muzzle_x = facing_left_ ? me.x - 1 : me.right() + 1;
+                const int muzzle_y = me.y + tuning_.hitbox.offset_y + tuning_.hitbox.height / 2;
+                shot.pos.x = math::pixels_to_coord(muzzle_x - size / 2);
+                shot.pos.y = math::pixels_to_coord(muzzle_y - size / 2);
+                if (tuning_.shot_aim) {
+                    normalised(dx, dy, tuning_.shot_speed, shot.vx, shot.vy);
+                } else {
+                    shot.vx = (facing_left_ ? -1 : 1) * tuning_.shot_speed;
+                    shot.vy = -tuning_.shot_lift;
+                }
+                shot.gravity = tuning_.shot_gravity;
+                shot.damage = tuning_.attack_power + (phase2_ ? tuning_.phase2_attack_bonus : 0);
+                shot.ticks_left = tuning_.shot_ticks;
+                shot.alive = true;
+                shot_ = shot;
+            }
+            break;
         case EnemyState::Recover:
         case EnemyState::Hurt:
         case EnemyState::Dead:
             break;
+    }
+
+    // A swooper holds its height: it drifts back to it from a dive, and climbs fast after one.
+    if (kind == Behaviour::Swooper && state_ != EnemyState::Attack && state_ != EnemyState::Hurt) {
+        const int off = math::coord_to_pixels(home_y_ - pos_.y);
+        if (std::abs(off) > 2) {
+            steer_y = true;
+            target_vy = sign_of(off) * (state_ == EnemyState::Recover ? tuning_.swoop_speed / 2 : 12);
+        }
+    }
+
+    // A hopper rests on the ground, then jumps; in the air it keeps the sideways speed of the jump.
+    if (kind == Behaviour::Hopper && (state_ == EnemyState::Patrol || state_ == EnemyState::Chase)) {
+        if (on_ground_) {
+            target_vx = 0;
+            if (--hop_wait_ <= 0) {
+                const bool chasing = state_ == EnemyState::Chase;
+                const int way = chasing ? (dx != 0 ? sign_of(dx) : 1) : (facing_left_ ? -1 : 1);
+                hop_vx_ = way * (chasing ? tuning_.chase_speed : tuning_.patrol_speed) * speed_pct / 100;
+                vy_ = -tuning_.hop_speed;
+                hop_wait_ = tuning_.hop_ticks;
+                on_ground_ = false;
+                target_vx = hop_vx_;
+            }
+        } else {
+            target_vx = hop_vx_;
+        }
     }
 
     if (state_ == EnemyState::Hurt) {
@@ -185,13 +285,25 @@ void Enemy::update(const Tilemap& map, const math::Rect& player) {
     const MoveResult move = move_box(map, pos_, tuning_.box, vx_, vy_, false);
     if (move.blocked_x) {
         if (state_ == EnemyState::Patrol) facing_left_ = !facing_left_;  // turn around at a wall
-        vx_ = 0;
+        if (state_ == EnemyState::Attack && kind == Behaviour::Charger) {  // a charge ends against a wall
+            enter(EnemyState::Recover);
+            timer_.start(tuning_.recover_ticks);
+        }
+        if (state_ == EnemyState::Chase && kind == Behaviour::Shooter) retreat_blocked_ = true;
+        if (kind != Behaviour::Hopper || on_ground_) vx_ = 0;
+        else hop_vx_ = 0;
     }
-    if (move.blocked_y) vy_ = 0;
+    if (move.blocked_y) {
+        if (state_ == EnemyState::Attack && kind == Behaviour::Swooper) {  // a dive ends against the ground
+            enter(EnemyState::Recover);
+            timer_.start(tuning_.recover_ticks);
+        }
+        vy_ = 0;
+    }
     on_ground_ = is_standing(map, pos_, tuning_.box, false);
 
-    // Patrolling ground enemies turn around at a ledge.
-    if (state_ == EnemyState::Patrol && on_ground_ && !flying) {
+    // Patrolling ground enemies turn around at a ledge (a hopper jumps off it).
+    if (state_ == EnemyState::Patrol && on_ground_ && !flying && kind != Behaviour::Hopper) {
         Pos ahead = pos_;
         ahead.x += math::pixels_to_coord((facing_left_ ? -1 : 1) * tuning_.box.width);
         if (!is_standing(map, ahead, tuning_.box, false)) facing_left_ = !facing_left_;

@@ -252,3 +252,33 @@ FAX_TEST(world_every_zone_is_a_whole_number_of_screens) {
     }
     FAX_CHECK(seen >= 12);
 }
+
+FAX_TEST(battle_a_shooters_shot_flies_hurts_the_hero_and_is_gone) {
+    Setup s;
+    FAX_REQUIRE(s.start("content/world/maps/forest.json"));
+    MapAsset map = s.walker.map();
+    map.enemies = {map.enemies.front()};
+    EnemyTuning& t = map.enemies[0].enemy;
+    t.behaviour = Behaviour::Shooter;
+    t.contact_damage = 0;
+    t.attack_power = 2;
+    t.aggro_range = 300;
+    t.attack_range = 200;
+    t.windup_ticks = 10;
+    t.recover_ticks = 40;
+    t.shot_speed = 48;
+    const math::Rect pb = s.walker.player().box();
+    map.enemies[0].x = pb.right() + 120;
+    map.enemies[0].y = pb.bottom() - t.box.height;
+    s.battle.enter("test/shooter", map);
+    const int hp = s.hero.hp.current;
+    bool saw_shot = false, hurt = false;
+    for (int i = 0; i < 240 && !hurt; ++i) {
+        s.tick(InputState{});
+        saw_shot = saw_shot || !s.battle.enemy_shots().empty();
+        hurt = hurt || happened(s.battle, BattleEventKind::HeroHurt);
+    }
+    FAX_CHECK(saw_shot && hurt);
+    FAX_CHECK(s.hero.hp.current < hp);
+    FAX_CHECK(s.battle.enemy_shots().empty());     // the shot that hit is gone
+}

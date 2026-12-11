@@ -229,6 +229,27 @@ void WorldScene::draw_shots(Image& target) const {
     }
 }
 
+// What the enemies fire: a small glowing orb with a dark rim, pulsing.
+void WorldScene::draw_enemy_shots(Image& target) const {
+    for (const EnemyShot& shot : battle_.enemy_shots()) {
+        const math::Rect r = shot.rect();
+        const double cx = r.x + r.w / 2.0 - 0.5 - camera_.x();
+        const double cy = r.y + r.h / 2.0 - 0.5 - camera_.y();
+        const double radius = r.w / 2.0 + 1.2 + ((ticks_ / 4) % 2 ? 0.4 : 0.0);
+        const int reach = static_cast<int>(radius) + 1;
+        for (int dy = -reach; dy <= reach; ++dy) {
+            for (int dx = -reach; dx <= reach; ++dx) {
+                const double d = std::sqrt(static_cast<double>(dx * dx + dy * dy));
+                if (d > radius) continue;
+                const Color colour = d < radius * 0.45   ? Color{255, 246, 214, 255}
+                                     : d < radius * 0.8  ? Color{255, 142, 64, 255}
+                                                         : Color{70, 24, 52, 255};
+                target.set(static_cast<int>(std::lround(cx)) + dx, static_cast<int>(std::lround(cy)) + dy, colour);
+            }
+        }
+    }
+}
+
 void WorldScene::draw_pickups(Image& target) const {
     // A loaf of bread, 10 x 6: o outline, c crust, h lit crust, s a score mark.
     static const char* const kLoaf[6] = {"..oooooo..", ".ohhhcsco.", "ohhcscscco", "occcccccco", ".occcccco.", "..oooooo.."};
@@ -768,6 +789,7 @@ void WorldScene::render(Image& target, const FrameInfo&) {
     draw_enemies(target, false);
     draw_blasts(target);
     draw_shots(target);
+    draw_enemy_shots(target);
 
     const math::Rect body = walker_.player().box();
     // On a ladder the hero faces it and is seen from behind, whichever way they faced; a swing turns them side on.

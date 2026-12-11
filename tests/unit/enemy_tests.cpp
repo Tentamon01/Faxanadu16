@@ -1,3 +1,5 @@
+#include <algorithm>
+#include <cstdlib>
 #include <cstdint>
 #include <utility>
 #include <vector>
@@ -238,4 +240,129 @@ FAX_TEST(enemy_that_falls_out_of_the_map_is_removed) {
     Enemy e(grunt(), 40, 400);  // map is 192 px tall
     e.update(map, math::Rect{600, 0, 12, 20});
     FAX_CHECK(!e.alive());
+}
+
+// Behaviours: the same states, a different way of moving and striking.
+
+namespace {
+
+// Runs an enemy against a player standing still, noting which states it passes through.
+struct Run {
+    bool windup = false, attack = false, recover = false;
+    int shots = 0;
+    int min_y = 100000, max_y = -100000, min_x = 100000, max_x = -100000;
+};
+
+Run run(Enemy& e, const Tilemap& map, const math::Rect& player, int ticks) {
+    Run out;
+    for (int i = 0; i < ticks; ++i) {
+        e.update(map, player);
+        out.windup = out.windup || e.state() == EnemyState::Windup;
+        out.attack = out.attack || e.state() == EnemyState::Attack;
+        out.recover = out.recover || e.state() == EnemyState::Recover;
+        if (e.take_shot()) ++out.shots;
+        out.min_y = std::min(out.min_y, e.box().y);
+        out.max_y = std::max(out.max_y, e.box().y);
+        out.min_x = std::min(out.min_x, e.box().x);
+        out.max_x = std::max(out.max_x, e.box().x);
+    }
+    return out;
+}
+
+}  // namespace
+
+FAX_TEST(charger_winds_up_then_rushes_until_a_wall) {
+    const Tilemap map = ground_map({{{22, 9}, CollisionType::Solid}, {{22, 8}, CollisionType::Solid}});
+    EnemyTuning t = grunt();
+    t.behaviour = Behaviour::Charger;
+    t.aggro_range = 300;
+    t.attack_range = 120;
+    t.windup_ticks = 20;
+    t.attack_ticks = 90;
+    t.charge_speed = 64;
+    Enemy e(t, 40, kGruntStandingY);
+    const int start = e.box().x;
+    const Run r = run(e, map, player_at(260), 260);
+    FAX_CHECK(r.windup && r.attack);
+    FAX_CHECK(r.max_x > start + 150);              // it rushed a good way
+    FAX_CHECK(e.box().right() <= 22 * kTile);      // and stopped at the wall
+    FAX_CHECK(r.recover);                          // it was stunned by the wall, not still rushing
+}
+
+FAX_TEST(hopper_leaves_the_ground_toward_the_hero_and_never_winds_up) {
+    const Tilemap map = ground_map();
+    EnemyTuning t = grunt();
+    t.behaviour = Behaviour::Hopper;
+    t.hop_speed = 112;
+    t.hop_ticks = 30;
+    Enemy e(t, 40, kGruntStandingY);
+    const Run r = run(e, map, player_at(160), 200);
+    FAX_CHECK(!r.windup && !r.attack);
+    FAX_CHECK(r.min_y < kGruntStandingY - 10);     // it left the ground
+    FAX_CHECK(e.box().x > 60);                     // toward the hero
+}
+
+FAX_TEST(swooper_dives_at_the_hero_and_climbs_back_to_its_height) {
+    const Tilemap map = ground_map();
+    EnemyTuning t = grunt();
+    t.behaviour = Behaviour::Swooper;
+    t.gravity = 0;
+    t.aggro_range = 200;
+    t.attack_range = 60;
+    t.windup_ticks = 20;
+    t.attack_ticks = 40;
+    t.swoop_speed = 56;
+    t.recover_ticks = 30;
+    Enemy e(t, 150, 70);
+    const int home = e.box().y;
+    const Run r = run(e, map, player_at(150), 150);
+    FAX_CHECK(r.windup && r.attack && r.recover);
+    FAX_CHECK(r.max_y > home + 40);                // it came down
+    FAX_CHECK(std::abs(e.box().y - home) < 30);    // and is back up near its height
+}
+
+FAX_TEST(shooter_fires_once_per_cycle_and_backs_away_from_a_close_hero) {
+    const Tilemap map = ground_map();
+    EnemyTuning t = grunt();
+    t.behaviour = Behaviour::Shooter;
+    t.attack_range = 140;
+    t.aggro_range = 200;
+    t.windup_ticks = 20;
+    t.attack_ticks = 6;
+    t.recover_ticks = 60;
+    t.keep_distance = 0;
+    Enemy e(t, 40, kGruntStandingY);
+    const Run r = run(e, map, player_at(160), 200);
+    FAX_CHECK(r.windup && r.shots >= 2 && r.shots <= 3);   // about one every 90 ticks
+    EnemyTuning timid = t;
+    timid.keep_distance = 100;
+    Enemy c(timid, 140, kGruntStandingY);
+    const Run back = run(c, map, player_at(180), 40);
+    FAX_CHECK(back.min_x < 140);                   // it moved away from the hero
+}
+
+FAX_TEST(enemy_shot_flies_straight_or_in_an_arc_and_dies_on_a_wall) {
+    const Tilemap map = ground_map({{{20, 9}, CollisionType::Solid}});
+    EnemyShot straight;
+    straight.pos.x = math::pixels_to_coord(100);
+    straight.pos.y = math::pixels_to_coord(140);
+    straight.vx = 48;
+    straight.ticks_left = 300;
+    straight.alive = true;
+    for (int i = 0; i < 200 && straight.alive; ++i) straight.update(map);
+    FAX_CHECK(!straight.alive && straight.rect().x < 20 * kTile);
+    EnemyShot lob = straight;
+    lob.pos.x = math::pixels_to_coord(100);
+    lob.pos.y = math::pixels_to_coord(100);
+    lob.vx = 24;
+    lob.vy = -80;
+    lob.gravity = 6;
+    lob.alive = true;
+    lob.ticks_left = 300;
+    int top = lob.rect().y;
+    for (int i = 0; i < 200 && lob.alive; ++i) {
+        lob.update(map);
+        top = std::min(top, lob.rect().y);
+    }
+    FAX_CHECK(top < 100 && !lob.alive);            // up, then down into the ground
 }

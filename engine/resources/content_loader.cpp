@@ -919,6 +919,31 @@ bool load_enemy_tuning(const std::string& path, EnemyTuning& out, std::string& e
     if (!get_int_or(doc, "phase2_hp", 0, 999, 0, t.phase2_hp, root, error)) return false;
     if (!get_int_or(doc, "phase2_speed_pct", 1, 1000, 100, t.phase2_speed_pct, root, error)) return false;
     if (!get_int_or(doc, "phase2_attack_bonus", 0, 999, 0, t.phase2_attack_bonus, root, error)) return false;
+    if (doc.contains("behaviour")) {
+        std::string kind;
+        if (!get_string(doc, "behaviour", kind, root, error)) return false;
+        if (kind == "walker") t.behaviour = Behaviour::Walker;
+        else if (kind == "charger") t.behaviour = Behaviour::Charger;
+        else if (kind == "hopper") t.behaviour = Behaviour::Hopper;
+        else if (kind == "swooper") t.behaviour = Behaviour::Swooper;
+        else if (kind == "shooter") t.behaviour = Behaviour::Shooter;
+        else {
+            error = root.child("behaviour").error("unknown behaviour '" + kind +
+                                                  "' (use walker, charger, hopper, swooper or shooter)");
+            return false;
+        }
+    }
+    if (!get_int_or(doc, "charge_speed", 1, 1024, 64, t.charge_speed, root, error)) return false;
+    if (!get_int_or(doc, "hop_speed", 1, 1024, 112, t.hop_speed, root, error)) return false;
+    if (!get_int_or(doc, "hop_ticks", 1, 600, 50, t.hop_ticks, root, error)) return false;
+    if (!get_int_or(doc, "swoop_speed", 1, 1024, 56, t.swoop_speed, root, error)) return false;
+    if (!get_int_or(doc, "keep_distance", 0, 512, 0, t.keep_distance, root, error)) return false;
+    if (!get_int_or(doc, "shot_speed", 1, 1024, 40, t.shot_speed, root, error)) return false;
+    if (!get_int_or(doc, "shot_ticks", 1, 600, 120, t.shot_ticks, root, error)) return false;
+    if (!get_int_or(doc, "shot_lift", 0, 1024, 0, t.shot_lift, root, error)) return false;
+    if (!get_int_or(doc, "shot_gravity", 0, 256, 0, t.shot_gravity, root, error)) return false;
+    if (!get_bool_or(doc, "shot_aim", false, t.shot_aim, root, error)) return false;
+    if (!get_int_or(doc, "shot_size", 2, 32, 6, t.shot_size, root, error)) return false;
     if (t.phase2_hp > 0 && !t.boss) {
         error = root.child("phase2_hp").error("only a boss can have a second phase (set \"boss\": true)");
         return false;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <string>
 
 #include "combat/combat.h"
@@ -8,6 +9,15 @@
 #include "world/tilemap.h"
 
 namespace fax {
+
+// How an enemy moves and strikes. Every kind uses the same states (patrol, chase, windup as the tell, attack,
+// recover); what differs is what it does in them.
+//   walker   patrols, chases, then strikes in melee (a flyer if gravity is 0)
+//   charger  winds up, then rushes in a line until a wall or the end of the rush
+//   hopper   jumps at the hero in arcs; hurts by touch only
+//   swooper  hovers at its height, then dives at where the hero was and climbs back
+//   shooter  keeps its distance and fires shots (straight, aimed or lobbed)
+enum class Behaviour : std::uint8_t { Walker, Charger, Hopper, Swooper, Shooter };
 
 // Enemy values from a faxanadu.enemy file. Speeds are 1/16 px per tick; times are logic ticks;
 // ranges are whole pixels. `hitbox` offsets are relative to the collision box's top-left corner
@@ -45,6 +55,19 @@ struct EnemyTuning {
     int phase2_hp = 0;        // boss: phase 2 starts at or below this hit point total (0 = none)
     int phase2_speed_pct = 100;
     int phase2_attack_bonus = 0;
+
+    Behaviour behaviour = Behaviour::Walker;
+    int charge_speed = 64;   // charger: speed of the rush
+    int hop_speed = 112;     // hopper: takeoff speed (the jump rises v * v / (2 * gravity) in 1/16 px)
+    int hop_ticks = 50;      // hopper: rest between hops
+    int swoop_speed = 56;    // swooper: speed of the dive
+    int keep_distance = 0;   // shooter: backs away when the hero is nearer than this
+    int shot_speed = 40;     // shooter: speed of its shots
+    int shot_ticks = 120;    // ...how long they fly
+    int shot_lift = 0;       // ...upward speed at the start (a lob)
+    int shot_gravity = 0;    // ...pull on the shot each tick (a lob)
+    bool shot_aim = false;   // ...fired at the hero rather than straight ahead
+    int shot_size = 6;       // ...width and height in pixels
 };
 
 enum class EnemyState : std::uint8_t { Patrol, Chase, Windup, Attack, Recover, Hurt, Dead };
@@ -67,6 +90,9 @@ public:
 
     bool alive() const { return state_ != EnemyState::Dead; }
     bool attack_active() const { return state_ == EnemyState::Attack; }
+    // The blow that strikes in melee. A shooter's attack is its shot, which flies on its own.
+    bool melee_active() const { return state_ == EnemyState::Attack && tuning_.behaviour != Behaviour::Shooter; }
+    std::optional<EnemyShot> take_shot();  // a shot fired this tick, once
     Hitbox attack_hitbox() const;  // meaningful while attack_active()
     math::Rect box() const { return box_at(pos_, tuning_.box); }
 
@@ -92,6 +118,16 @@ private:
     Timer invuln_;
     math::Coord vx_ = 0;
     math::Coord vy_ = 0;
+    math::Coord home_y_ = 0;      // swooper: the height it hovers at
+    math::Coord hop_vx_ = 0;      // hopper: sideways speed of the hop in the air
+    math::Coord dive_vx_ = 0;     // swooper: the dive, fixed when it begins
+    math::Coord dive_vy_ = 0;
+    int hop_wait_ = 0;
+    int aim_dx_ = 0;              // where the hero was when the windup began
+    int aim_dy_ = 0;
+    bool fired_ = false;
+    bool retreat_blocked_ = false;
+    std::optional<EnemyShot> shot_;
     bool facing_left_ = false;
     bool on_ground_ = false;
     bool phase2_ = false;

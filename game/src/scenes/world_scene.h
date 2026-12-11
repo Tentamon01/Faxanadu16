@@ -86,6 +86,7 @@ private:
     void draw_boss_bar(Image& target) const;
     void draw_floating(Image& target) const;
     void draw_blasts(Image& target) const;
+    void draw_enemy_shots(Image& target) const;
     Color spell_light(int shot) const;
 
     int view_width_;

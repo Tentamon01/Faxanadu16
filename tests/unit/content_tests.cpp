@@ -378,3 +378,15 @@ FAX_TEST(rpg_loader_rejects_bad_documents) {
     FAX_CHECK(contains(rpg_error(R"("experience":0)", R"("experience":5)"),
                        "the first rank is 0"));
 }
+
+FAX_TEST(enemy_behaviour_is_read_and_unknown_ones_are_refused) {
+    const fs::path path = scratch_dir() / "enemy_behaviour.json";
+    EnemyTuning t;
+    std::string error;
+    write_text(path, grunt_with("", ",\"behaviour\":\"shooter\",\"shot_speed\":55,\"shot_aim\":true,\"keep_distance\":90"));
+    FAX_REQUIRE(load_enemy_tuning(path.string(), t, error));
+    FAX_CHECK(t.behaviour == Behaviour::Shooter && t.shot_speed == 55 && t.shot_aim && t.keep_distance == 90);
+    write_text(path, grunt_with("", ",\"behaviour\":\"teleporter\""));
+    FAX_CHECK(!load_enemy_tuning(path.string(), t, error));
+    FAX_CHECK(contains(error, "behaviour: unknown behaviour 'teleporter'"));
+}

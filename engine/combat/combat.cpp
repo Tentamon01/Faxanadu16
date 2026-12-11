@@ -39,4 +39,15 @@ void Projectile::update(const Tilemap& map) {
     if (result.blocked_x) alive = false;
 }
 
+void EnemyShot::update(const Tilemap& map) {
+    if (!alive) return;
+    if (--ticks_left <= 0) {
+        alive = false;
+        return;
+    }
+    vy += gravity;
+    const MoveResult result = move_box(map, pos, shape, vx, vy, true);
+    if (result.blocked_x || result.blocked_y) alive = false;
+}
+
 }  // namespace fax

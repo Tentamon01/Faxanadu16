@@ -84,4 +84,20 @@ struct Projectile {
     Hitbox hitbox() const { return Hitbox{rect(), damage, vx > 0 ? 32 : -32, 0}; }
 };
 
+// A shot fired by an enemy: it flies (straight, or in an arc if it has gravity) until it meets a wall, the hero or
+// the end of its life.
+struct EnemyShot {
+    Pos pos;
+    BoxShape shape{0, 0, 6, 6};
+    math::Coord vx = 0;
+    math::Coord vy = 0;
+    int gravity = 0;
+    int damage = 0;
+    int ticks_left = 0;
+    bool alive = false;
+
+    void update(const Tilemap& map);
+    math::Rect rect() const { return box_at(pos, shape); }
+};
+
 }  // namespace fax
