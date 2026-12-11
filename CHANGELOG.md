@@ -3,8 +3,10 @@
 ## Dungeons (first pass)
 
 - A dungeon theme for the layout tool, in all five biomes, with hall backdrops (brick walls, arched niches, pillars).
-- Five sample dungeons of 3 x 3 screens, planned from studying classic castle levels (`docs/DUNGEON_DESIGN.md`):
-  Root Barrow, Sunken Galleries, Windwatch Keep, Frost Hall, Gilded Vault. Not reachable from the world yet.
+- Five sample dungeons with stepped footprints (levels 1 to 4 screens long, solid rock around), joined by ladders,
+  with shelves, hanging walls, steps, floor gaps and lofts, planned from studying classic castle levels
+  (`docs/DUNGEON_DESIGN.md`): Root Barrow, Sunken Galleries, Windwatch Keep, Frost Hall, Gilded Vault. Not
+  reachable from the world yet.
 - Not done: dungeon-only tile art, keys and locked doors, switches, hazards; the caves of the new biomes are
   still recolours.
 

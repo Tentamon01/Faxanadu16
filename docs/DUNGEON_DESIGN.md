@@ -19,11 +19,15 @@ monsters here are all original.
 
 ## The sample dungeons
 
-`tools/content/make_dungeons.py` writes five layouts (one per biome, 3 x 3 screens: Root Barrow, Sunken
-Galleries, Windwatch Keep, Frost Hall, Gilded Vault) and `tools/content/build_layout.py` builds them into
-`content/world/dungeons/`. Three levels run east, west, east; ladders sit at the far ends and gaps give drops.
-Each has hanging walls, raised blocks (two tiles at most, so one jump), shelves, torches, enemies of the biome, a
-boss at the end of the top level and a chest behind it.
+`tools/content/make_dungeons.py` writes five layouts (one per biome: Root Barrow, Sunken Galleries, Windwatch
+Keep, Frost Hall, Gilded Vault) and `tools/content/build_layout.py` builds them into `content/world/dungeons/`.
+Each is a stepped footprint of one-screen-tall levels (1 to 4 screens long, solid rock around them), joined by
+ladders through the floors. Every half screen gets a thin-walled set piece (shelf, hanging wall, steps, floor
+gap, loft with a short ladder, hanging columns), all within one jump. Torches, biome enemies, a boss at the end of
+the top level and a chest behind it; some lofts hold a chest.
+
+The reference maps also showed things still missing here: interior rooms and buildings, multi-route screens,
+vertical lattice towers, one-way shafts, and decorated backdrops (pillars, arches, grilles, drapery).
 
 They are starting points to hand-edit, and their entrance door is a placeholder that leads to the town until a
 region exists to hold them. They are not reachable from the world yet.
