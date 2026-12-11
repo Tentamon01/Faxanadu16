@@ -7,6 +7,8 @@
 - Every zone is a whole number of screens, and a test now enforces it: the town is 6 screens wide, the forest
   6 (with a new stretch of path, a grunt and a bat before the cave mouth) and the root caves 2 wide and 3 tall,
   one level per screen, each floor at the foot of its screen.
+- The room pictures and the town's backdrops were set 8 pixels off to suit the old view; they now line up again
+  (the fire in its fireplace, doors flush on the floor).
 - `tools/content/realign_zones.py` did the resizing. The night sky was redrawn at 224 pixels.
 
 ## Keeping the run, hanging at the top
