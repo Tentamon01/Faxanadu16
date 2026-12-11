@@ -5,6 +5,7 @@
 #include <format>
 #include <fstream>
 #include <iterator>
+#include <memory>
 
 #include <nlohmann/json.hpp>
 
@@ -944,6 +945,61 @@ bool load_enemy_tuning(const std::string& path, EnemyTuning& out, std::string& e
     if (!get_int_or(doc, "shot_gravity", 0, 256, 0, t.shot_gravity, root, error)) return false;
     if (!get_bool_or(doc, "shot_aim", false, t.shot_aim, root, error)) return false;
     if (!get_int_or(doc, "shot_size", 2, 32, 6, t.shot_size, root, error)) return false;
+    if (!get_bool_or(doc, "armoured", false, t.armoured, root, error)) return false;
+    if (!get_int_or(doc, "max_minions", 0, 16, 3, t.max_minions, root, error)) return false;
+    if (doc.contains("minion")) {
+        std::string minion_name;
+        if (!get_string(doc, "minion", minion_name, root, error)) return false;
+        auto minion = std::make_shared<EnemyTuning>();
+        if (!load_enemy_tuning(resolve_relative(path, minion_name), *minion, error)) return false;
+        if (!minion->moves.empty() || minion->minion) {
+            error = root.child("minion").error("a minion cannot have moves or minions of its own");
+            return false;
+        }
+        t.minion = std::move(minion);
+    }
+    if (doc.contains("moves")) {
+        const json* moves = nullptr;
+        if (!get_array(doc, "moves", moves, root, error)) return false;
+        for (std::size_t i = 0; i < moves->size(); ++i) {
+            const json& item = (*moves)[i];
+            const Loc at = root.child("moves").index(i);
+            BossMove m;
+            if (!get_string(item, "name", m.name, at, error)) return false;
+            std::string kind;
+            if (!get_string(item, "kind", kind, at, error)) return false;
+            if (kind == "strike") m.kind = MoveKind::Strike;
+            else if (kind == "charge") m.kind = MoveKind::Charge;
+            else if (kind == "leap") m.kind = MoveKind::Leap;
+            else if (kind == "fire") m.kind = MoveKind::Fire;
+            else if (kind == "wave") m.kind = MoveKind::Wave;
+            else if (kind == "summon") m.kind = MoveKind::Summon;
+            else {
+                error = at.child("kind").error("unknown move kind '" + kind +
+                                               "' (use strike, charge, leap, fire, wave or summon)");
+                return false;
+            }
+            if (!get_int_or(item, "phase", 0, 2, 0, m.phase, at, error)) return false;
+            if (!get_int_or(item, "windup", 0, 600, 30, m.windup, at, error)) return false;
+            if (!get_int_or(item, "active", 1, 600, 12, m.active, at, error)) return false;
+            if (!get_int_or(item, "recover", 0, 600, 30, m.recover, at, error)) return false;
+            if (!get_int_or(item, "min_range", 0, 9999, 0, m.min_range, at, error)) return false;
+            if (!get_int_or(item, "max_range", 0, 9999, 9999, m.max_range, at, error)) return false;
+            if (!get_int_or(item, "speed", 1, 1024, 60, m.speed, at, error)) return false;
+            if (!get_int_or(item, "lift", 1, 1024, 120, m.lift, at, error)) return false;
+            if (!get_int_or(item, "damage_bonus", 0, 999, 0, m.damage_bonus, at, error)) return false;
+            if (!get_int_or(item, "count", 1, 9, 1, m.count, at, error)) return false;
+            if (m.kind == MoveKind::Summon && !t.minion) {
+                error = at.child("kind").error("a summon move needs the enemy to name a \"minion\"");
+                return false;
+            }
+            t.moves.push_back(std::move(m));
+        }
+        if (t.moves.empty()) {
+            error = root.child("moves").error("at least one move is needed (leave it out for none)");
+            return false;
+        }
+    }
     if (t.phase2_hp > 0 && !t.boss) {
         error = root.child("phase2_hp").error("only a boss can have a second phase (set \"boss\": true)");
         return false;

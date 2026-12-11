@@ -181,9 +181,29 @@ void Battle::update(const InputState& input, const Tilemap& map, PlayerControlle
     }
 
     // shots from the enemies: they hurt the hero, and stop at a wall
+    int summons = 0;
+    const EnemyTuning* minion = nullptr;
+    math::Rect summoner{};
     for (Enemy& e : enemies_) {
-        if (auto shot = e.take_shot()) enemy_shots_.push_back(*shot);
+        while (auto shot = e.take_shot()) enemy_shots_.push_back(*shot);
+        const int called = e.take_summons();
+        if (called > 0 && e.tuning().minion) {
+            int alive = 0;
+            for (const Enemy& other : enemies_) {
+                if (other.alive() && other.tuning().name == e.tuning().minion->name) ++alive;
+            }
+            summons = std::min(called, e.tuning().max_minions - alive);
+            minion = e.tuning().minion.get();
+            summoner = e.box();
+        }
     }
+    for (int i = 0; i < summons; ++i) {  // they appear on either side of the summoner
+        const int side = (i % 2 == 0) ? 1 : -1;
+        int x = summoner.x + summoner.w / 2 + side * (summoner.w / 2 + 14 + 14 * (i / 2)) - minion->box.width / 2;
+        if (has_screen_) x = std::clamp(x, screen_.x + 8, screen_.right() - 8 - minion->box.width);
+        enemies_.emplace_back(*minion, x - minion->box.offset_x, summoner.bottom() - minion->box.height - minion->box.offset_y);
+    }
+    if (summons > 0) swing_hit_.resize(enemies_.size(), false);
     for (EnemyShot& shot : enemy_shots_) {
         shot.update(map);
         if (!shot.alive) continue;

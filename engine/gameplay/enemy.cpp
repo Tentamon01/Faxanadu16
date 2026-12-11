@@ -31,9 +31,48 @@ Enemy::Enemy(EnemyTuning tuning, int x_px, int y_px) : tuning_(std::move(tuning)
 }
 
 std::optional<EnemyShot> Enemy::take_shot() {
-    std::optional<EnemyShot> out;
-    out.swap(shot_);
+    if (shots_.empty()) return std::nullopt;
+    EnemyShot out = shots_.front();
+    shots_.erase(shots_.begin());
     return out;
+}
+
+int Enemy::take_summons() {
+    const int n = summons_;
+    summons_ = 0;
+    return n;
+}
+
+const BossMove* Enemy::current_move() const {
+    if (move_ < 0 || move_ >= static_cast<int>(tuning_.moves.size())) return nullptr;
+    return &tuning_.moves[static_cast<std::size_t>(move_)];
+}
+
+bool Enemy::melee_active() const {
+    if (state_ != EnemyState::Attack) return false;
+    if (const BossMove* m = current_move()) {
+        return m->kind == MoveKind::Strike || m->kind == MoveKind::Charge || m->kind == MoveKind::Leap;
+    }
+    return tuning_.behaviour != Behaviour::Shooter;
+}
+
+int Enemy::windup_len() const {
+    const BossMove* m = current_move();
+    return m ? m->windup : tuning_.windup_ticks;
+}
+
+// The next move that fits the phase and the distance, rotating through the list so that it varies.
+int Enemy::pick_move(int distance) const {
+    const int n = static_cast<int>(tuning_.moves.size());
+    for (int i = 1; i <= n; ++i) {
+        const int index = (last_move_ + i + n) % n;
+        const BossMove& m = tuning_.moves[static_cast<std::size_t>(index)];
+        if (m.phase != 0 && m.phase != (phase2_ ? 2 : 1)) continue;
+        if (distance < m.min_range || distance > m.max_range) continue;
+        if (m.kind == MoveKind::Summon && (!tuning_.minion || summons_ > 0)) continue;
+        return index;
+    }
+    return -1;
 }
 
 Hitbox Enemy::attack_hitbox() const {
@@ -45,6 +84,7 @@ Hitbox Enemy::attack_hitbox() const {
     out.rect.w = hb.width;
     out.rect.h = hb.height;
     out.damage = tuning_.attack_power + (phase2_ ? tuning_.phase2_attack_bonus : 0);
+    if (const BossMove* m = current_move()) out.damage += m->damage_bonus;
     out.knockback_x = facing_left_ ? -tuning_.knockback_x : tuning_.knockback_x;
     out.knockback_y = tuning_.knockback_y;
     return out;
@@ -93,6 +133,8 @@ bool Enemy::take_hit(const Hitbox& hit) {
     }
     if (tuning_.boss && tuning_.phase2_hp > 0 && health_.current <= tuning_.phase2_hp) phase2_ = true;
 
+    if (tuning_.armoured) return true;  // it feels the blow but carries on
+
     enter(EnemyState::Hurt);
     timer_.start(tuning_.hurt_ticks);
     vx_ = hit.knockback_x;
@@ -106,14 +148,15 @@ void Enemy::advance_timed_state(bool aggro) {
     switch (state_) {
         case EnemyState::Windup:
             enter(EnemyState::Attack);
-            timer_.start(tuning_.attack_ticks);
+            timer_.start(current_move() ? current_move()->active : tuning_.attack_ticks);
             break;
         case EnemyState::Attack:
             enter(EnemyState::Recover);
-            timer_.start(tuning_.recover_ticks);
+            timer_.start(current_move() ? current_move()->recover : tuning_.recover_ticks);
             break;
         case EnemyState::Recover:
         case EnemyState::Hurt:
+            move_ = -1;
             enter(aggro ? EnemyState::Chase : EnemyState::Patrol);
             break;
         default:
@@ -153,7 +196,7 @@ void Enemy::update(const Tilemap& map, const math::Rect& player) {
     bool steer_y = false;
     const auto begin_windup = [&] {
         enter(EnemyState::Windup);
-        timer_.start(tuning_.windup_ticks);
+        timer_.start(windup_len());
         aim_dx_ = dx;
         aim_dy_ = dy;
     };
@@ -165,7 +208,15 @@ void Enemy::update(const Tilemap& map, const math::Rect& player) {
         case EnemyState::Chase: {
             if (dx != 0) facing_left_ = dx < 0;
             const int gap = std::abs(dx) - (me.w + player.w) / 2;
-            if (kind == Behaviour::Hopper) {
+            if (!tuning_.moves.empty()) {
+                const int pick = pick_move(std::abs(dx));
+                if (pick >= 0) {
+                    move_ = last_move_ = pick;
+                    begin_windup();
+                    break;
+                }
+                target_vx = sign_of(dx) * tuning_.chase_speed * speed_pct / 100;
+            } else if (kind == Behaviour::Hopper) {
                 target_vx = 0;  // hops, set below
             } else if (kind == Behaviour::Swooper) {
                 if (std::abs(dx) <= tuning_.attack_range && dy > 8) {
@@ -200,7 +251,58 @@ void Enemy::update(const Tilemap& map, const math::Rect& player) {
             if (dx != 0) facing_left_ = dx < 0;
             break;
         case EnemyState::Attack:
-            if (kind == Behaviour::Charger) {
+            if (const BossMove* mv = current_move()) {
+                const int way = facing_left_ ? -1 : 1;
+                const int damage = tuning_.attack_power + (phase2_ ? tuning_.phase2_attack_bonus : 0) + mv->damage_bonus;
+                const int size = std::max(2, tuning_.shot_size);
+                const auto make_shot = [&](math::Coord vx, math::Coord vy, int px, int py, int gravity) {
+                    EnemyShot shot;
+                    shot.shape = BoxShape{0, 0, size, size};
+                    shot.pos.x = math::pixels_to_coord(px - size / 2);
+                    shot.pos.y = math::pixels_to_coord(py - size / 2);
+                    shot.vx = vx;
+                    shot.vy = vy;
+                    shot.gravity = gravity;
+                    shot.damage = damage;
+                    shot.ticks_left = tuning_.shot_ticks;
+                    shot.alive = true;
+                    shots_.push_back(shot);
+                };
+                if (mv->kind == MoveKind::Charge) {
+                    target_vx = way * mv->speed * speed_pct / 100;
+                } else if (mv->kind == MoveKind::Leap) {
+                    if (!fired_) {
+                        fired_ = true;
+                        vy_ = -mv->lift;
+                        hop_vx_ = way * mv->speed * speed_pct / 100;
+                        on_ground_ = false;
+                    }
+                    target_vx = hop_vx_;
+                } else if (!fired_) {
+                    fired_ = true;
+                    const int muzzle_x = facing_left_ ? me.x - 1 : me.right() + 1;
+                    const int muzzle_y = me.y + tuning_.hitbox.offset_y + tuning_.hitbox.height / 2;
+                    if (mv->kind == MoveKind::Fire) {
+                        math::Coord bx = way * tuning_.shot_speed, by = 0;
+                        if (tuning_.shot_aim) normalised(dx, dy, tuning_.shot_speed, bx, by);
+                        const int n = std::max(1, mv->count);
+                        for (int i = 0; i < n; ++i) {
+                            const double angle = (i - (n - 1) / 2.0) * 0.28;
+                            const double c = std::cos(angle), sn = std::sin(angle);
+                            make_shot(static_cast<math::Coord>(bx * c - by * sn),
+                                      static_cast<math::Coord>(bx * sn + by * c) - tuning_.shot_lift, muzzle_x, muzzle_y,
+                                      tuning_.shot_gravity);
+                        }
+                    } else if (mv->kind == MoveKind::Wave) {
+                        const int floor_y = me.bottom() - size / 2;
+                        const int cx = me.x + me.w / 2;
+                        make_shot(way * mv->speed, 0, cx, floor_y, 0);
+                        if (mv->count >= 2) make_shot(-way * mv->speed, 0, cx, floor_y, 0);
+                    } else if (mv->kind == MoveKind::Summon) {
+                        summons_ = std::max(1, mv->count);
+                    }
+                }
+            } else if (kind == Behaviour::Charger) {
                 target_vx = (facing_left_ ? -1 : 1) * tuning_.charge_speed * speed_pct / 100;
             } else if (kind == Behaviour::Swooper) {
                 if (dive_vx_ == 0 && dive_vy_ == 0) {
@@ -228,7 +330,7 @@ void Enemy::update(const Tilemap& map, const math::Rect& player) {
                 shot.damage = tuning_.attack_power + (phase2_ ? tuning_.phase2_attack_bonus : 0);
                 shot.ticks_left = tuning_.shot_ticks;
                 shot.alive = true;
-                shot_ = shot;
+                shots_.push_back(shot);
             }
             break;
         case EnemyState::Recover:
@@ -285,7 +387,9 @@ void Enemy::update(const Tilemap& map, const math::Rect& player) {
     const MoveResult move = move_box(map, pos_, tuning_.box, vx_, vy_, false);
     if (move.blocked_x) {
         if (state_ == EnemyState::Patrol) facing_left_ = !facing_left_;  // turn around at a wall
-        if (state_ == EnemyState::Attack && kind == Behaviour::Charger) {  // a charge ends against a wall
+        const BossMove* mv = current_move();
+        const bool charging = mv ? mv->kind == MoveKind::Charge : kind == Behaviour::Charger;
+        if (state_ == EnemyState::Attack && charging) {  // a charge ends against a wall
             enter(EnemyState::Recover);
             timer_.start(tuning_.recover_ticks);
         }
@@ -301,6 +405,13 @@ void Enemy::update(const Tilemap& map, const math::Rect& player) {
         vy_ = 0;
     }
     on_ground_ = is_standing(map, pos_, tuning_.box, false);
+    if (state_ == EnemyState::Attack && state_age_ > 3 && on_ground_) {  // a leap ends when it lands
+        const BossMove* mv = current_move();
+        if (mv && mv->kind == MoveKind::Leap) {
+            enter(EnemyState::Recover);
+            timer_.start(mv->recover);
+        }
+    }
 
     // Patrolling ground enemies turn around at a ledge (a hopper jumps off it).
     if (state_ == EnemyState::Patrol && on_ground_ && !flying && kind != Behaviour::Hopper) {

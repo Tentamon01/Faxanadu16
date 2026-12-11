@@ -1,3 +1,4 @@
+#include <memory>
 #include <algorithm>
 #include <cstdlib>
 #include <cstdint>
@@ -365,4 +366,114 @@ FAX_TEST(enemy_shot_flies_straight_or_in_an_arc_and_dies_on_a_wall) {
         top = std::min(top, lob.rect().y);
     }
     FAX_CHECK(top < 100 && !lob.alive);            // up, then down into the ground
+}
+
+// Boss moves.
+
+namespace {
+
+EnemyTuning mover(std::vector<BossMove> moves) {
+    EnemyTuning t = boss();
+    t.phase2_hp = 0;
+    t.aggro_range = 300;
+    t.shot_speed = 40;
+    t.shot_ticks = 100;
+    t.moves = std::move(moves);
+    return t;
+}
+
+BossMove move(MoveKind kind, int windup = 10, int active = 20, int recover = 10) {
+    BossMove m;
+    m.kind = kind;
+    m.windup = windup;
+    m.active = active;
+    m.recover = recover;
+    return m;
+}
+
+constexpr int kBossStandingY = 132;
+
+}  // namespace
+
+FAX_TEST(boss_move_runs_windup_then_active_then_recover) {
+    const Tilemap map = ground_map();
+    Enemy e(mover({move(MoveKind::Strike)}), 100, kBossStandingY);
+    const Run r = run(e, map, math::Rect{120, kGruntStandingY, 12, 20}, 80);
+    FAX_CHECK(r.windup && r.attack && r.recover);
+}
+
+FAX_TEST(boss_picks_moves_by_range_and_phase_and_rotates) {
+    const Tilemap map = ground_map();
+    BossMove close = move(MoveKind::Strike);
+    close.name = "close";
+    close.max_range = 40;
+    BossMove far = move(MoveKind::Charge);
+    far.name = "far";
+    far.min_range = 100;
+    BossMove late = move(MoveKind::Fire);
+    late.name = "late";
+    late.phase = 2;
+    Enemy e(mover({close, far, late}), 40, kBossStandingY);
+    for (int i = 0; i < 400 && e.current_move() == nullptr; ++i) e.update(map, math::Rect{250, kGruntStandingY, 12, 20});
+    FAX_REQUIRE(e.current_move() != nullptr);
+    FAX_CHECK(e.current_move()->name == "far");     // too far for "close"; "late" is not for phase one
+}
+
+FAX_TEST(boss_charge_rushes_and_leap_comes_down_again) {
+    const Tilemap map = ground_map({{{30, 9}, CollisionType::Solid}, {{30, 8}, CollisionType::Solid}});
+    BossMove charge = move(MoveKind::Charge, 10, 90, 10);
+    charge.speed = 80;
+    Enemy c(mover({charge}), 40, kBossStandingY);
+    const Run rc = run(c, map, math::Rect{300, kGruntStandingY, 12, 20}, 200);
+    FAX_CHECK(rc.attack && rc.max_x > 200);
+    BossMove leap = move(MoveKind::Leap, 10, 90, 10);
+    leap.lift = 130;
+    leap.speed = 50;
+    Enemy l(mover({leap}), 40, kBossStandingY);
+    const Run rl = run(l, map, math::Rect{150, kGruntStandingY, 12, 20}, 100);
+    FAX_CHECK(rl.attack && rl.min_y < kBossStandingY - 20);   // it went up
+    FAX_CHECK(l.box().bottom() <= 10 * kTile);                // and is not through the floor
+}
+
+FAX_TEST(boss_fire_makes_a_fan_wave_runs_on_the_floor_and_summon_asks_for_minions) {
+    const Tilemap map = ground_map();
+    BossMove fire = move(MoveKind::Fire);
+    fire.count = 3;
+    Enemy f(mover({fire}), 40, kBossStandingY);
+    int shots = 0;
+    for (int i = 0; i < 35; ++i) {
+        f.update(map, math::Rect{150, kGruntStandingY, 12, 20});
+        while (f.take_shot()) ++shots;
+    }
+    FAX_CHECK(shots == 3);
+    BossMove wave = move(MoveKind::Wave);
+    wave.count = 2;
+    Enemy w(mover({wave}), 100, kBossStandingY);
+    std::vector<EnemyShot> waves;
+    for (int i = 0; i < 35; ++i) {
+        w.update(map, math::Rect{250, kGruntStandingY, 12, 20});
+        while (auto s = w.take_shot()) waves.push_back(*s);
+    }
+    FAX_REQUIRE(waves.size() == 2);
+    FAX_CHECK(waves[0].vx * waves[1].vx < 0);                       // one each way
+    FAX_CHECK(waves[0].rect().bottom() >= 10 * kTile - 1);          // along the floor
+    EnemyTuning t = mover({move(MoveKind::Summon)});
+    t.minion = std::make_shared<EnemyTuning>(grunt());
+    Enemy s(t, 100, kBossStandingY);
+    int called = 0;
+    for (int i = 0; i < 35; ++i) {
+        s.update(map, math::Rect{150, kGruntStandingY, 12, 20});
+        called += s.take_summons();
+    }
+    FAX_CHECK(called == 1);
+}
+
+FAX_TEST(armoured_enemy_loses_health_but_is_never_staggered) {
+    EnemyTuning t = grunt();
+    t.armoured = true;
+    t.max_hp = 10;
+    Enemy e(t, 40, kGruntStandingY);
+    FAX_CHECK(e.take_hit(hit_at(44, kGruntStandingY + 2, 3)));
+    FAX_CHECK(e.health().current == 7);
+    FAX_CHECK(e.state() != EnemyState::Hurt);
 }

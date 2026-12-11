@@ -160,8 +160,12 @@ void WorldScene::refresh_hero_art() {
 }
 
 void WorldScene::load_enemy_art() {
+    std::vector<std::string> paths;
     for (const EnemySpawn& spawn : walker_.map().enemies) {
-        const std::string& path = spawn.enemy.sprite;
+        paths.push_back(spawn.enemy.sprite);
+        if (spawn.enemy.minion) paths.push_back(spawn.enemy.minion->sprite);
+    }
+    for (const std::string& path : paths) {
         if (path.empty() || enemy_art_.count(path)) continue;
         SpriteSheetAsset art;
         std::string error;

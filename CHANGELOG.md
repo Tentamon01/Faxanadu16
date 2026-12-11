@@ -1,5 +1,14 @@
 # Changelog
 
+## Boss moves
+
+- Enemies can have a `moves` list: strike, charge, leap, fire (a fan of shots), wave (a shockwave on the floor) and
+  summon (calls minions). Each move has a windup, an active time and a rest, a distance band and a phase.
+- `armoured` enemies lose health but are never staggered.
+- The Guardian is rebuilt on it: slam, charge and leap from the start; in phase two also a fan of bolts, a quake
+  that runs along the floor both ways, and a call for two grunts (at most two at once).
+- Eight tests cover the moves, armour and the loader.
+
 ## Enemy behaviours
 
 - Enemy files take a `behaviour`: `walker` (as before), `charger`, `hopper`, `swooper` or `shooter`, with their own

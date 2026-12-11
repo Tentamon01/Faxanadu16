@@ -1,8 +1,10 @@
 #pragma once
 
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "combat/combat.h"
 #include "physics/tile_move.h"
@@ -18,6 +20,31 @@ namespace fax {
 //   swooper  hovers at its height, then dives at where the hero was and climbs back
 //   shooter  keeps its distance and fires shots (straight, aimed or lobbed)
 enum class Behaviour : std::uint8_t { Walker, Charger, Hopper, Swooper, Shooter };
+
+// One thing a boss (or any enemy with a `moves` list) can do. It picks a move that fits the phase and the distance
+// to the hero, shows its windup, does it, then recovers.
+//   strike  swings the hitbox where it stands
+//   charge  rushes forward at `speed`, swinging, until a wall or the end of `active`
+//   leap    jumps toward the hero (`lift` up, `speed` across) and swings on the way; ends when it lands
+//   fire    fires `count` shots in a fan (the shot_* settings of the enemy)
+//   wave    sends a shockwave along the floor, both ways if `count` is 2 or more
+//   summon  calls `count` of the enemy's `minion`
+enum class MoveKind : std::uint8_t { Strike, Charge, Leap, Fire, Wave, Summon };
+
+struct BossMove {
+    std::string name = "move";
+    MoveKind kind = MoveKind::Strike;
+    int phase = 0;          // 0 any phase, 1 only before phase 2, 2 only in phase 2
+    int windup = 30;        // ticks of warning
+    int active = 12;        // ticks it lasts (a leap ends when it lands)
+    int recover = 30;       // ticks of rest afterwards
+    int min_range = 0;      // chosen only when the hero is at least this far away sideways (pixels)...
+    int max_range = 9999;   // ...and at most this far
+    int speed = 60;         // charge, leap and wave speed
+    int lift = 120;         // leap takeoff speed
+    int damage_bonus = 0;   // added to attack_power
+    int count = 1;          // shots, waves or minions
+};
 
 // Enemy values from a faxanadu.enemy file. Speeds are 1/16 px per tick; times are logic ticks;
 // ranges are whole pixels. `hitbox` offsets are relative to the collision box's top-left corner
@@ -68,6 +95,11 @@ struct EnemyTuning {
     int shot_gravity = 0;    // ...pull on the shot each tick (a lob)
     bool shot_aim = false;   // ...fired at the hero rather than straight ahead
     int shot_size = 6;       // ...width and height in pixels
+
+    std::vector<BossMove> moves;                 // when not empty, the enemy fights with these instead of its behaviour
+    bool armoured = false;                       // hits hurt but never stagger or push it
+    std::shared_ptr<const EnemyTuning> minion;   // what a summon move calls
+    int max_minions = 3;                         // a summon does nothing while this many are alive
 };
 
 enum class EnemyState : std::uint8_t { Patrol, Chase, Windup, Attack, Recover, Hurt, Dead };
@@ -91,8 +123,10 @@ public:
     bool alive() const { return state_ != EnemyState::Dead; }
     bool attack_active() const { return state_ == EnemyState::Attack; }
     // The blow that strikes in melee. A shooter's attack is its shot, which flies on its own.
-    bool melee_active() const { return state_ == EnemyState::Attack && tuning_.behaviour != Behaviour::Shooter; }
-    std::optional<EnemyShot> take_shot();  // a shot fired this tick, once
+    bool melee_active() const;
+    std::optional<EnemyShot> take_shot();  // shots fired this tick, one per call, until none
+    int take_summons();                    // minions called this tick, once
+    const BossMove* current_move() const;  // the move in progress, or null
     Hitbox attack_hitbox() const;  // meaningful while attack_active()
     math::Rect box() const { return box_at(pos_, tuning_.box); }
 
@@ -127,7 +161,12 @@ private:
     int aim_dy_ = 0;
     bool fired_ = false;
     bool retreat_blocked_ = false;
-    std::optional<EnemyShot> shot_;
+    std::vector<EnemyShot> shots_;
+    int summons_ = 0;
+    int move_ = -1;               // index in tuning_.moves of the move in progress
+    int last_move_ = -1;
+    int windup_len() const;
+    int pick_move(int distance) const;
     bool facing_left_ = false;
     bool on_ground_ = false;
     bool phase2_ = false;

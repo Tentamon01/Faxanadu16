@@ -390,3 +390,29 @@ FAX_TEST(enemy_behaviour_is_read_and_unknown_ones_are_refused) {
     FAX_CHECK(!load_enemy_tuning(path.string(), t, error));
     FAX_CHECK(contains(error, "behaviour: unknown behaviour 'teleporter'"));
 }
+
+FAX_TEST(enemy_moves_are_read_and_bad_ones_are_refused) {
+    const fs::path path = scratch_dir() / "enemy_moves.json";
+    EnemyTuning t;
+    std::string error;
+    write_text(path, grunt_with("", ",\"moves\":[{\"name\":\"dash\",\"kind\":\"charge\",\"speed\":90,\"min_range\":60,\"phase\":1}]"));
+    FAX_REQUIRE(load_enemy_tuning(path.string(), t, error));
+    FAX_REQUIRE(t.moves.size() == 1);
+    FAX_CHECK(t.moves[0].kind == MoveKind::Charge && t.moves[0].speed == 90 && t.moves[0].min_range == 60);
+    write_text(path, grunt_with("", ",\"moves\":[{\"name\":\"x\",\"kind\":\"teleport\"}]"));
+    FAX_CHECK(!load_enemy_tuning(path.string(), t, error));
+    FAX_CHECK(contains(error, "unknown move kind 'teleport'"));
+    write_text(path, grunt_with("", ",\"moves\":[{\"name\":\"x\",\"kind\":\"summon\"}]"));
+    FAX_CHECK(!load_enemy_tuning(path.string(), t, error));
+    FAX_CHECK(contains(error, "needs the enemy to name a \"minion\""));
+}
+
+FAX_TEST(the_guardian_fights_with_moves_and_a_minion) {
+    EnemyTuning t;
+    std::string error;
+    FAX_REQUIRE(load_enemy_tuning("content/world/enemies/boss.json", t, error));
+    FAX_CHECK(t.moves.size() >= 5 && t.armoured && t.minion);
+    bool phase_two_only = false;
+    for (const BossMove& m : t.moves) phase_two_only = phase_two_only || m.phase == 2;
+    FAX_CHECK(phase_two_only);
+}

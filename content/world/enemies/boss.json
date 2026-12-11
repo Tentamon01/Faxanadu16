@@ -13,5 +13,16 @@
   "aggro_range": 200, "attack_range": 30,
   "windup_ticks": 40, "attack_ticks": 14, "recover_ticks": 40,
   "hurt_ticks": 8, "invuln_ticks": 24, "knockback_x": 28, "knockback_y": -40,
-  "boss": true, "phase2_hp": 12, "phase2_speed_pct": 150, "phase2_attack_bonus": 2
+  "boss": true, "phase2_hp": 12, "phase2_speed_pct": 150, "phase2_attack_bonus": 2,
+  "armoured": true,
+  "shot_speed": 44, "shot_aim": true, "shot_size": 8, "shot_ticks": 140,
+  "minion": "grunt.json", "max_minions": 2,
+  "moves": [
+    { "name": "slam",   "kind": "strike", "windup": 40, "active": 14, "recover": 40, "max_range": 56 },
+    { "name": "charge", "kind": "charge", "windup": 32, "active": 50, "recover": 50, "min_range": 70, "speed": 80 },
+    { "name": "leap",   "kind": "leap",   "windup": 24, "active": 70, "recover": 36, "min_range": 50, "max_range": 150, "speed": 56, "lift": 130, "damage_bonus": 1 },
+    { "name": "bolts",  "kind": "fire",   "phase": 2, "windup": 26, "active": 6, "recover": 44, "min_range": 60, "count": 3 },
+    { "name": "quake",  "kind": "wave",   "phase": 2, "windup": 30, "active": 6, "recover": 50, "speed": 50, "count": 2 },
+    { "name": "call",   "kind": "summon", "phase": 2, "windup": 36, "active": 6, "recover": 40, "count": 2 }
+  ]
 }
