@@ -112,6 +112,9 @@ if(EMSCRIPTEN)
     # configuration and the content folder are packed; nothing else from config/
     # (it holds local-only files such as the Discord webhook).
     set_target_properties(faxanadu PROPERTIES SUFFIX ".html")
+    # Relink (and repack the data file) when any bundled file changes.
+    file(GLOB_RECURSE FAX_WEB_DATA CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/content/* ${CMAKE_CURRENT_SOURCE_DIR}/web/shell.html)
+    set_target_properties(faxanadu PROPERTIES LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/config/engine.json;${FAX_WEB_DATA}")
     target_link_options(faxanadu PRIVATE
         --use-port=sdl3
         -sASYNCIFY
