@@ -53,7 +53,8 @@ FAX_TEST(world_every_door_leads_somewhere_and_back) {
             if (seen.insert(door.target).second) open.push_back(door.target);
         }
     }
-    FAX_CHECK(seen.size() == 13);  // town, nine buildings, forest, caves, mossy hollow
+    // town, nine buildings, forest, caves, mossy hollow, the Wayhall, the Arena, five dungeons, eight biome rooms
+    FAX_CHECK(seen.size() == 28);
 }
 
 FAX_TEST(world_arriving_at_any_door_stands_on_the_ground_in_that_door) {
@@ -160,7 +161,7 @@ FAX_TEST(world_every_speech_fits_the_dialogue_box) {
             }
         }
     }
-    FAX_CHECK(people == 12);
+    FAX_CHECK(people == 13);
 }
 
 FAX_TEST(world_every_service_has_what_it_needs) {

@@ -394,8 +394,10 @@ def generate():
     for who, column in (("woman", 15), ("child", 71), ("man", 127)):
         town.person(who, column)
     town.door("forest_gate", 133, "Forest", "forest", "town_gate", facade="gate_to_forest")
+    town.door("wayhall", 113, "Wayhall", "realm_hub", "exit", facade="cave_exit")   # the test hub (tools/content/make_hub.py)
     dress_town(town)
     dress_way(town, "gate_to_forest", 133)
+    dress_way(town, "cave_exit", 113)
     town.save("town")
 
     forest = Map("Forest Path", 128, outdoor=True)

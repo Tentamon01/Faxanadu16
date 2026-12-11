@@ -84,7 +84,7 @@ def make(biome, spec):
     boxes = []
     objects = []
     door_col = levels[0][0] * SW + 3
-    objects.append(f"door entrance {door_col} {surface(0)} town forest_gate Out cave_exit")
+    objects.append(f"door entrance {door_col} {surface(0)} ../maps/realm_hub d_{biome} Out cave_exit")
     for k, (a, b) in enumerate(levels):
         s = surface(k)
         for screen in range(a, b + 1):

@@ -50,7 +50,7 @@ spawn = 6 40
 ################################################################################################
 
 [objects]
-door entrance 3 40 town forest_gate Out cave_exit
+door entrance 3 40 ../maps/realm_hub d_lower_trunk Out cave_exit
 enemy marsh_eye 11 40 40
 enemy bog_slug 12 40
 torch 44 40

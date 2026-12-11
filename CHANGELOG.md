@@ -1,5 +1,12 @@
 # Changelog
 
+## The Wayhall and the Arena
+
+- A new door in Root Town opens the Wayhall, a hall of doors to every new place: the five dungeons, the outdoor and cave rooms of the four upper biomes, and the Arena.
+- The Arena holds every monster, one section per biome with its mini-boss at the end.
+- Dungeon exits now lead back to the hall (they were placeholders to the town).
+- Checked live: the town door shows its prompt, the Root Barrow door goes in and comes back, and Arena monsters attack. The other doors are covered by the door tests, not walked by hand.
+
 ## Faxanadu in the browser
 
 - The game now builds for the web with Emscripten (`cmake --preset web`) into one HTML page, so it can be played in a browser and sit beside other games on a launcher page.

@@ -64,7 +64,7 @@ spawn = 6 54
 ################################################################################################
 
 [objects]
-door entrance 3 54 town forest_gate Out cave_exit
+door entrance 3 54 ../maps/realm_hub d_crown Out cave_exit
 enemy watcher_eye 8 54 40
 enemy vault_mimic 12 54
 torch 44 54

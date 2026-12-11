@@ -58,6 +58,18 @@ plans, some worn by more than one biome in its own colours and trim, and a mini-
 They grow harder region by region through HP, defence and moves, within the bestiary band (60 HP and attack 8 at
 most for anything that is not the final boss). The sample dungeons use them.
 
+## Trying it: the Wayhall
+
+Root Town has a new door, the Wayhall, between the church and the herbalist. It opens a long hall of doors:
+
+- the five sample dungeons (Barrow, Galleries, Keep, Frost Hall, Vault),
+- the outdoor room and the cave room of each of the four upper biomes,
+- the Arena: every monster of the game, one section per biome with its mini-boss at the end.
+
+Every door has a door back to the hall, and each dungeon's exit now leads back to its door in the hall. Both rooms are plain
+text layouts written by `tools/content/make_hub.py` (`realm_hub.txt`, `arena.txt`); edit them freely and rebuild with
+`build_layout.py`. When the real lands are built, their doors replace these.
+
 ## Not done
 
 Dungeon-only tiles (dungeons still use each biome's outdoor tiles) and biome music. The monsters have not been

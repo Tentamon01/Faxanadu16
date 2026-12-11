@@ -21,6 +21,7 @@ spawn = 3 12
 ########################
 
 [objects]
+door exit 20 12 ../maps/realm_hub c_crown Back cave_exit
 torch 5 12
 torch 19 12
 drip 11 8 12

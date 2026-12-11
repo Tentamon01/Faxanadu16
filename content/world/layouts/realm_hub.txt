@@ -1,0 +1,51 @@
+# The Wayhall: the test hub (tools/content/make_hub.py).
+name = Wayhall
+file = realm_hub
+theme = dungeon
+biome = roots
+spawn = 6 12
+
+[grid]
+################################################################################################################################################
+################################################################################################################################################
+#..............................................................................................................................................#
+#..............................................................................................................................................#
+#..............................................................................................................................................#
+#..............................................................................................................................................#
+#..............................................................................................................................................#
+#..............................................................................................................................................#
+#..............................................................................................................................................#
+#..............................................................................................................................................#
+#..............................................................................................................................................#
+#..............................................................................................................................................#
+################################################################################################################################################
+################################################################################################################################################
+
+[objects]
+door exit 3 12 town wayhall "Town" cave_exit
+door d_roots 12 12 ../dungeons/dungeon_roots entrance "Barrow" cave_exit
+door o_lower_trunk 20 12 ../previews/lower_trunk_forest exit "Trunk" cave_exit
+door c_lower_trunk 28 12 ../previews/lower_trunk_caves exit "Trunk Caves" cave_exit
+door d_lower_trunk 36 12 ../dungeons/dungeon_lower_trunk entrance "Galleries" cave_exit
+door o_branches 44 12 ../previews/branches_forest exit "Branches" cave_exit
+door c_branches 52 12 ../previews/branches_caves exit "Branch Caves" cave_exit
+door d_branches 60 12 ../dungeons/dungeon_branches entrance "Keep" cave_exit
+door o_high_boughs 68 12 ../previews/high_boughs_forest exit "Boughs" cave_exit
+door c_high_boughs 76 12 ../previews/high_boughs_caves exit "Boughs Caves" cave_exit
+door d_high_boughs 84 12 ../dungeons/dungeon_high_boughs entrance "Frost Hall" cave_exit
+door o_crown 92 12 ../previews/crown_forest exit "Crown" cave_exit
+door c_crown 100 12 ../previews/crown_caves exit "Crown Caves" cave_exit
+door d_crown 108 12 ../dungeons/dungeon_crown entrance "Vault" cave_exit
+door arena 116 12 arena exit "Arena" cave_exit
+torch 14 12
+torch 26 12
+torch 38 12
+torch 50 12
+torch 62 12
+torch 74 12
+torch 86 12
+torch 98 12
+torch 110 12
+torch 122 12
+torch 134 12
+npc man 8 12 none "Wayhall Keeper" "This is the Wayhall: a hall of doors, for trying the lands that are still being built." "Each door leads to a land or a dungeon. Every one has a door back here. The Rootwood is through the town gate." "The Arena at the far end holds every monster, one section for each land."

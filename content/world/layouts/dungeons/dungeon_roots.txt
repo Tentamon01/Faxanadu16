@@ -50,7 +50,7 @@ spawn = 6 40
 ################################################################################################
 
 [objects]
-door entrance 3 40 town forest_gate Out cave_exit
+door entrance 3 40 ../maps/realm_hub d_roots Out cave_exit
 enemy moss_beetle 15 40
 enemy rootling 13 40
 enemy grunt 33 40

@@ -21,3 +21,4 @@ spawn = 3 12
 ########################
 
 [objects]
+door exit 20 12 ../maps/realm_hub o_branches Back cave_exit

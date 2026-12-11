@@ -64,7 +64,7 @@ spawn = 6 54
 ################################################################################################
 
 [objects]
-door entrance 3 54 town forest_gate Out cave_exit
+door entrance 3 54 ../maps/realm_hub d_branches Out cave_exit
 enemy bark_knight 8 54
 enemy bark_knight 10 54
 enemy bark_knight 36 54
