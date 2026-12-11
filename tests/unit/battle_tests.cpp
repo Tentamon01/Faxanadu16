@@ -1,3 +1,4 @@
+#include <filesystem>
 #include <string>
 
 #include "combat/battle.h"
@@ -201,9 +202,9 @@ FAX_TEST(battle_a_screen_holds_only_the_enemies_that_start_on_it_and_they_come_b
     Setup s;
     FAX_REQUIRE(s.start("content/world/maps/forest.json"));
     const MapAsset& forest = s.walker.map();
-    FAX_REQUIRE(forest.enemies.size() == 6);
-    const math::Rect first{0, 0, 384, 216};
-    const math::Rect second{384, 0, 384, 216};
+    FAX_REQUIRE(forest.enemies.size() == 8);
+    const math::Rect first{0, 0, 384, 224};
+    const math::Rect second{384, 0, 384, 224};
     s.battle.enter("test/screens", forest, &first);
     FAX_CHECK(s.battle.enemies().empty());  // the first enemy stands at x = 400, on the second screen
     s.battle.enter_screen(forest, second);
@@ -222,7 +223,7 @@ FAX_TEST(battle_enemies_cannot_leave_their_screen) {
     Setup s;
     FAX_REQUIRE(s.start("content/world/maps/forest.json"));
     MapAsset map = s.walker.map();
-    const math::Rect screen{384, 0, 384, 216};
+    const math::Rect screen{384, 0, 384, 224};
     map.enemies = {map.enemies.front()};
     map.enemies[0].enemy.aggro_range = 0;
     map.enemies[0].enemy.patrol_speed = 40;
@@ -234,4 +235,20 @@ FAX_TEST(battle_enemies_cannot_leave_their_screen) {
             FAX_REQUIRE(e.box().x >= screen.x && e.box().right() <= screen.right());
         }
     }
+}
+
+// A screen is 24 x 14 tiles, 384 x 224 pixels, and the view is exactly that. Every zone is a whole number of
+// screens, so that the view always lands on the same grid and nothing is ever cut off at a flip.
+FAX_TEST(world_every_zone_is_a_whole_number_of_screens) {
+    int seen = 0;
+    for (const auto& entry : std::filesystem::directory_iterator("content/world/maps")) {
+        if (entry.path().extension() != ".json") continue;
+        Setup s;
+        FAX_REQUIRE(s.start(entry.path().generic_string()));
+        const Tilemap& tiles = s.walker.map().tilemap;
+        FAX_CHECK(tiles.pixel_width() % 384 == 0);
+        FAX_CHECK(tiles.pixel_height() % 224 == 0);
+        ++seen;
+    }
+    FAX_CHECK(seen >= 12);
 }

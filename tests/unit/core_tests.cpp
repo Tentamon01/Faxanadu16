@@ -68,7 +68,7 @@ FAX_TEST(config_defaults_apply_for_empty_object) {
     std::string error;
     FAX_CHECK(parse_engine_config("{}", cfg, error));
     FAX_CHECK(cfg.render.internal_width == 384);
-    FAX_CHECK(cfg.render.internal_height == 216);
+    FAX_CHECK(cfg.render.internal_height == 224);
     FAX_CHECK(cfg.timing.logic_hz == 60);
 }
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## Zones in whole screens
+
+- The view is now 384 x 224, exactly one screen of 24 x 14 tiles (it was 216 tall, which cut a strip off
+  every screen and made the last screen of a tall zone overlap the one above it, hiding the hero).
+- Every zone is a whole number of screens, and a test now enforces it: the town is 6 screens wide, the forest
+  6 (with a new stretch of path, a grunt and a bat before the cave mouth) and the root caves 2 wide and 3 tall,
+  one level per screen, each floor at the foot of its screen.
+- `tools/content/realign_zones.py` did the resizing. The night sky was redrawn at 224 pixels.
+
 ## Keeping the run, hanging at the top
 
 - A quick turn keeps the run: reversing, or letting go for under 0.1 second and pressing again, keeps the

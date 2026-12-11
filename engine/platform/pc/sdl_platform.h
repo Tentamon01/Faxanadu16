@@ -22,7 +22,7 @@ public:
         bool resizable = true;
         bool fullscreen = false;
         int source_width = 384;   // internal framebuffer size
-        int source_height = 216;
+        int source_height = 224;
         std::string bindings_path;  // where changed keys are kept; empty: nowhere
     };
 

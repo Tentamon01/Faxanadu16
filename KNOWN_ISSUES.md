@@ -4,6 +4,12 @@ Status as of the Milestone 6 redraw. Items are removed when fixed; new items go 
 
 ## Open
 
+0000000000000. **Zones and screens**
+   - `tools/content/gen_world_maps.py` still builds the old sizes and lacks later hand edits (portraits, the
+     resized zones). Do not run it over the maps; edit the JSON, or bring the generator up to date first.
+   - The cave ladders are now a full screen tall and the far backgrounds were not redrawn for the new height.
+   - Checked by tests and headless pictures; the screen changes have not been walked through in a live window.
+
 00000000000000. **Screens and loot**
    - Enemies that were chasing the hero vanish when the screen flips, and come back at their starting places.
    - Where a map's width is not a whole number of screens (the forest), the last screen overlaps the one before.

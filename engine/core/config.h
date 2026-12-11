@@ -18,7 +18,7 @@ struct WindowConfig {
 struct RenderConfig {
     // Logical resolution of the framebuffer. Independent of the window size.
     int internal_width = 384;
-    int internal_height = 216;
+    int internal_height = 224;   // 14 tiles: one screen of the world is 24 x 14 tiles
 };
 
 struct TimingConfig {

@@ -26,7 +26,7 @@
 namespace {
 
 constexpr int kWidth = 384;
-constexpr int kHeight = 216;
+constexpr int kHeight = 224;
 
 // Stands in for the keyboard, so that the controls screen can be pictured. Keys show as numbers.
 class NoKeyboard final : public fax::KeyboardSetup {

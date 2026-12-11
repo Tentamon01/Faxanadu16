@@ -3,7 +3,7 @@
     python tools/art/build_sky.py
 
 Writes into content/world/assets (each at most 15 colours):
-    sky_night.png    384 x 216, fixed behind everything
+    sky_night.png    384 x 224, fixed behind everything
     clouds.png       768 x 80, thin moonlit clouds that drift
     world_tree.png   448 x 200, the great tree the world is climbing, seen from its roots
 
@@ -24,7 +24,7 @@ MOON_R = 13
 
 
 def sky():
-    w, h = 384, 216
+    w, h = 384, 224
     p = Canvas(w, h)
     cloud = Noise(2)
     rng = random.Random(1)

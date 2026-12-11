@@ -60,6 +60,11 @@ Loader: `engine/resources/content_loader.cpp`. Test content: `content/test/`.
 
 ## Map: `faxanadu.map`
 
+Screens: the view is 384 x 224 pixels, 24 x 14 tiles, one screen. A world zone is a whole number of screens, so
+`width` is a multiple of 24 and `height` a multiple of 14 (a test checks every map). The view moves one screen at a
+time as the hero crosses an edge. Enemies start on the screen their spawn point lies in, kept at least 120 pixels
+in from its sides, and stay on it.
+
 ```json
 {
   "schema": "faxanadu.map",
