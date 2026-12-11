@@ -1,5 +1,20 @@
 # Changelog
 
+## Biome art, second pass
+
+- The four upper biomes are repainted to the standard of the Roots art (15 colours a picture, one light, dithered
+  bands, lit organic shapes, hazy far layers, additive mist and shafts). `tools/art/scenery_kit.py` holds the
+  methods.
+- Outdoors: new skies and every backdrop layer (a knothole-lit trunk hollow with a stilt village; a dusk sky with a
+  sea of clouds and a giant limb; aurora over icy mountains and snowy pines; a ringed moon over a city of spires and
+  a ruined colonnade). New ground tiles in the Roots tile method: lit clods, things growing through, a ragged
+  living top (slime, lichen, snow with icicles, gold-trimmed marble).
+- Caves are no longer recolours: each biome has its own rock, floor cover, hanging things and two backdrops (a
+  timber mine, the ribs of a hollow branch, ice columns, a crypt of arches) from `tools/art/build_biome_caves.py`.
+- Dungeon halls in all five biomes: lit blocks, arched niches with statues, urns and barred windows, shaded pillars
+  with banners, chains and lanterns, icicles or roots.
+- The recolour tool `build_biomes.py` is gone.
+
 ## Dungeons (first pass)
 
 - A dungeon theme for the layout tool, in all five biomes, with hall backdrops (brick walls, arched niches, pillars).

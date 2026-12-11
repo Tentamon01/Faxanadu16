@@ -1,16 +1,23 @@
-"""Outdoor tilesets for the four upper biomes, each drawn from scratch with its own materials.
+"""Outdoor tilesets for the four upper biomes, drawn with the methods of the Roots tiles (build_forest_tiles.py).
 
     python tools/art/build_biome_tiles.py
 
-    lower_trunk   wet planks and bark of the great trunk, reeds, glowing algae, rope ladders
-    branches      layered cliff rock under dry grass, wind flags, rope bridges
-    high_boughs   packed ice under snow, frozen shrubs and pines, icy branches
-    crown         cut marble blocks with gold trim, urns, braziers and crystals, chain ladders
+The Roots ground is the standard: chunky clods lit from the upper left and darker the deeper they lie, things
+growing through it (roots), a ragged living fringe on top that hangs over the edge, dark ink seams, a value range
+low enough that the hero stands out. Each biome keeps those methods and changes the material:
+
+    lower_trunk   rotting wet wood in tall grain-split chunks, pale fungal threads, slime algae dripping off the top;
+                  reeds, ghost-pale fungus, glowing bulbs, a fallen bough, a rope ladder
+    branches      bark plates of the great branch with deep seams, cracks, lichen and fallen leaves on top;
+                  dry grass, berries, a leafy twig, glowing seed pods, a twig bough, a rope-and-stick ladder
+    high_boughs   frozen earth with ice veins and buried stones under a thick drift of snow with icicles;
+                  frosted grass, ice berries, small pines, glinting crystals, an icy log, a frosted ladder
+    crown         worn masonry blocks with chipped lit edges, moss in the joints, a marble slab with gold trim;
+                  gilt grass, violets, urns, braziers, crystals, a marble beam, a golden ladder
 
 Writes content/world/assets/tiles_forest_<biome>.png (128 x 192, 15 colours at most) and
-content/world/tilesets/forest_<biome>.json. The tile numbers are the same as tiles_forest.png (see
-build_forest_tiles.py), so the layout tool needs no change: 1-4 plants, 5-7 animated glow, 8-9 decor, 10-15 ledge,
-16-21 raised bank, 22 ladder, 24-29 map-edge walls, 32-95 ground.
+content/world/tilesets/forest_<biome>.json, with the tile numbers of tiles_forest.png: 1-4 plants, 5-7 animated
+glow, 8-9 decor, 10-15 ledge, 16-21 raised bank, 22 ladder, 24-29 map-edge walls, 32-95 ground.
 
 Needs Pillow. The output is the same on every run. All art is original.
 """
@@ -18,727 +25,683 @@ import json
 import math
 import random
 
-from pixels import ASSETS, Canvas, Cells, Noise
+from build_forest_tiles import Patch
+from pixels import ASSETS
 
 TILESETS = ASSETS.parent / "tilesets"
 
 
-def stalk(c, x, y0, y1, colour, lean=0.0):
-    for y in range(y1, y0 - 1, -1):
-        c.put(x + round(lean * (y1 - y) / max(1, y1 - y0)), y, colour)
+class Look:
+    """One biome's colours: ink, body (5, dark to light), top (5, the fringe), and named extras."""
+
+    def __init__(self, ink, body, top, **extra):
+        self.ink, self.body, self.top = ink, body, top
+        self.__dict__.update(extra)
 
 
-class Style:
-    """What a biome's ground is made of. Subclasses fill in the colours and the little drawings."""
-
-    ink = (8, 8, 16)
-
-    def top(self, x):
-        """Rows left empty above the surface in this column (0 or 1)."""
-        return 0
-
-    def cap(self, x, d):
-        """Colour of the surface layer `d` rows down, or None once the body begins."""
-        return None
-
-    def body(self, x, y, row):
-        raise NotImplementedError
+# ------------------------------------------------------------------------------------------ the ground
 
 
-def paint_mass(c, ox, oy, w, h, style, sides, cap_rows=16):
-    for x in range(w):
-        t = style.top(x)
-        for y in range(h):
-            if y < t:
+def earth(p, rng, look, cell=(7, 6), squash=1.2, grain=None, light=3.2):
+    """Clods lit from the upper left, darker with depth (the Roots soil), in cells of any shape."""
+    ramp = [look.ink] + look.body[:4]
+    cw, ch = cell
+    seeds = [(gx * cw + (gy % 2) * cw / 2 + rng.uniform(-cw * 0.36, cw * 0.36), gy * ch + rng.uniform(-ch * 0.33, ch * 0.33),
+              rng.uniform(-0.55, 0.55))
+             for gy in range(p.h // ch + 2) for gx in range(math.ceil(p.w / cw))]
+    for y in range(p.h):
+        for x in range(p.w):
+            near = []
+            for sx, sy, tone in seeds:
+                dx, dy = x - sx, y - sy
+                if p.wrap_x:
+                    dx = (dx + p.w / 2) % p.w - p.w / 2
+                if abs(dx) < cw * 2.2 and abs(dy) < ch * 2.2:
+                    near.append((math.hypot(dx, dy * squash), dx, dy, tone))
+            near.sort()
+            d, dx, dy, tone = near[0]
+            level = light - y / 20 + tone
+            if near[1][0] - d < 1.0:
+                level -= 1.2
+            elif -dx - dy * 1.4 > 2.4:
+                level += 0.8
+            elif -dx - dy * 1.4 < -3.0:
+                level -= 0.6
+            if grain == "vertical" and (x + int(1.6 * math.sin(y / 5 + x))) % 4 == 0:
+                level -= 0.7
+            elif grain == "horizontal" and (y + int(1.2 * math.sin(x / 6))) % 3 == 0 and near[1][0] - d > 1.6:
+                level -= 0.5
+            p.put(x, y, ramp[max(0, min(4, int(level + 0.5)))])
+
+
+def masonry(p, rng, look, block=(16, 8), light=3.4):
+    """Cut blocks in a running bond: each block lit from the upper left, chipped corners, dark joints."""
+    ramp = [look.ink] + look.body[:4]
+    bw, bh = block
+    tones = {}
+    for y in range(p.h):
+        course = y // bh
+        shift = bw // 2 if course % 2 else 0
+        for x in range(p.w):
+            bx, by = (x + shift) % bw, y % bh
+            key = (((x + shift) // bw) % (p.w // bw), course)
+            if key not in tones:
+                tones[key] = rng.uniform(-0.6, 0.5)
+            if by == bh - 1 or bx == bw - 1:
+                p.put(x, y, look.ink if by == bh - 1 and bx != bw - 1 else ramp[1])
                 continue
-            colour = style.cap(x, y - t) if y < cap_rows else None
-            if colour is None:
-                colour = style.body(x, y % 16, min(y // 16, 3))
-            c.put(ox + x, oy + y, colour)
-    if sides:
-        for y in range(h):
-            c.put(ox, oy + y, style.ink)
-            c.put(ox + w - 1, oy + y, style.ink)
-        for x, y in ((0, 0), (1, 0), (0, 1), (w - 1, 0), (w - 2, 0), (w - 1, 1)):
-            c.put(ox + x, oy + y, None)
+            level = light - y / 22 + tones[key]
+            if by == 0 or bx == 0:
+                level += 0.9                                   # the lit edges
+            elif by == bh - 2 or bx == bw - 2:
+                level -= 0.8
+            corner = min(bx, bw - 2 - bx) + min(by, bh - 2 - by)
+            if corner == 0 and rng.random() < 0.5:
+                level -= 2                                     # a chipped corner
+            if rng.random() < 0.05:
+                level -= 0.8                                   # pitting
+            p.put(x, y, ramp[max(0, min(4, int(level + 0.5)))])
 
 
-def ground_strip(style):
-    c = Canvas(256, 64, wrap_x=True)
-    paint_mass(c, 0, 0, 256, 64, style, False, cap_rows=16)
-    return c
+def vein(p, rng, x, y, length, width, drift, light, mid, dark):
+    """Creeps downward, thinning, with a lit left side: a root, a fungal thread or a crack of ice."""
+    for step in range(length):
+        w = max(1, round(width * (1 - step / length)))
+        p.put(x - 1, y, dark)
+        for k in range(w):
+            p.put(x + k, y, light if k == 0 and w > 1 else mid)
+        p.put(x + w, y, dark)
+        x += drift + rng.uniform(-0.5, 0.5)
+        y += rng.choice((1, 1, 1, 0.5))
+        drift = max(-0.9, min(0.9, drift + rng.uniform(-0.25, 0.25)))
 
 
-def bank_block(style):
-    c = Canvas(48, 32)
-    paint_mass(c, 0, 0, 48, 32, style, True, cap_rows=16)
-    return c
+def pebble(p, cx, cy, rx, ry, lit, body, dark, ink, glint=0.7):
+    for y in range(int(cy - ry - 1), int(cy + ry + 3)):
+        for x in range(int(cx - rx - 1), int(cx + rx + 3)):
+            d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2
+            if d <= 1:
+                light = -(x - cx) / rx - (y - cy) / ry * 1.3
+                p.put(x, y, lit if light > glint else body if light > -0.7 else dark)
+            elif ((x - cx - 1) / rx) ** 2 + ((y - cy - 1) / ry) ** 2 <= 1:
+                p.put(x, y, ink)
 
 
-# ---------------------------------------------------------------- lower trunk
-
-
-class Trunk(Style):
-    ink = (6, 10, 14)
-    W = [(20, 30, 30), (34, 50, 46), (54, 78, 64), (88, 118, 88)]
-    T = [(24, 80, 96), (50, 150, 152), (150, 226, 206)]
-    ALGAE, ROPE, AMBER = (70, 200, 150), (170, 136, 80), (240, 184, 92)
-
-    def __init__(self):
-        self.n = Noise(31)
-        self.knots = Cells(7, 22, 11, 256, 16, 0.3)
-
-    def top(self, x):
-        return 1 if self.n.at(x / 3, 4) > 0.72 else 0
-
-    def cap(self, x, d):
-        t = self.top(x)
-        if d == 0:
-            return self.T[2] if (x * 5) % 7 < 4 else self.W[3]
-        if d == 1:
-            return self.T[1] if (x + t) % 5 else self.W[3]
-        if d == 2 and self.n.at(x / 2, 9) > 0.45:
-            return self.T[0]
-        return None
-
-    def body(self, x, y, row):
-        furrow = self.n.at(x / 2.4, 2)
-        gap, dx, dy, tone = self.knots.at(x, y)
-        level = 2 if furrow > 0.55 else 1 if furrow > 0.25 else 0
-        if gap < 2.5 and abs(dy) < 5:
-            level = 3 if dx < 0 else 0          # a knot: lit on its left, dark on the right
-        if x % 9 == 0:
-            level = 0                           # plank seams
-        level = max(0, level - (1 if row >= 2 else 0))
-        return self.W[level]
-
-
-class Cliff(Style):
-    ink = (22, 10, 26)
-    R = [(58, 36, 52), (98, 60, 68), (146, 90, 82), (200, 128, 96), (238, 176, 118)]
-    G = [(120, 110, 56), (178, 164, 84), (220, 204, 120)]
-
-    def __init__(self):
-        self.n = Noise(32)
-        rng = random.Random(4)
-        self.cracks = {(rng.randrange(256), rng.randrange(0, 12)): rng.randint(3, 8) for _ in range(40)}
-
-    def top(self, x):
-        return 1 if self.n.at(x / 2, 7) > 0.66 else 0
-
-    def cap(self, x, d):
+def fringe(p, rng, look, thickness=5, style="moss"):
+    """The living top: a bright edge to walk on and a ragged fringe hanging over the body (the Roots turf)."""
+    top = look.top
+    for x in range(p.w):
+        turn = x / 128 * math.tau
+        hang = thickness + 1.6 * math.sin(turn * 5) + math.sin(turn * 13 + 2) + rng.uniform(-1, 1)
+        if rng.random() < 0.09:
+            hang += rng.randint(2, 4)
+        hang = int(hang)
         blade = (x * 7 + x // 3) % 5
-        if d == 0:
-            return self.G[2] if blade < 2 else self.G[1]
-        if d == 1:
-            return self.G[1] if blade < 3 else self.G[0]
-        if d == 2 and blade != 0:
-            return self.G[0]
-        return None
-
-    def body(self, x, y, row):
-        band = (y + int(self.n.at(x / 9, 3) * 6)) // 5
-        tone = [2, 1, 3, 1, 2][band % 5]
-        if (y + int(self.n.at(x / 9, 3) * 6)) % 5 == 0:
-            tone = max(0, tone - 2)             # the dark seam under each stratum
-        for (cx, cy), length in self.cracks.items():
-            if x % 256 == cx and 0 <= (y - cy) < length:
-                tone = 0
-        if self.n.at(x / 1.7, y / 1.7 + 11) > 0.78:
-            tone = min(4, tone + 1)             # sunlit grit
-        return self.R[max(0, tone - (1 if row >= 2 else 0))]
-
-
-class Ice(Style):
-    ink = (8, 12, 30)
-    I = [(38, 64, 112), (66, 108, 162), (116, 168, 210), (176, 216, 238)]
-    S = [(168, 196, 226), (222, 238, 250), (255, 255, 255)]
-
-    def __init__(self):
-        self.n = Noise(33)
-        self.slabs = Cells(9, 26, 12, 256, 16, 0.3)
-
-    def top(self, x):
-        return 1 if self.n.at(x / 2.5, 5) > 0.7 else 0
-
-    def cap(self, x, d):
-        depth = 3 + int(self.n.at(x / 3, 8) * 3.2)      # drifts: the snow lies thicker in places
-        if d == 0:
-            return self.S[2] if (x * 3) % 7 < 5 else self.S[1]
-        if d < depth - 1:
-            return self.S[1] if d < 2 else self.S[0]
-        if d == depth - 1:
-            return self.S[0] if x % 2 else self.I[3]
-        return None
-
-    def body(self, x, y, row):
-        gap, dx, dy, tone = self.slabs.at(x, y, 1.6)
-        if gap < 1.3:
-            return self.I[0]
-        light = -dx - dy * 1.6
-        level = 1 + (1 if light > 3 else 0) + (1 if light > 8 else 0) - (1 if light < -5 else 0)
-        if tone > 0.85:
-            level += 1                         # a pale, clear slab
-        level -= 1 if row >= 2 else 0
-        return self.I[max(0, min(3, level))]
+        for y in range(hang + 1):
+            if style == "snow":                                  # soft and rounded, shadowed underneath
+                colour = top[4] if y == 0 else top[3] if y < hang - 2 else top[2] if y < hang else top[1]
+            elif style == "trim":                                # a straight marble edge with gold under it
+                colour = [top[4], top[3], look.gold[2], look.gold[1], look.gold[0]][min(y, 4)] if y < 5 else top[1]
+            else:
+                if y == 0:
+                    colour = top[4] if blade < 2 else top[3]
+                elif y < 3:
+                    colour = top[3] if (blade + y) % 4 < 2 else top[2]
+                elif y < hang:
+                    colour = top[2] if (blade + y // 2) % 4 == 0 else top[1]
+                else:
+                    colour = top[0]
+            p.put(x, y, colour)
+        p.put(x, hang + 1, look.ink)
+        if style == "trim":
+            continue
+        if rng.random() < 0.1:
+            p.put(x, 0, None)
+        if style == "moss" and rng.random() < 0.12:              # strands hanging below the fringe
+            for k in range(rng.randint(2, 5)):
+                p.put(x, hang + 1 + k, top[1] if k % 2 else top[2])
+        if style == "drip" and rng.random() < 0.08:              # slime drips with a bright bead
+            length = rng.randint(2, 7)
+            for k in range(length):
+                p.put(x, hang + 1 + k, top[1])
+            p.put(x, hang + 1 + length, look.glow)
+        if style == "snow" and rng.random() < 0.07:              # icicles under the drift
+            length = rng.randint(2, 6)
+            for k in range(length):
+                p.put(x, hang + 1 + k, look.ice if k < length - 1 else top[4])
 
 
-class Marble(Style):
-    ink = (12, 6, 24)
-    M = [(38, 28, 66), (70, 54, 110), (112, 92, 156), (170, 150, 200), (222, 210, 238)]
-    Y = [(110, 74, 34), (190, 140, 56), (250, 214, 110)]
-
-    def __init__(self):
-        self.n = Noise(34)
-
-    def top(self, x):
-        return 1 if self.n.at(x / 2, 2) > 0.86 else 0       # an occasional chipped corner
-
-    def cap(self, x, d):
-        if d == 0:
-            return self.M[4]
-        if d == 1:
-            return self.Y[2]
-        if d == 2:
-            return self.Y[1] if x % 4 else self.Y[0]
-        return None
-
-    def body(self, x, y, row):
-        course = y // 8                                  # blocks 8 high, 24 wide, laid in a running bond
-        shift = 12 if course % 2 else 0
-        bx = (x + shift) % 24
-        if y % 8 == 7:
-            return self.M[0]
-        if bx == 23:
-            return self.M[0]
-        if y % 8 == 0:
-            return self.M[3] if row < 2 else self.M[2]
-        if bx == 0:
-            return self.M[2]
-        index = ((x + shift) // 24) * 3 + course * 5 + (row * 2)
-        tone = 1 + (index % 3 == 0)
-        if y % 16 == 11 and 8 < bx < 15:
-            return self.Y[1]                             # a gold rivet in the middle of some blocks
-        if self.n.at(x / 3, y / 3 + course * 5) > 0.74:
-            tone -= 1                                    # veins in the stone
-        return self.M[max(1, min(2, tone + 1))] if tone >= 1 else self.M[1]
+def strip(look, rng, body, top_style, thickness, decorate):
+    p = Patch(256, 64, wrap_x=True)
+    body(p, rng)
+    decorate(p, rng)
+    if top_style:
+        fringe(p, rng, look, thickness, top_style)
+    return p
 
 
-# ------------------------------------------------------------------ the small pieces
+def bank(look, body, top_style, thickness, decorate, seed=19):
+    """A raised hump, 3 x 2 tiles, its upper corners rounded off (the Roots bank)."""
+    p = Patch(48, 32)
+    rng = random.Random(seed)
+    body(p, rng)
+    decorate(p, rng)
+    fringe(p, rng, look, thickness, top_style)
+    edge = look.top[1]
+    for y in range(32):
+        round_off = int(round(6 - math.sqrt(max(0, 36 - (6 - y) ** 2)))) if y < 6 else 0
+        for left in (True, False):
+            cut = round_off + (rng.random() < 0.3 and top_style != "trim")
+            for k in range(cut):
+                p.put(k if left else 47 - k, y, None)
+            p.put(cut if left else 47 - cut, y, edge if y < 6 else look.ink)
+    return p
 
 
-def tile(draw):
-    c = Canvas(16, 16)
-    draw(c)
-    return c
+def wall(look, left_end, body_tones, patches):
+    """The wall closing one end of a map, 16 x 32 repeating upward (the Roots trunk)."""
+    p = Patch(16, 32, wrap_y=True)
+    rng = random.Random(23 if left_end else 24)
+    dark4 = [look.ink] + body_tones
+    for y in range(32):
+        turn = y / 32 * math.tau
+        edge = int(round(13.4 + 1.2 * math.sin(turn * 2) + 0.8 * math.sin(turn * 3 + 1)))
+        for x in range(16):
+            reach = x if left_end else 15 - x
+            if reach > edge:
+                continue
+            ridge = int(x + 1.4 * math.sin(turn + x * 0.55)) % 5
+            colour = [dark4[0], dark4[4], dark4[3], dark4[2], dark4[1]][ridge]
+            if reach >= edge - 2:
+                colour = dark4[1] if left_end else dark4[4] if reach < edge - 1 else look.body[4]
+            if reach == edge:
+                colour = look.ink
+            p.put(x, y, colour)
+    for _ in range(7):
+        x, y = rng.randint(2, 11), rng.randrange(32)
+        for k in range(rng.randint(2, 4)):
+            p.put(x + k, y, look.ink)
+            p.put(x + k, y + 1, body_tones[3])
+    for _ in range(3):
+        cx, cy = rng.randint(3, 11), rng.randrange(32)
+        for _ in range(22):
+            dx, dy = rng.randint(-3, 3), rng.randint(-2, 2)
+            p.put(cx + dx, cy + dy, patches[2] if dy < -1 else patches[1] if dy < 1 else patches[0])
+    return p
 
 
-class Pieces:
-    """Plants, ledges, ladders and walls of one biome, each a 16 x 16 picture."""
+def wall_foot(look, whole, left_end):
+    p = Patch(16, 16)
+    p.image.paste(whole.image.crop((0, 16, 16, 32)), (0, 0))
+    p.pixels = p.image.load()
+    rng = random.Random(31)
+    for start, rise in ((4, 9), (9, 6), (12, 3)):
+        for step in range(16 - start):
+            reach = start + step
+            y = 15 - rise + int(rise * (step / max(1, 15 - start)) ** 2)
+            x = reach if left_end else 15 - reach
+            p.put(x, y - 1, look.ink)
+            p.put(x, y, look.body[4])
+            p.put(x, y + 1, look.body[3])
+            p.put(x, y + 2, look.body[1])
+    for x in range(16):
+        for y in range(15 - rng.randint(0, 2), 16):
+            p.put(x, y, look.top[1] if y == 15 else look.top[2])
+    return p
 
-    def __init__(self, style):
-        self.style = style
 
-    def plants(self):
-        raise NotImplementedError
+def bough(look, rng, bands, top_style, under, w=64):
+    """A ledge: a bough or beam with a living top and things hanging underneath (the Roots log)."""
+    p = Patch(w, 16, wrap_x=True)
+    for x in range(p.w):
+        for y, colour in enumerate(bands, start=2):
+            p.put(x, y, colour)
+        p.put(x, 2 + len(bands), look.ink)
+    for _ in range(p.w // 5):                             # grain and knots
+        gx, gy = rng.randrange(p.w), rng.randint(4, 1 + len(bands))
+        for k in range(rng.randint(3, 8)):
+            p.put(gx + k, gy, bands[-2] if gy < 6 else bands[-1])
+            p.put(gx + k, gy - 1, bands[0])
+    top = look.top
+    for x in range(p.w):
+        depth = 2 + (math.sin(x / 64 * math.tau * 5) > 0.3) + 2 * (rng.random() < 0.12)
+        for y in range(depth + 1):
+            if top_style == "snow":
+                colour = top[4] if y < 2 else top[3] if y < depth else top[2]
+            elif top_style == "trim":
+                colour = top[4] if y == 0 else look.gold[2] if y == 1 else top[3]
+            else:
+                colour = top[4] if y == 0 and x % 5 < 2 else top[3] if y < 2 else top[2] if y < depth else top[1]
+            p.put(x, y, colour)
+    for i in range(p.w // 9):
+        x = i * 9 + rng.randint(1, 6)
+        under(p, rng, x, 3 + len(bands))
+    return p
 
-    def ledge(self):
-        """left end, four middles, right end"""
-        raise NotImplementedError
 
-    def ladder(self):
-        raise NotImplementedError
-
-
-def build_trunk_pieces(s):
-    W, T, A, R, AM, INK = s.W, s.T, s.ALGAE, s.ROPE, s.AMBER, s.ink
-
-    def reeds(heights, heads):
-        def draw(c):
-            for i, h in enumerate(heights):
-                x = 2 + i * 4
-                stalk(c, x, 15 - h, 15, W[3], lean=(-1 if i % 2 else 1))
-                stalk(c, x + 1, 15 - h + 2, 15, W[2])
-                if heads:
-                    c.rect(x - 1 + (1 if i % 2 else 0), 15 - h - 2, 2, 4, R)
-                    c.put(x + (1 if i % 2 else 0), 15 - h - 3, W[0])
-        return tile(draw)
-
-    def pads(c):
-        for cx, cy, r in ((5, 13, 4), (11, 14, 3)):
-            c.ellipse(cx, cy, r, 1.6, A)
-            c.ellipse(cx, cy - 0.3, r - 1, 1, W[3])
-            c.put(cx + 1, cy, INK)
-        c.rect(8, 9, 1, 4, W[2])
-        c.disc(8.5, 8.5, 2, (240, 240, 230))
-        c.put(8, 8, AM)
-
-    def fern(c):
-        for sx, lean in ((7, -1), (8, 1)):
-            for k in range(3):
-                for step in range(6):
-                    c.put(sx + lean * (step + 1), 14 - k * 2 - step // 2 + (0 if lean > 0 else 0), W[3] if step < 4 else W[2])
-            stalk(c, sx, 6, 15, W[2])
-
-    def glow(frame):
-        def draw(c):
-            for cx, cy in ((4, 12), (9, 10), (13, 13)):
-                c.rect(cx, cy, 1, 15 - cy, W[2])
-                r = (1.6, 2.2, 1.9)[(frame + cx) % 3]
-                c.disc(cx + 0.5, cy - 0.5, r + 0.6, A if frame != 1 else (190, 255, 200))
-                c.put(cx, cy - 1, (230, 255, 230))
-        return tile(draw)
-
-    def lamp(c):
-        c.rect(7, 4, 2, 12, W[1])
-        c.rect(5, 4, 6, 1, W[3])
-        c.rect(5, 5, 6, 5, AM)
-        c.rect(6, 6, 4, 3, (255, 232, 160))
-        c.outline(INK)
-        c.rect(4, 3, 8, 1, W[2])
-
-    def puddle(c):
-        c.ellipse(8, 14.5, 7, 1.5, T[1])
-        c.ellipse(8, 14.2, 5, 0.9, T[2])
-        c.put(3, 13, INK)
-
-    plants = {1: reeds((5, 8, 6), False), 2: reeds((9, 12, 10, 7), True), 3: tile(pads), 4: tile(fern),
-              5: glow(0), 6: glow(1), 7: glow(2), 8: tile(lamp), 9: tile(puddle)}
-
-    def plank_strip():
-        c = Canvas(64, 16, wrap_x=True)
-        for x in range(64):
-            for y in range(0, 7):
-                seam = x % 16 == 15
-                colour = INK if y == 6 else W[3] if y == 0 else W[1] if seam else W[2] if y < 3 else W[1]
-                c.put(x, y, colour)
-        for x in (4, 12, 20, 28, 36, 44, 52, 60):
-            c.put(x, 3, W[0])
-        for x in range(0, 64, 16):                     # rope lashings
-            c.rect(x + 6, 0, 2, 7, R)
-            c.put(x + 6, 6, INK)
-        return c
-
-    def strip_tile(strip, i):
-        c = Canvas(16, 16)
+def bough_end(look, middle_seed, bands, top_style, under, left, rings):
+    p = bough(look, random.Random(middle_seed), bands, top_style, under, w=16)
+    centre = 4 if left else 11
+    for x in range(16):
+        outside = x < centre if left else x > centre
         for y in range(16):
-            for x in range(16):
-                p = strip.get(i * 16 + x, y)
-                if p:
-                    c.put(x, y, p)
-        return c
-
-    strip = plank_strip()
-    left = strip_tile(strip, 0)
-    right = strip_tile(strip, 3)
-    for y in range(7):
-        left.put(0, y, INK)
-        right.put(15, y, INK)
-    for y in range(7, 11):                              # rope tails hanging from the ends
-        left.put(2, y, R)
-        right.put(13, y, R)
-    ledge = [left] + [strip_tile(strip, i) for i in range(4)] + [right]
-
-    def ladder(c):
-        for rail in (3, 12):
-            stalk(c, rail, 0, 15, R)
-            stalk(c, rail + 1, 0, 15, W[1])
-        for y in (1, 9):
-            c.rect(2, y, 12, 2, W[3])
-            c.rect(2, y + 2, 12, 1, INK)
-        for y in (5, 13):
-            c.put(3, y, R)
-            c.put(12, y, R)
-    return plants, ledge, tile(ladder)
+            d = ((x - centre) / 3.8) ** 2 + ((y - 5.5) / 4.4) ** 2
+            if d <= 1:
+                p.put(x, y, look.ink if d > 0.72 else rings[0] if d > 0.42 else rings[1] if d > 0.14 else rings[2])
+            elif outside:
+                p.put(x, y, None)
+    return p
 
 
-def build_cliff_pieces(s):
-    R, G, INK = s.R, s.G, s.ink
-    WOOD = [(110, 70, 50), (160, 104, 66)]
-    ROPE, RED = (214, 180, 130), (200, 60, 70)
-
-    def grass(heights):
-        def draw(c):
-            for i, h in enumerate(heights):
-                x = 1 + i * 3
-                stalk(c, x, 15 - h, 15, G[1], lean=2)
-                stalk(c, x + 1, 15 - h + 2, 15, G[0], lean=1)
-                c.put(x + 2, 15 - h, G[2])
-        return tile(draw)
-
-    def flowers(c):
-        for x, h in ((3, 6), (8, 9), (12, 5)):
-            stalk(c, x, 15 - h, 15, G[0])
-            c.rect(x - 1, 14 - h, 3, 2, RED)
-            c.put(x, 14 - h, (250, 200, 140))
-        for x in (5, 10):
-            stalk(c, x, 11, 15, G[1])
-
-    def bush(c):
-        c.ellipse(8, 11, 6, 4, G[0])
-        c.ellipse(7, 10, 4, 3, G[1])
-        c.ellipse(6, 9, 2, 1.5, G[2])
-        c.outline(INK, only_below=True)
-        stalk(c, 8, 13, 15, R[1])
-
-    def flag(frame):
-        def draw(c):
-            stalk(c, 3, 1, 15, WOOD[1])
-            c.put(3, 0, ROPE)
-            wave = (0, 1, 0)[frame]
-            for x in range(4, 14):
-                y0 = 2 + round(math.sin(x * 0.7 + frame * 2.1) * 1.4) + wave
-                for y in range(y0, y0 + 5 - (x - 4) // 3):
-                    c.put(x, y, RED if (x + frame) % 5 else (150, 30, 50))
-            c.put(5, 3 + wave, (250, 200, 140))
-        return tile(draw)
-
-    def cairn(c):
-        for cx, cy, rx, ry in ((8, 13, 6, 2.5), (8, 10, 4, 2), (8, 7.5, 2.4, 1.6)):
-            c.ellipse(cx, cy, rx, ry, R[2])
-            c.ellipse(cx - 1, cy - 0.5, rx - 1.5, ry - 0.8, R[3])
-        c.outline(INK, only_below=True)
-
-    def mound(c):
-        for x in range(1, 15):
-            top = 15 - int(5 * math.sin((x - 1) / 13 * math.pi))
-            for y in range(top, 16):
-                c.put(x, y, R[3] if y == top else R[2] if x < 8 else R[1])
-            c.put(x, top - 1, INK)
-
-    plants = {1: grass((5, 7, 4, 6, 5)), 2: grass((10, 8, 11, 9, 7)), 3: tile(flowers), 4: tile(bush),
-              5: flag(0), 6: flag(1), 7: flag(2), 8: tile(cairn), 9: tile(mound)}
-
-    def bridge_strip():
-        c = Canvas(64, 16, wrap_x=True)
-        for x in range(64):
-            for y in range(0, 4):
-                c.put(x, y, INK if x % 8 == 7 else WOOD[1] if y == 0 else WOOD[0])
-            c.put(x, 4, INK)
-            sag = 7 + round(math.sin(x / 64 * math.tau * 2) * 1.0)
-            c.put(x, sag, ROPE)
-            c.put(x, sag + 1, WOOD[0])
-        for x in range(4, 64, 16):
-            stalk(c, x, 5, 7, ROPE)
-        return c
-
-    strip = bridge_strip()
-
-    def cut(i):
-        c = Canvas(16, 16)
-        for y in range(16):
-            for x in range(16):
-                p = strip.get(i * 16 + x, y)
-                if p:
-                    c.put(x, y, p)
-        return c
-
-    left, right = cut(0), cut(3)
-    for y in range(0, 12):                              # a post at each end, rope looped over it
-        left.put(1, y, WOOD[1])
-        left.put(2, y, WOOD[0])
-        right.put(13, y, WOOD[1])
-        right.put(14, y, WOOD[0])
-    ledge = [left] + [cut(i) for i in range(4)] + [right]
-
-    def ladder(c):
-        for rail in (3, 12):
-            stalk(c, rail, 0, 15, ROPE)
-            stalk(c, rail + 1, 0, 15, WOOD[0])
-        for y in (0, 5, 10):
-            c.rect(3, y, 10, 2, WOOD[1])
-            c.rect(3, y + 2, 10, 1, INK)
-    return plants, ledge, tile(ladder)
+def tuft(seed, blades, height, ramp, base_range=(4, 11)):
+    p = Patch(16, 16)
+    rng = random.Random(seed)
+    for _ in range(blades):
+        base, tall, lean = rng.randint(*base_range), rng.randint(height // 2, height), rng.uniform(-4, 4)
+        for s in range(tall):
+            t = s / tall
+            colour = ramp[1] if t < 0.3 else ramp[2] if t < 0.65 else ramp[4] if s == tall - 1 else ramp[3]
+            p.put(base + lean * t * t, 15 - s, colour)
+    return p
 
 
-def build_ice_pieces(s):
-    I, S, INK = s.I, s.S, s.ink
-    BARK = [(50, 44, 70), (94, 82, 110)]
-    PINE = [(20, 56, 66), (44, 104, 96)]
-    AURORA = (130, 255, 200)
+def fern(ramp):
+    p = Patch(16, 16)
+    for angle, reach in ((-2.8, 8), (-2.25, 11), (-1.65, 12), (-1.05, 11), (-0.4, 8)):
+        for s in range(reach):
+            x = 8 + math.cos(angle) * s
+            y = 15 + math.sin(angle) * s + s * s / (reach * 2.2)
+            p.put(x, y, ramp[4] if s > reach - 3 else ramp[3])
+            if s % 2:
+                p.put(x, y + 1, ramp[2])
+                p.put(x, y + 2, ramp[1])
+    return p
 
-    def tuft(c):
-        c.ellipse(8, 13.5, 6, 2.5, S[1])
-        c.ellipse(7, 13, 4, 1.6, S[2])
-        for x in (4, 9, 12):
-            stalk(c, x, 9 + x % 3, 13, BARK[1])
-        c.outline(INK, only_below=True)
 
-    def spikes(c):
-        for i, h in enumerate((4, 8, 5, 10, 6)):
-            x = 2 + i * 3
-            stalk(c, x, 15 - h, 15, I[2])
-            c.put(x, 15 - h, S[2])
-            c.put(x + 1, 15 - h + 2, I[1])
+def hump(look, ramp_top, ramp_body):
+    p = Patch(16, 16)
+    for x in range(1, 15):
+        y = 15 - int(round(5 * math.sin((x - 1) / 13 * math.pi)))
+        p.put(x, y - 1, look.ink)
+        p.put(x, y, ramp_top)
+        p.put(x, y + 1, ramp_body[1])
+        p.put(x, y + 2, ramp_body[0])
+        for yy in range(y + 3, 16):
+            p.put(x, yy, ramp_body[0])
+    return p
 
-    def berries(c):
-        c.ellipse(8, 11, 6, 3.5, PINE[0])
-        for x, y in ((4, 10), (7, 8), (10, 11), (12, 9)):
-            c.disc(x + 0.5, y + 0.5, 1.1, (170, 120, 230))
-        c.ellipse(7, 8.5, 3.5, 1.5, S[1])
-        c.outline(INK, only_below=True)
-        stalk(c, 8, 13, 15, BARK[1])
 
-    def pine(c):
-        stalk(c, 8, 12, 15, BARK[0])
-        for top, half in ((2, 3), (5, 5), (8, 7)):
-            c.polygon([(8, top), (8 - half, top + 5), (8 + half + 1, top + 5)], PINE[1] if top > 2 else PINE[1])
-            c.polygon([(8, top), (8 - half, top + 5), (8, top + 5)], PINE[0])
-            for x in range(8 - half, 9 + half):
-                c.put(x, top + 4, S[1])
-        c.outline(INK)
+def ladder(rails, rung, rung_under, ink, leaves=None, chain=False):
+    p = Patch(16, 16)
+    for y in range(16):
+        for x, wobble in ((3, 0), (12, 1)):
+            sway = 1 if (y // 4) % 2 and not chain else 0
+            if chain:
+                p.put(x, y, rails[2] if y % 3 == 0 else rails[1])
+                p.put(x - 1, y, rails[0] if y % 3 else None)
+                p.put(x + 1, y, rails[0] if y % 3 else None)
+            else:
+                p.put(x + sway * wobble, y, rails[1])
+                p.put(x + sway * wobble - 1, y, rails[0])
+                p.put(x + sway * wobble + 1, y, rails[2])
+    for y in (1, 9):
+        for x in range(2, 14):
+            p.put(x, y, rung)
+            p.put(x, y + 1, rung_under)
+            p.put(x, y + 2, ink)
+    for y, x in ((5, 1), (12, 14), (14, 2), (3, 13)) if leaves else ():
+        p.put(x, y, leaves[1])
+        p.put(x + 1, y, leaves[0])
+    return p
+
+
+# =========================================================================================== the biomes
+
+
+def lower_trunk():
+    look = Look((6, 10, 14), [(16, 22, 26), (24, 34, 36), (36, 48, 46), (54, 66, 58), (80, 90, 72)],
+                [(10, 34, 34), (16, 58, 52), (30, 92, 72), (62, 140, 100), (130, 200, 150)],
+                glow=(96, 210, 176), pale=(200, 226, 214), amber=(226, 170, 90))
+    wood = lambda p, rng: earth(p, rng, look, cell=(6, 12), squash=0.55, grain="vertical")
+
+    def threads(p, rng):                                  # pale fungal threads and dark knots in the wood
+        for _ in range(9):
+            vein(p, rng, rng.randrange(p.w), rng.randint(6, 30), rng.randint(8, 30), 1, rng.uniform(-0.6, 0.6),
+                 look.top[2], look.top[1], look.ink)
+        for _ in range(p.w // 40 + 1):
+            cx, cy = rng.randrange(p.w), rng.randint(12, p.h - 8)
+            for r, colour in ((3.2, look.ink), (2.2, look.body[3]), (1.2, look.body[1])):
+                for yy in range(int(cy - r - 1), int(cy + r + 2)):
+                    for xx in range(int(cx - r * 0.7 - 1), int(cx + r * 0.7 + 2)):
+                        if ((xx - cx) / (r * 0.7)) ** 2 + ((yy - cy) / r) ** 2 <= 1:
+                            p.put(xx, yy, colour)
+
+    def drips(p, rng, x, y):
+        for k in range(rng.randint(2, 6)):
+            p.put(x, y + k, look.top[1] if k % 2 else look.top[2])
+        if rng.random() < 0.5:
+            p.put(x, y + 6, look.glow)
+
+    def bulbs(frame):
+        p = tuft(43, 4, 4, look.top)
+        for x, tall, r in ((4, 7, 2.0), (9, 5, 1.6), (13, 8, 2.2)):
+            for y in range(15 - tall, 16):
+                p.put(x, y, look.top[2])
+            size = r + (0.0, 0.5, 0.25)[frame]
+            for yy in range(int(15 - tall - size - 1), int(15 - tall + size + 1)):
+                for xx in range(int(x - size - 1), int(x + size + 2)):
+                    if (xx - x) ** 2 + (yy - (15 - tall)) ** 2 <= size * size:
+                        p.put(xx, yy, look.glow)
+            p.put(x - 1, 15 - tall - 1, look.pale)
+        if frame == 1:
+            for x, y in ((1, 6), (8, 3), (15, 9)):
+                p.put(x, y, look.glow)
+        return p
+
+    def ghost(c):
+        for x, tall in ((5, 9), (9, 11), (12, 7)):
+            for y in range(16 - tall, 16):
+                c.put(x, y, look.pale if y < 16 - tall + 3 else look.body[4])
+            c.put(x + 1, 16 - tall + 1, look.pale)
+            c.put(x - 1, 16 - tall + 2, look.body[4])
+
+    def reeds(seed, tall, heads):
+        p = tuft(seed, 6, tall, look.top)
+        for x in heads:
+            h = rng_heads.randint(tall - 3, tall)
+            for y in range(15 - h, 15 - h + 4):
+                p.put(x, y, look.amber if y > 15 - h else look.body[4])
+                p.put(x + 1, y, look.body[3])
+        return p
+
+    rng_heads = random.Random(7)
+    stone = Patch(16, 16)
+    pebble(stone, 7.5, 12.5, 5.5, 3.4, look.body[4], look.body[2], look.body[0], look.ink)
+    for x in range(4, 12):
+        stone.put(x, 9 + (x in (4, 11)), look.top[3])
+        if x % 3:
+            stone.put(x, 10 + (x in (4, 11)), look.top[2])
+    ghost_patch = Patch(16, 16)
+    ghost(ghost_patch)
+    plants = {1: tuft(41, 6, 8, look.top), 2: reeds(42, 13, (4, 10)), 3: ghost_patch, 4: fern(look.top),
+              5: bulbs(0), 6: bulbs(1), 7: bulbs(2), 8: stone, 9: hump(look, look.top[3], look.body)}
+    bands = [look.body[4], look.body[3], look.body[3], look.body[2], look.body[2], look.body[1], look.body[0]]
+    return look, dict(body=wood, decorate=threads, top="drip", thickness=5, plants=plants, bands=bands,
+                      under=drips, rings=(look.body[3], look.body[4], look.body[2]),
+                      ladder=ladder([look.body[1], look.amber, look.body[4]], look.body[4], look.body[2], look.ink,
+                                    leaves=(look.top[2], look.top[3])),
+                      wall_tones=look.body[:4], wall_patches=look.top[1:4])
+
+
+def branches():
+    look = Look((16, 8, 18), [(34, 18, 30), (54, 28, 40), (80, 42, 50), (114, 64, 62), (158, 96, 76)],
+                [(40, 44, 30), (64, 70, 40), (98, 104, 56), (146, 146, 80), (206, 196, 120)],
+                leaf=(214, 120, 60), berry=(178, 52, 58), pod=(250, 190, 90), pale=(255, 232, 170))
+    bark = lambda p, rng: earth(p, rng, look, cell=(15, 5), squash=2.4, grain="horizontal", light=3.4)
+
+    def cracks(p, rng):
+        for _ in range(8):                                # splits running down through the plates
+            vein(p, rng, rng.randrange(p.w), rng.randint(6, 24), rng.randint(6, 18), 1, rng.uniform(-0.3, 0.3),
+                 look.body[1], look.ink, look.ink)
+        for _ in range(p.w // 12):                        # lichen spots
+            cx, cy = rng.randrange(p.w), rng.randint(8, p.h - 4)
+            for _ in range(6):
+                p.put(cx + rng.randint(-2, 2), cy + rng.randint(-1, 1), look.top[2] if rng.random() < 0.6 else look.top[3])
+
+    def leaves_fallen(p, rng):
+        for _ in range(p.w // 10):                        # turning leaves lying on the lichen
+            x = rng.randrange(p.w)
+            p.put(x, 0, look.leaf if rng.random() < 0.7 else look.berry)
+            p.put(x + 1, 0, look.leaf)
+
+    def decorate(p, rng):
+        cracks(p, rng)
+
+    def strands(p, rng, x, y):
+        for k in range(rng.randint(2, 5)):
+            p.put(x + (k % 2), y + k, look.top[1])
+
+    def pods(frame):
+        p = tuft(44, 5, 6, look.top)
+        for x, tall in ((4, 9), (9, 12), (13, 8)):
+            sway = (0, 1, -1)[(frame + x) % 3]
+            for s in range(tall):
+                p.put(x + round(sway * s / tall), 15 - s, look.top[2])
+            tx = x + sway
+            p.put(tx, 15 - tall, look.pod)
+            p.put(tx, 14 - tall, look.pale if frame == 1 else look.pod)
+            p.put(tx + 1, 15 - tall, look.leaf)
+        return p
+
+    def berries():
+        p = tuft(45, 5, 7, look.top)
+        for x, y in ((4, 10), (6, 8), (9, 11), (11, 9), (12, 12)):
+            p.put(x, y, look.berry)
+            p.put(x, y - 1, look.pale if (x + y) % 3 == 0 else look.berry)
+        return p
+
+    def twig():
+        p = Patch(16, 16)
+        for s in range(12):
+            p.put(3 + s, 15 - s // 2, look.body[2])
+            p.put(3 + s, 16 - s // 2, look.ink)
+        for x, y in ((6, 11), (9, 9), (13, 8), (11, 12)):
+            for dx, dy in ((0, 0), (1, 0), (0, -1), (1, -1), (2, -1)):
+                p.put(x + dx, y + dy, look.leaf if (dx + dy) % 2 else look.top[3])
+        return p
+
+    knob = Patch(16, 16)
+    pebble(knob, 7.5, 12.5, 5.5, 3.4, look.body[4], look.body[3], look.body[1], look.ink)
+    for x in range(5, 11):
+        knob.put(x, 9, look.top[3])
+    pile = hump(look, look.leaf, [look.berry, look.body[2]])
+    plants = {1: tuft(46, 6, 7, look.top), 2: tuft(47, 8, 13, look.top), 3: berries(), 4: twig(),
+              5: pods(0), 6: pods(1), 7: pods(2), 8: knob, 9: pile}
+    bands = [look.body[4], look.body[3], look.body[3], look.body[2], look.body[2], look.body[1], look.body[0]]
+    return look, dict(body=bark, decorate=decorate, after=leaves_fallen, top="moss", thickness=4, plants=plants,
+                      bands=bands, under=strands, rings=(look.body[3], look.body[4], look.body[2]),
+                      ladder=ladder([look.body[1], look.pale, look.body[3]], look.body[4], look.body[2], look.ink),
+                      wall_tones=look.body[:4], wall_patches=look.top[1:4])
+
+
+def high_boughs():
+    look = Look((8, 10, 24), [(24, 28, 48), (36, 42, 66), (52, 62, 90), (76, 90, 120), (108, 126, 158)],
+                [(70, 94, 140), (120, 146, 190), (168, 192, 226), (214, 230, 246), (250, 252, 255)],
+                ice=(130, 200, 230), pine=[(20, 48, 56), (40, 84, 84)], berry=(170, 110, 230))
+    frozen = lambda p, rng: earth(p, rng, look)
+
+    def ice_and_stones(p, rng):
+        for _ in range(8):
+            vein(p, rng, rng.randrange(p.w), rng.randint(8, 30), rng.randint(6, 22), 1, rng.uniform(-0.8, 0.8),
+                 look.ice, look.top[1], look.ink)
+        for _ in range(p.w // 10):
+            r = rng.uniform(1.2, 2.4)
+            pebble(p, rng.randrange(p.w), rng.randint(12, p.h - 6), r, r * 0.75, look.top[2], look.body[3], look.body[1],
+                   look.ink, glint=1.1)
+
+    def icicles(p, rng, x, y):
+        for k in range(rng.randint(2, 6)):
+            p.put(x, y + k, look.ice if k < 3 else look.top[3])
 
     def crystal(frame):
-        def draw(c):
-            for x, h in ((4, 6), (8, 10), (12, 7)):
-                for y in range(15 - h, 16):
-                    w = max(1, (y - (15 - h)) // 3 + 1)
-                    for dx in range(-w // 2, w - w // 2):
-                        c.put(x + dx, y, I[3] if dx <= 0 else I[2])
-                c.put(x, 15 - h, S[2])
-            glint_x, glint_y = ((8, 6), (4, 10), (12, 11))[frame]
-            c.put(glint_x, glint_y, AURORA)
-            c.put(glint_x - 1, glint_y, S[2] if frame != 1 else I[3])
-            c.put(glint_x + 1, glint_y, S[2])
-            c.put(glint_x, glint_y - 1, S[2])
-            c.put(glint_x, glint_y + 1, S[2])
-            c.outline(INK, only_below=True)
-        return tile(draw)
+        p = Patch(16, 16)
+        for x, h in ((4, 6), (8, 11), (12, 7)):
+            for y in range(15 - h, 16):
+                w = max(1, (y - (15 - h)) // 3 + 1)
+                for dx in range(-w // 2, w - w // 2):
+                    p.put(x + dx, y, look.top[3] if dx <= 0 else look.ice)
+            p.put(x, 15 - h, look.top[4])
+        gx, gy = ((8, 5), (4, 10), (12, 10))[frame]
+        for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
+            p.put(gx + dx, gy + dy, look.top[4])
+        return p
 
-    def rock(c):
-        c.ellipse(8, 12, 6, 4, BARK[1])
-        c.ellipse(7, 11, 4, 3, I[1])
-        c.ellipse(8, 8.5, 5, 2, S[1])
-        c.ellipse(7, 8, 3, 1, S[2])
-        c.outline(INK, only_below=True)
+    def berries():
+        p = Patch(16, 16)
+        for y in range(9, 16):
+            for x in range(3, 14):
+                if ((x - 8) / 5.5) ** 2 + ((y - 12) / 3.6) ** 2 <= 1:
+                    p.put(x, y, look.pine[0] if y > 11 else look.pine[1])
+        for x in range(4, 13):
+            p.put(x, 9 + (x in (4, 12)), look.top[3])
+        for x, y in ((5, 12), (8, 11), (11, 13), (10, 10)):
+            p.put(x, y, look.berry)
+        return p
 
-    def drift(c):
-        for x in range(1, 15):
-            top = 15 - int(4 * math.sin((x - 1) / 13 * math.pi))
-            for y in range(top, 16):
-                c.put(x, y, S[2] if y == top else S[1] if x > 5 else S[0])
+    def small_pine():
+        p = Patch(16, 16)
+        for y in range(13, 16):
+            p.put(8, y, look.body[2])
+        for top, half in ((2, 3), (5, 5), (8, 6)):
+            for yy in range(top, top + 5):
+                spread = half * (yy - top) / 5
+                for dx in range(-int(spread), int(spread) + 1):
+                    p.put(8 + dx, yy, look.pine[1] if dx < 0 else look.pine[0])
+            for dx in range(-half + 1, half):
+                p.put(8 + dx, top + 4, look.top[3])
+        return p
 
-    plants = {1: tile(tuft), 2: tile(spikes), 3: tile(berries), 4: tile(pine), 5: crystal(0), 6: crystal(1),
-              7: crystal(2), 8: tile(rock), 9: tile(drift)}
-
-    def branch_strip():
-        c = Canvas(64, 16, wrap_x=True)
-        for x in range(64):
-            wob = round(math.sin(x / 64 * math.tau * 2) * 0.8)
-            for y in range(2 + wob, 7 + wob):
-                c.put(x, y, BARK[1] if y < 4 + wob else BARK[0])
-            c.put(x, 7 + wob, INK)
-            c.put(x, 1 + wob, S[2] if x % 5 else S[1])
-            c.put(x, 2 + wob, S[1])
-            if x % 11 < 4:
-                c.put(x, 3 + wob, S[0])
-        for x in (5, 21, 37, 50):
-            for k in range(3):
-                c.put(x + k // 2, 8 + k, I[3])
-        return c
-
-    strip = branch_strip()
-
-    def cut(i):
-        c = Canvas(16, 16)
-        for y in range(16):
-            for x in range(16):
-                p = strip.get(i * 16 + x, y)
-                if p:
-                    c.put(x, y, p)
-        return c
-
-    left, right = cut(0), cut(3)
-    for y in range(2, 9):
-        left.put(0, y, INK)
-        right.put(15, y, INK)
-    ledge = [left] + [cut(i) for i in range(4)] + [right]
-
-    def ladder(c):
-        for rail in (3, 12):
-            stalk(c, rail, 0, 15, I[3])
-            stalk(c, rail + 1, 0, 15, I[1])
-        for y in (1, 8):
-            c.rect(3, y, 10, 2, S[1])
-            c.rect(3, y + 2, 10, 1, I[0])
-        for y in (5, 12):
-            c.put(3, y, S[2])
-            c.put(12, y, S[2])
-    return plants, ledge, tile(ladder)
+    stone = Patch(16, 16)
+    pebble(stone, 7.5, 12.5, 5.5, 3.4, look.body[4], look.body[2], look.body[0], look.ink)
+    for x in range(3, 13):
+        stone.put(x, 9 + (x in (3, 12)), look.top[4])
+        stone.put(x, 10 + (x in (3, 12)), look.top[2])
+    plants = {1: tuft(48, 6, 7, look.top), 2: tuft(49, 7, 12, [look.body[2], look.body[3], look.top[1], look.top[2],
+                                                                  look.top[4]]),
+              3: berries(), 4: small_pine(), 5: crystal(0), 6: crystal(1), 7: crystal(2), 8: stone,
+              9: hump(look, look.top[4], [look.top[2], look.top[1]])}
+    bands = [look.body[4], look.body[3], look.body[3], look.body[2], look.body[2], look.body[1], look.body[0]]
+    return look, dict(body=frozen, decorate=ice_and_stones, top="snow", thickness=6, plants=plants, bands=bands,
+                      under=icicles, rings=(look.body[3], look.body[4], look.body[2]),
+                      ladder=ladder([look.body[1], look.top[2], look.top[4]], look.top[3], look.top[1], look.ink),
+                      wall_tones=look.body[:4], wall_patches=look.top[2:5])
 
 
-def build_marble_pieces(s):
-    M, Y, INK = s.M, s.Y, s.ink
-    V = [(150, 80, 210), (236, 170, 255)]
-    FLAME = [(255, 140, 60), (255, 220, 120), (255, 250, 220)]
-    BANNER = (170, 40, 80)
+def crown():
+    look = Look((12, 6, 24), [(30, 22, 50), (46, 34, 72), (68, 52, 98), (98, 80, 130), (140, 122, 172)],
+                [(30, 44, 40), (52, 74, 56), (90, 114, 74), (170, 150, 200), (222, 210, 238)],
+                gold=[(110, 74, 36), (186, 138, 58), (246, 208, 110)], violet=(170, 100, 230), flame=(255, 150, 70))
+    stone = lambda p, rng: masonry(p, rng, look)
 
-    def blades(heights):
-        def draw(c):
-            for i, h in enumerate(heights):
-                x = 2 + i * 3
-                stalk(c, x, 15 - h, 15, Y[1], lean=1)
-                c.put(x + 1, 15 - h, Y[2])
-        return tile(draw)
+    def moss_in_joints(p, rng):
+        for _ in range(p.w // 6):
+            x, y = rng.randrange(p.w), rng.choice((7, 15, 23, 31, 39, 47, 55))
+            for k in range(rng.randint(2, 6)):
+                p.put(x + k, y, look.top[1] if k % 2 else look.top[2])
+        for _ in range(p.w // 32):                         # a gold rivet
+            x, y = rng.randrange(p.w), rng.choice((3, 11, 19, 27))
+            p.put(x, y, look.gold[2])
+            p.put(x + 1, y + 1, look.gold[0])
 
-    def violets(c):
-        for x, h in ((3, 6), (8, 9), (12, 5)):
-            stalk(c, x, 15 - h, 15, M[2])
-            c.rect(x - 1, 14 - h, 3, 2, V[0])
-            c.put(x, 14 - h, V[1])
-
-    def urn(c):
-        c.ellipse(8, 11, 4.5, 4.5, M[2])
-        c.ellipse(7, 10, 2.5, 2.5, M[3])
-        c.rect(5, 6, 6, 2, M[2])
-        c.rect(6, 14, 4, 2, M[1])
-        c.rect(4, 10, 8, 1, Y[1])
-        c.outline(INK)
-
-    def stub(c):
-        c.rect(4, 6, 8, 10, M[2])
-        c.rect(4, 6, 2, 10, M[3])
-        c.rect(10, 6, 2, 10, M[1])
-        c.rect(3, 4, 10, 2, M[3])
-        c.polygon([(3, 4), (7, 2), (9, 3), (13, 4)], M[4])
-        c.rect(4, 11, 8, 1, Y[1])
-        c.outline(INK)
+    def tassels(p, rng, x, y):
+        if rng.random() < 0.5:
+            for k in range(rng.randint(2, 4)):
+                p.put(x, y + k, look.top[1])
 
     def brazier(frame):
-        def draw(c):
-            c.polygon([(3, 8), (13, 8), (11, 11), (5, 11)], Y[1])
-            c.rect(7, 11, 2, 4, M[2])
-            c.rect(4, 15, 8, 1, M[1])
-            c.rect(3, 8, 10, 1, Y[2])
-            rise = (5, 7, 6)[frame]
-            sway = (0, 1, -1)[frame]
-            c.polygon([(5, 8), (11, 8), (8 + sway, 8 - rise)], FLAME[0])
-            c.polygon([(6, 8), (10, 8), (8 + sway, 8 - rise + 2)], FLAME[1])
-            c.polygon([(7, 8), (9, 8), (8 + sway, 8 - rise + 4)], FLAME[2])
-            c.outline(INK, only_below=True)
-        return tile(draw)
+        p = Patch(16, 16)
+        for x in range(3, 13):
+            for y in range(8, 11):
+                if abs(x - 7.5) < 5.5 - (y - 8) * 0.7:
+                    p.put(x, y, look.gold[1] if y > 8 else look.gold[2])
+        for y in range(11, 15):
+            p.put(7, y, look.body[3])
+            p.put(8, y, look.body[1])
+        for x in range(4, 12):
+            p.put(x, 15, look.body[2])
+        rise, sway = (5, 7, 6)[frame], (0, 1, -1)[frame]
+        for y in range(8 - rise, 8):
+            t = (8 - y) / rise
+            half = int(3 * (1 - t)) + 1
+            for dx in range(-half, half):
+                p.put(7 + dx + round(sway * t), y, look.gold[2] if abs(dx) < half - 1 and t < 0.6 else look.flame)
+        return p
 
-    def crystals(c):
-        for x, h, col in ((4, 8, V[0]), (8, 12, V[1]), (12, 7, V[0])):
-            c.polygon([(x - 2, 15), (x - 1, 15 - h + 3), (x, 15 - h), (x + 1, 15 - h + 3), (x + 2, 15)], col)
-            c.line((x - 1, 15 - h + 4), (x - 1, 14), (250, 230, 255))
-        c.outline(INK, only_below=True)
+    def violets():
+        p = tuft(50, 5, 6, look.top)
+        for x, tall in ((4, 8), (8, 11), (12, 6)):
+            for y in range(16 - tall, 16):
+                p.put(x, y, look.top[2])
+            top = 15 - tall
+            for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                p.put(x + dx, top + dy, look.violet)
+            p.put(x, top, look.gold[2])
+        return p
 
-    def rubble(c):
-        for cx, cy, rx, ry, col in ((5, 13, 4, 2.4, M[2]), (11, 13, 4, 2.6, M[1]), (8, 10, 3, 2, M[3])):
-            c.ellipse(cx, cy, rx, ry, col)
-        c.rect(7, 9, 2, 1, Y[1])
-        c.outline(INK, only_below=True)
+    def urn():
+        p = Patch(16, 16)
+        for y in range(5, 16):
+            for x in range(2, 14):
+                half = {5: 3, 6: 2}.get(y, 4.5 - abs(y - 10.5) * 0.35 if y < 14 else 2.5)
+                if abs(x - 7.5) <= half:
+                    lit = x < 7.5 - half * 0.3
+                    p.put(x, y, look.top[3] if lit else look.body[3] if x < 7.5 + half * 0.5 else look.body[1])
+        for x in range(4, 12):
+            p.put(x, 10, look.gold[1])
+        return p
 
-    plants = {1: blades((5, 7, 4, 6, 5)), 2: blades((9, 12, 8, 11, 7)), 3: tile(violets), 4: tile(urn),
-              5: brazier(0), 6: brazier(1), 7: brazier(2), 8: tile(crystals), 9: tile(rubble)}
+    def crystals():
+        p = Patch(16, 16)
+        for x, h, light in ((4, 8, False), (8, 12, True), (12, 7, False)):
+            for y in range(15 - h, 16):
+                w = 1 + (y - (15 - h)) // 3
+                for dx in range(-w // 2, w - w // 2 + 1):
+                    p.put(x + dx, y, look.top[4] if dx < 0 and light else look.violet)
+            p.put(x, 15 - h, look.top[4])
+        return p
 
-    def beam_strip():
-        c = Canvas(64, 16, wrap_x=True)
-        for x in range(64):
-            c.put(x, 0, M[4])
-            c.put(x, 1, M[3])
-            for y in range(2, 6):
-                c.put(x, y, M[2] if y < 4 else M[1])
-            c.put(x, 6, INK)
-            if x % 16 == 8:
-                c.put(x, 3, Y[2])
-                c.put(x, 4, Y[1])
-        return c
-
-    strip = beam_strip()
-
-    def cut(i):
-        c = Canvas(16, 16)
-        for y in range(16):
-            for x in range(16):
-                p = strip.get(i * 16 + x, y)
-                if p:
-                    c.put(x, y, p)
-        return c
-
-    left, right = cut(0), cut(3)
-    for y in range(0, 7):
-        left.put(0, y, INK)
-        left.put(1, y, Y[2] if 0 < y < 6 else left.get(1, y))
-        right.put(15, y, INK)
-        right.put(14, y, Y[2] if 0 < y < 6 else right.get(14, y))
-    ledge = [left] + [cut(i) for i in range(4)] + [right]
-
-    def ladder(c):
-        for rail in (3, 12):
-            for y in range(0, 16, 2):
-                c.put(rail, y, Y[2])
-                c.put(rail + 1, y + 1, Y[1])
-        for y in (1, 8):
-            c.rect(3, y, 10, 2, Y[1])
-            c.rect(3, y, 10, 1, Y[2])
-            c.rect(3, y + 2, 10, 1, INK)
-    return plants, ledge, tile(ladder)
+    rubble = Patch(16, 16)
+    for cx, cy, rx, ry in ((5, 13, 4, 2.4), (11, 13, 4, 2.6), (8, 10, 3, 2)):
+        pebble(rubble, cx, cy, rx, ry, look.body[4], look.body[3], look.body[1], look.ink)
+    plants = {1: tuft(51, 6, 7, [look.gold[0], look.gold[0], look.gold[1], look.gold[1], look.gold[2]]),
+              2: tuft(52, 7, 12, look.top), 3: violets(), 4: urn(), 5: brazier(0), 6: brazier(1), 7: brazier(2),
+              8: crystals(), 9: rubble}
+    bands = [look.body[4], look.body[3], look.body[3], look.body[2], look.body[2], look.body[1], look.body[0]]
+    return look, dict(body=stone, decorate=moss_in_joints, top="trim", thickness=4, plants=plants, bands=bands,
+                      under=tassels, rings=(look.gold[1], look.gold[2], look.body[3]),
+                      ladder=ladder(look.gold, look.gold[2], look.gold[0], look.ink, chain=True),
+                      wall_tones=look.body[:4], wall_patches=look.top[1:4])
 
 
-def walls(style, left_edge):
-    """Tiles 24-29: the wall at a map's end, two kinds of body and a foot."""
-    out = []
-    for row in range(2):
-        c = Canvas(16, 16)
-        for y in range(16):
-            for x in range(16):
-                c.put(x, y, style.body(x + (0 if left_edge else 5), y + row * 16, 1))
-        inner = 15 if left_edge else 0
-        for y in range(16):
-            c.put(inner, y, style.ink)
-            c.put(inner - 1 if left_edge else 1, y, getattr(style, "edge", style.body(3, y, 0)))
-        out.append(c)
-    base = out[1]
-    foot = Canvas(16, 16)
-    foot.paste(base, 0, 0)
-    for y in range(12, 16):
-        for x in range(16):
-            foot.put(x, y, style.body(x, y + 8, 3))
-    return out[0], out[1], foot
-
-
-BIOMES = {
-    "lower_trunk": (Trunk, build_trunk_pieces),
-    "branches": (Cliff, build_cliff_pieces),
-    "high_boughs": (Ice, build_ice_pieces),
-    "crown": (Marble, build_marble_pieces),
-}
+BIOMES = {"lower_trunk": lower_trunk, "branches": branches, "high_boughs": high_boughs, "crown": crown}
 
 
 def build(name):
-    cls, pieces = BIOMES[name]
-    style = cls()
-    plants, ledge, ladder = pieces(style)
-    sheet = Canvas(128, 192)
+    look, kit = BIOMES[name]()
+    sheet = Patch(128, 192)
 
-    def place(tile_id, picture, sx=0, sy=0):
-        for y in range(16):
-            for x in range(16):
-                p = picture.get(sx + x, sy + y)
-                if p:
-                    sheet.put(tile_id % 8 * 16 + x, tile_id // 8 * 16 + y, p)
+    def place(tile_id, patch, sx=0, sy=0):
+        sheet.image.paste(patch.image.crop((sx, sy, sx + 16, sy + 16)), (tile_id % 8 * 16, tile_id // 8 * 16))
 
-    for tile_id, picture in plants.items():
-        place(tile_id, picture)
-    for i, picture in enumerate(ledge):
-        place(10 + i, picture)
-    bank = bank_block(style)
+    for tile_id, patch in kit["plants"].items():
+        place(tile_id, patch)
+    middle = bough(look, random.Random(10), kit["bands"], kit["top"] if kit["top"] != "drip" else "moss", kit["under"])
+    for i in range(4):
+        place(11 + i, middle, i * 16)
+    place(10, bough_end(look, 11, kit["bands"], kit["top"], kit["under"], True, kit["rings"]))
+    place(15, bough_end(look, 12, kit["bands"], kit["top"], kit["under"], False, kit["rings"]))
+    hump_patch = bank(look, kit["body"], kit["top"], kit["thickness"], kit["decorate"])
     for row in range(2):
         for column in range(3):
-            place(16 + row * 3 + column, bank, column * 16, row * 16)
-    place(22, ladder)
-    west_a, west_b, west_foot = walls(style, True)
-    east_a, east_b, east_foot = walls(style, False)
-    place(24, west_a), place(25, west_b), place(26, east_a), place(27, east_b)
-    place(28, west_foot), place(29, east_foot)
-    strip = ground_strip(style)
+            place(16 + row * 3 + column, hump_patch, column * 16, row * 16)
+    place(22, kit["ladder"])
+    west, east = wall(look, True, kit["wall_tones"], kit["wall_patches"]), wall(look, False, kit["wall_tones"],
+                                                                                  kit["wall_patches"])
+    for tile, patch, y in ((24, west, 0), (25, west, 16), (26, east, 0), (27, east, 16)):
+        place(tile, patch, 0, y)
+    place(28, wall_foot(look, west, True))
+    place(29, wall_foot(look, east, False))
+    rng = random.Random(3)
+    ground = strip(look, rng, kit["body"], kit["top"], kit["thickness"], kit["decorate"])
+    if "after" in kit:
+        kit["after"](ground, rng)
     for row in range(4):
         for column in range(16):
-            place(32 + row * 16 + column, strip, column * 16, row * 16)
-    sheet.save(f"tiles_forest_{name}")
-    TILESETS.mkdir(parents=True, exist_ok=True)
+            place(32 + row * 16 + column, ground, column * 16, row * 16)
+    colours = {c for _, c in sheet.image.getcolors(100000) if c[3]}
+    assert len(colours) <= 15, (name, len(colours), sorted(colours))
+    sheet.image.save(ASSETS / f"tiles_forest_{name}.png")
+    print(f"tiles_forest_{name}", len(colours), "colours")
     data = {"schema": "faxanadu.tileset", "version": 1, "image": f"../assets/tiles_forest_{name}.png", "tile_size": 16,
             "animations": [{"tile": 5, "frames": [5, 6, 7, 6], "ticks_per_frame": 18}]}
     (TILESETS / f"forest_{name}.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
