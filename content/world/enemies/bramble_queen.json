@@ -1,0 +1,75 @@
+{
+ "schema": "faxanadu.enemy",
+ "version": 1,
+ "behaviour": "walker",
+ "name": "Bramble Queen",
+ "sprite": "../spritesheets/bramble_queen.json",
+ "box": {
+  "offset_x": 0,
+  "offset_y": 0,
+  "width": 30,
+  "height": 46
+ },
+ "hitbox": {
+  "offset_x": 20,
+  "offset_y": 10,
+  "width": 26,
+  "height": 22
+ },
+ "gravity": 10,
+ "max_fall_speed": 200,
+ "hurt_ticks": 12,
+ "invuln_ticks": 18,
+ "knockback_x": 40,
+ "knockback_y": -48,
+ "experience": 600,
+ "gold": 140,
+ "bread_chance_pct": 100,
+ "body_width": 36,
+ "body_height": 52,
+ "max_hp": 26,
+ "defence": 1,
+ "attack_power": 3,
+ "contact_damage": 2,
+ "patrol_speed": 8,
+ "chase_speed": 14,
+ "aggro_range": 240,
+ "attack_range": 40,
+ "windup_ticks": 34,
+ "attack_ticks": 14,
+ "recover_ticks": 36,
+ "armoured": true,
+ "shot_speed": 38,
+ "shot_aim": true,
+ "shot_ticks": 140,
+ "shot_size": 6,
+ "minion": "moss_beetle.json",
+ "max_minions": 2,
+ "moves": [
+  {
+   "name": "lash",
+   "kind": "strike",
+   "windup": 34,
+   "active": 14,
+   "recover": 36,
+   "max_range": 50
+  },
+  {
+   "name": "thorns",
+   "kind": "fire",
+   "windup": 30,
+   "active": 6,
+   "recover": 50,
+   "min_range": 50,
+   "count": 3
+  },
+  {
+   "name": "call",
+   "kind": "summon",
+   "windup": 40,
+   "active": 6,
+   "recover": 40,
+   "count": 1
+  }
+ ]
+}

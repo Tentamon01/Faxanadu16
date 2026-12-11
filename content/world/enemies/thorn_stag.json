@@ -1,0 +1,73 @@
+{
+ "schema": "faxanadu.enemy",
+ "version": 1,
+ "behaviour": "walker",
+ "name": "Thorn Stag",
+ "sprite": "../spritesheets/thorn_stag.json",
+ "box": {
+  "offset_x": 0,
+  "offset_y": 0,
+  "width": 40,
+  "height": 26
+ },
+ "hitbox": {
+  "offset_x": 30,
+  "offset_y": 0,
+  "width": 16,
+  "height": 22
+ },
+ "gravity": 10,
+ "max_fall_speed": 200,
+ "hurt_ticks": 12,
+ "invuln_ticks": 18,
+ "knockback_x": 48,
+ "knockback_y": -48,
+ "experience": 650,
+ "gold": 150,
+ "bread_chance_pct": 100,
+ "body_width": 44,
+ "body_height": 34,
+ "max_hp": 30,
+ "defence": 2,
+ "attack_power": 4,
+ "contact_damage": 2,
+ "patrol_speed": 10,
+ "chase_speed": 22,
+ "aggro_range": 240,
+ "attack_range": 40,
+ "windup_ticks": 28,
+ "attack_ticks": 12,
+ "recover_ticks": 40,
+ "armoured": true,
+ "moves": [
+  {
+   "name": "gore",
+   "kind": "strike",
+   "windup": 28,
+   "active": 12,
+   "recover": 40,
+   "max_range": 52
+  },
+  {
+   "name": "charge",
+   "kind": "charge",
+   "windup": 30,
+   "active": 60,
+   "recover": 60,
+   "min_range": 70,
+   "speed": 84
+  },
+  {
+   "name": "leap",
+   "kind": "leap",
+   "windup": 24,
+   "active": 70,
+   "recover": 40,
+   "min_range": 50,
+   "max_range": 150,
+   "speed": 50,
+   "lift": 120,
+   "damage_bonus": 1
+  }
+ ]
+}

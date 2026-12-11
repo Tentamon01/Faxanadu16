@@ -1,0 +1,41 @@
+{
+ "schema": "faxanadu.enemy",
+ "version": 1,
+ "behaviour": "walker",
+ "name": "Shale Tortoise",
+ "sprite": "../spritesheets/shale_tortoise.json",
+ "box": {
+  "offset_x": 0,
+  "offset_y": 0,
+  "width": 26,
+  "height": 14
+ },
+ "hitbox": {
+  "offset_x": 20,
+  "offset_y": 2,
+  "width": 12,
+  "height": 10
+ },
+ "gravity": 10,
+ "max_fall_speed": 200,
+ "hurt_ticks": 12,
+ "invuln_ticks": 18,
+ "knockback_x": 24,
+ "knockback_y": -48,
+ "experience": 260,
+ "gold": 24,
+ "bread_chance_pct": 25,
+ "body_width": 30,
+ "body_height": 18,
+ "max_hp": 6,
+ "defence": 3,
+ "attack_power": 3,
+ "contact_damage": 1,
+ "patrol_speed": 6,
+ "chase_speed": 12,
+ "aggro_range": 90,
+ "attack_range": 12,
+ "windup_ticks": 30,
+ "attack_ticks": 10,
+ "recover_ticks": 40
+}

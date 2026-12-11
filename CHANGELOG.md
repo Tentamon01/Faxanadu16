@@ -7,7 +7,12 @@
   recoloured) and the Moss Golem, a mini-boss (armoured; slam, a quake along the floor, and a leap).
 - They are placed through the three levels of the root caves, with the golem on the middle level and the
   Guardian still at the top.
-- Still to come for the Roots set: two more ordinary enemies, two more mini-bosses, and a death animation for all.
+- A second batch (`tools/art/build_roots_enemies2.py`): Rootling (a fast little biter), Cave Spider (hopper),
+  Lantern Wisp (a floating shooter that aims), Shale Tortoise (slow, hard shell), and two more mini-bosses: the
+  Bramble Queen (armoured; lash, a fan of thorns, calls beetles) and the Thorn Stag (gore, charge, leap).
+- The root caves now hold 10 kinds of ordinary enemy, 3 mini-bosses (stag on the bottom level, golem in the
+  middle, queen at the top) and the Guardian.
+- Still to come for the Roots set: a death animation for all, and tuning by feel.
 
 ## Bestiary viewer and rules
 
