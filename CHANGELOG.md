@@ -1,5 +1,15 @@
 # Changelog
 
+## Chests, secret walls and world memory
+
+- Maps can hold **chests** (gold, an item, or both; Up opens one, once) and **secret walls** (rock the sword
+  breaks, leaving a passage). The world remembers both as named flags, and the church save now stores them.
+- A test requires every secret wall to have a glow beside it as a clue, every chest to stand on ground, and every
+  chest item to exist.
+- The Mossy Hollow gains a plain chest at the top and a secret room on the lower level (a glow in the rock; strike
+  it) with a chest holding a potion and 150 gold.
+- Still to do: switches, hidden doors, a world map screen.
+
 ## Text map layouts and the Mossy Hollow
 
 - Maps can be written as text layouts (`content/world/layouts/*.txt`, format in docs/LAYOUT_FORMAT.md) and built

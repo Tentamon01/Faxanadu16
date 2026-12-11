@@ -39,6 +39,8 @@ public:
     int tile_at(int cell_x, int cell_y) const;
     CollisionType collision_at(int cell_x, int cell_y) const;
     CollisionType collision_at_pixel(int px, int py) const;
+    // Changes one cell (a secret wall crumbling). Cells outside the map are ignored.
+    void set_cell(int cell_x, int cell_y, int tile, CollisionType collision);
 
     // True if any cell under the pixel rectangle has the given collision type.
     bool any_cell_with(const math::Rect& box, CollisionType type) const;

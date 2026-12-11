@@ -32,6 +32,7 @@ public:
     bool update(const InputState& input, std::string& error);
 
     const MapAsset& map() const { return map_; }
+    MapAsset& mutable_map() { return map_; }  // for a wall that breaks
     const std::string& map_path() const { return path_; }
     const PlayerController& player() const { return player_; }
     PlayerController& mutable_player() { return player_; }  // for combat knockback

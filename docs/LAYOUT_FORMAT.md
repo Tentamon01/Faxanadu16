@@ -41,6 +41,8 @@ Columns and rows are tile numbers; a *floor row* is the row of the solid cells t
 | `torch COL FLOORROW` | A standing torch with its light and sparks. |
 | `drip COL ROCKROW FLOORROW` | Water dripping from the rock above to the floor below. |
 | `enemy KIND COL FLOORROW [LIFT]` | An enemy file from `content/world/enemies/` (without `.json`); `LIFT` raises fliers, in pixels. |
+| `chest ID COL FLOORROW [item ITEMID] [gold N]` | A chest on solid ground. Opens once with Up; the world remembers. |
+| `secret ID COL ROW W H` | A wall of rock (`#` in the grid) that looks like the rest until the sword breaks it. The tool adds a faint warm glow beside it as the clue. Carve the hidden room behind it in the grid. |
 | `npc SPRITE COL FLOORROW SERVICE "TITLE" "LINE" ...` | A person. `SERVICE` is `none`, `heal` or `shop:general`, `shop:weapons`, `shop:armor`, `shop:magic`. The last line is what they say when talked to again. |
 
 Mistakes (a ragged grid, a wrong size, an unknown character or object) stop the build with the line number.

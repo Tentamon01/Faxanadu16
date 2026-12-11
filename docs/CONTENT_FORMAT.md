@@ -155,6 +155,16 @@ Optional `service` opens when the talk ends: `"shop:<name>"` (a stock listed und
 Maps may have `enemies`: `[ { "enemy": "../enemies/grunt.json", "x": 400, "y": 152 } ]`, with the path
 relative to the map and x, y the sprite's top-left in pixels.
 
+Maps may have `chests`: `[ { "id": "cache", "x": 456, "floor": 416, "item": "red_potion", "gold": 150 } ]`. `x` is the
+middle of the chest and `floor` the pixel row it stands on. It needs an `item` (an id from the rpg file), some `gold`,
+or both. Up opens it once; the world remembers (flag `chest:<map>:<id>`). A full pack keeps it shut.
+
+Maps may have `secret_walls`: `[ { "id": "cache", "x": 24, "y": 23, "w": 1, "h": 3 } ]` in cells. Every cell must be
+solid. The sword breaks it (flag `wall:<map>:<id>`) and the cells become air for good. A test requires a light within
+48 pixels of every secret wall, so each has a clue.
+
+Flags are saved with the game (`flags` in the save file).
+
 ## Player tuning: `faxanadu.player_tuning`
 
 Movement values for the player controller. Lives in `content/test/player/tuning.json`. Every field is required

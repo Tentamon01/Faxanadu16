@@ -87,6 +87,24 @@ struct MapDoor {
     Image facade;  // optional picture of the building: centred on the door, standing on its bottom edge
 };
 
+// A chest standing in a map: faxanadu.map "chests". Opened once; the world remembers it.
+struct MapChest {
+    std::string id;    // unique in the map
+    int x = 0;         // pixel at the middle of the chest
+    int floor = 0;     // pixel row it stands on
+    std::string item;  // an item id, or empty
+    int gold = 0;      // coins inside, 0 for none
+};
+
+// A wall that looks like the rock around it until the sword breaks it: faxanadu.map "secret_walls".
+struct MapSecretWall {
+    std::string id;  // unique in the map
+    int x = 0;       // cells
+    int y = 0;
+    int w = 1;
+    int h = 1;
+};
+
 // A person in a map: faxanadu.map "npcs". `first` is said the first time, `again` afterwards.
 struct MapNpc {
     std::string name;   // unique in the map
@@ -124,6 +142,8 @@ struct MapAsset {
     std::string name;  // shown to the player, may be empty
     bool safe = false;  // a town or a house: the hero keeps the weapon sheathed
     std::vector<MapDoor> doors;
+    std::vector<MapChest> chests;
+    std::vector<MapSecretWall> secret_walls;
     const MapDoor* find_door(const std::string& door) const;
     Tileset tileset;
     Tilemap tilemap;

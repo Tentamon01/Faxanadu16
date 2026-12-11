@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <set>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -84,6 +85,8 @@ public:
     const std::vector<Pickup>& pickups() const { return pickups_; }
     const std::vector<BattleEvent>& events() const { return events_; }  // from the last update
     bool swinging() const { return melee_.in_progress(); }
+    // The sword's reach while it can strike, this tick.
+    const std::optional<math::Rect>& sword_rect() const { return sword_rect_; }
     bool casting() const { return cast_ticks_ >= 0; }
     int cast_ticks() const { return cast_ticks_; }  // since the cast started
     int swing_ticks() const { return swing_ticks_; }  // since the swing started
@@ -107,6 +110,7 @@ private:
     std::vector<BattleEvent> events_;
     std::set<std::string> defeated_bosses_;  // "<map path>/<enemy name>"
     MeleeAttack melee_;
+    std::optional<math::Rect> sword_rect_;
     Timer invuln_;
     math::Rng rng_{20261203u};
     int swing_ticks_ = 0;

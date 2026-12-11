@@ -75,7 +75,7 @@ has to come before the content:
 
 1. **A bestiary engine** (see [BESTIARY.md](BESTIARY.md)): more kinds of behaviour, ranged attacks, scripted
    mini-boss and boss patterns. This is now the biggest item, because the world is full of enemies.
-2. **World flags** (the plan's step 3): remember "boss defeated", "door opened", "secret found", "shop
+2. **World flags** (done: chests and secret walls, flags saved; switches and hidden doors still to do) (the plan's step 3): remember "boss defeated", "door opened", "secret found", "shop
    discovered"; used by dialogue, doors, shops and the map.
 3. **Chests, switches, locked and hidden doors**, and a **breakable wall** collision type for secret rooms.
 4. **Text map layouts** (done: docs/LAYOUT_FORMAT.md, caves theme): a map is a small text file (one character per tile, a legend, and a list of doors, people,

@@ -19,6 +19,7 @@ struct SaveGame {
     int mana = 0;
     std::array<std::string, kEquipSlots> equipment;
     std::vector<ItemStack> items;
+    std::vector<std::string> flags;  // what the hero has done to the world (see world_state.h)
 };
 
 SaveGame capture_save(const Character& hero, const RpgData& data, const std::string& map);

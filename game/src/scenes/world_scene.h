@@ -15,6 +15,7 @@
 #include "rpg/hero_edit.h"
 #include "rpg/rpg.h"
 #include "rpg/save_game.h"
+#include "world/world_state.h"
 #include "world/area_walker.h"
 
 namespace fax::game {
@@ -87,6 +88,8 @@ private:
     void draw_floating(Image& target) const;
     void draw_blasts(Image& target) const;
     void draw_enemy_shots(Image& target) const;
+    void draw_chests(Image& target) const;
+    void use_secrets(const InputState& input);
     Color spell_light(int shot) const;
 
     int view_width_;
@@ -115,6 +118,7 @@ private:
     math::Rng effects_rng_{9001};  // for looks only, never the game's dice
     bool show_boxes_ = false;
     bool boss_raged_ = false;      // the second phase has been announced
+    WorldState world_;             // chests opened, walls broken
     std::string notice_;           // a message under the place name
     int notice_ticks_ = 0;
     int arrival_ticks_ = 0;                              // the place name is showing

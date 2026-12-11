@@ -130,6 +130,7 @@ WorldScene::WorldScene(int view_width, int view_height, const std::string& start
         std::string unused;
         if (read_save(save_path_, saved, unused) && walker_.start(saved.map, unused)) {
             apply_save(saved, rpg_, character_);
+            world_.restore(saved.flags);
             saved_map_ = saved.map;
         } else if (!walker_.start(start_map, error)) {  // a failed start may have left the walker half set
             throw std::runtime_error(error);
@@ -339,6 +340,7 @@ void WorldScene::draw_prompt(Image& target, const std::string& label) const {
 }
 
 void WorldScene::reset_camera() {
+    world_.apply(walker_.map_path(), walker_.mutable_map());
     camera_.set_view_size(view_width_, view_height_);
     camera_.set_world_size(walker_.map().tilemap.pixel_width(), walker_.map().tilemap.pixel_height());
     camera_.set_dead_zone(math::Rect{view_width_ / 2 - 48, view_height_ / 2 - 32, 96, 64});
@@ -364,6 +366,52 @@ void WorldScene::start_ambience() {
     for (int i = 0; i < 360; ++i) {  // already in the air when the hero arrives
         ambience_.update(particles_, view);
         particles_.update();
+    }
+}
+
+// Chests open with Up; a swing of the sword that reaches a secret wall breaks it.
+void WorldScene::use_secrets(const InputState& input) {
+    const std::string& path = walker_.map_path();
+    if (const auto& blow = battle_.sword_rect()) {
+        if (world_.strike(path, walker_.mutable_map(), *blow)) {
+            notice_ = "The rock gives way.";
+            notice_ticks_ = 150;
+        }
+    }
+    if (input.just_pressed(Action::Up) && !walker_.npc_here() && !walker_.door_here()) {
+        if (const MapChest* chest = world_.chest_near(path, walker_.map(), walker_.player().box())) {
+            std::string what;
+            if (world_.open_chest(path, *chest, rpg_, character_, what) == WorldState::ChestResult::Opened) {
+                notice_ = "Found " + what + ".";
+            } else {
+                notice_ = "Your pack is full.";
+            }
+            notice_ticks_ = 200;
+        }
+    }
+}
+
+// A small chest, drawn in code: shut with a gold band, or standing open and empty.
+void WorldScene::draw_chests(Image& target) const {
+    const Color wood{116, 72, 44, 255}, dark{62, 38, 30, 255}, band{236, 188, 72, 255}, light{168, 112, 66, 255};
+    for (const MapChest& chest : walker_.map().chests) {
+        const bool open = world_.chest_open(walker_.map_path(), chest);
+        const int x = chest.x - 8 - camera_.x();
+        const int y = chest.floor - 12 - camera_.y();
+        draw::fill_rect(target, math::Rect{x, y + 5, 16, 7}, wood);
+        draw::fill_rect(target, math::Rect{x, y + 11, 16, 1}, dark);
+        draw::fill_rect(target, math::Rect{x + 7, y + 5, 2, 7}, band);
+        if (open) {
+            draw::fill_rect(target, math::Rect{x + 1, y + 5, 14, 2}, dark);                // the empty inside
+            draw::fill_rect(target, math::Rect{x - 1, y, 16, 3}, wood);                    // the lid, thrown back
+            draw::fill_rect(target, math::Rect{x - 1, y, 16, 1}, light);
+        } else {
+            draw::fill_rect(target, math::Rect{x, y + 1, 16, 5}, light);
+            draw::fill_rect(target, math::Rect{x, y + 5, 16, 1}, dark);
+            draw::fill_rect(target, math::Rect{x + 7, y + 1, 2, 5}, band);
+            draw::fill_rect(target, math::Rect{x + 7, y + 5, 2, 2}, dark);
+            if ((ticks_ / 30) % 4 == 0) draw::fill_rect(target, math::Rect{x + 12, y + 2, 1, 1}, Color{255, 246, 214, 255});
+        }
     }
 }
 
@@ -629,7 +677,9 @@ void WorldScene::meet_priest() {
     }
     if (!save_path_.empty()) {
         std::string error;
-        if (write_save(save_path_, capture_save(character_, rpg_, walker_.map_path()), error)) {
+        SaveGame book = capture_save(character_, rpg_, walker_.map_path());
+        book.flags.assign(world_.flags().begin(), world_.flags().end());
+        if (write_save(save_path_, book, error)) {
             saved_map_ = walker_.map_path();
             notice_ = "Your journey is written. " + notice_;
         } else {
@@ -720,6 +770,7 @@ void WorldScene::update(const InputState& input, SceneCommands& commands) {
         const int reach = look_.weapon(character_.equipped(ItemCategory::Weapon)).reach;
         battle_.update(input, walker_.map().tilemap, walker_.mutable_player(), character_, rpg_, reach);
         show_events();
+        use_secrets(input);
         if (!character_.hp.alive()) {
             character_.revive(rpg_);
             if (!walker_.start(saved_map_.empty() ? start_map_ : saved_map_, error)) throw std::runtime_error(error);
@@ -775,6 +826,7 @@ void WorldScene::render(Image& target, const FrameInfo&) {
     }
 
     draw_props(target, false);
+    draw_chests(target);
 
     for (const MapNpc& npc : map.npcs) {
         const int frames = npc.sheet.width() / 32;
@@ -869,6 +921,9 @@ void WorldScene::render(Image& target, const FrameInfo&) {
         draw_boss_bar(target);
         if (walker_.npc_here()) {
             draw_prompt(target, "Talk");
+        } else if (!walker_.door_here() &&
+                   world_.chest_near(walker_.map_path(), map, walker_.player().box())) {
+            draw_prompt(target, "Open");
         } else if (const MapDoor* door = walker_.door_here()) {
             draw_prompt(target, door->label.empty() ? std::string("Enter") : door->label);
         }

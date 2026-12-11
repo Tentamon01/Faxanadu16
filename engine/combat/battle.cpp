@@ -113,7 +113,9 @@ void Battle::update(const InputState& input, const Tilemap& map, PlayerControlle
         swing_hit_.assign(enemies_.size(), false);
         swing_ticks_ = 0;
     }
+    sword_rect_.reset();
     if (melee_.active_now()) {
+        sword_rect_ = sword_box(player, reach);
         const bool left = player.facing_left();
         Hitbox hit;
         hit.rect = sword_box(player, reach);

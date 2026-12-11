@@ -61,6 +61,8 @@ bool write_save(const std::string& path, const SaveGame& save, std::string& erro
     for (const std::string& id : save.equipment) {
         if (!id.empty()) doc["equipment"].push_back(id);
     }
+    doc["flags"] = Json::array();
+    for (const std::string& flag : save.flags) doc["flags"].push_back(flag);
     doc["items"] = Json::array();
     for (const ItemStack& stack : save.items) doc["items"].push_back({{"id", stack.id}, {"count", stack.count}});
 
@@ -118,6 +120,11 @@ bool read_save(const std::string& path, SaveGame& out, std::string& error) {
         std::size_t next = 0;
         for (const Json& id : doc["equipment"]) {
             if (id.is_string() && next < kEquipSlots) save.equipment[next++] = id.get<std::string>();
+        }
+    }
+    if (doc.contains("flags") && doc["flags"].is_array()) {
+        for (const Json& flag : doc["flags"]) {
+            if (flag.is_string()) save.flags.push_back(flag.get<std::string>());
         }
     }
     if (doc.contains("items") && doc["items"].is_array()) {

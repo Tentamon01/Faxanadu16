@@ -51,6 +51,7 @@ add_library(faxanadu_engine STATIC
     engine/world/area_walker.cpp
     engine/world/background.cpp
     engine/world/tilemap.cpp
+    engine/world/world_state.cpp
 )
 target_include_directories(faxanadu_engine
     PUBLIC

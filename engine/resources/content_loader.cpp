@@ -713,6 +713,65 @@ bool load_map_asset(const std::string& path, MapAsset& out, std::string& error) 
         }
     }
 
+    if (doc.contains("chests")) {
+        const json* chests = nullptr;
+        if (!get_array(doc, "chests", chests, root, error)) return false;
+        for (std::size_t i = 0; i < chests->size(); ++i) {
+            const json& item = (*chests)[i];
+            const Loc at = root.child("chests").index(i);
+            MapChest chest;
+            if (!get_string(item, "id", chest.id, at, error)) return false;
+            if (!get_int(item, "x", 0, asset.tilemap.pixel_width(), chest.x, at, error)) return false;
+            if (!get_int(item, "floor", 0, asset.tilemap.pixel_height(), chest.floor, at, error)) return false;
+            if (item.contains("item") && !get_string(item, "item", chest.item, at, error)) return false;
+            if (!get_int_or(item, "gold", 0, 99999, 0, chest.gold, at, error)) return false;
+            if (chest.item.empty() && chest.gold == 0) {
+                error = at.error("a chest needs an \"item\" or some \"gold\"");
+                return false;
+            }
+            for (const MapChest& other : asset.chests) {
+                if (other.id == chest.id) {
+                    error = at.child("id").error("duplicate chest id '" + chest.id + "'");
+                    return false;
+                }
+            }
+            asset.chests.push_back(std::move(chest));
+        }
+    }
+    if (doc.contains("secret_walls")) {
+        const json* walls = nullptr;
+        if (!get_array(doc, "secret_walls", walls, root, error)) return false;
+        for (std::size_t i = 0; i < walls->size(); ++i) {
+            const json& item = (*walls)[i];
+            const Loc at = root.child("secret_walls").index(i);
+            MapSecretWall wall;
+            if (!get_string(item, "id", wall.id, at, error)) return false;
+            if (!get_int(item, "x", 0, asset.tilemap.width() - 1, wall.x, at, error)) return false;
+            if (!get_int(item, "y", 0, asset.tilemap.height() - 1, wall.y, at, error)) return false;
+            if (!get_int(item, "w", 1, 16, wall.w, at, error)) return false;
+            if (!get_int(item, "h", 1, 16, wall.h, at, error)) return false;
+            if (wall.x + wall.w > asset.tilemap.width() || wall.y + wall.h > asset.tilemap.height()) {
+                error = at.error("the wall reaches outside the map");
+                return false;
+            }
+            for (int cy = wall.y; cy < wall.y + wall.h; ++cy) {
+                for (int cx = wall.x; cx < wall.x + wall.w; ++cx) {
+                    if (asset.tilemap.collision_at(cx, cy) != CollisionType::Solid) {
+                        error = at.error("every cell of a secret wall must be solid");
+                        return false;
+                    }
+                }
+            }
+            for (const MapSecretWall& other : asset.secret_walls) {
+                if (other.id == wall.id) {
+                    error = at.child("id").error("duplicate secret wall id '" + wall.id + "'");
+                    return false;
+                }
+            }
+            asset.secret_walls.push_back(std::move(wall));
+        }
+    }
+
     if (doc.contains("npcs")) {
         const json* npcs = nullptr;
         if (!get_array(doc, "npcs", npcs, root, error)) return false;

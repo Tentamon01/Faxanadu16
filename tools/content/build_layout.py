@@ -123,6 +123,29 @@ def build(path):
                 kind, col, row = args[0], int(args[1]), int(args[2])
                 lift = int(args[3]) if len(args) > 3 else 0
                 m.enemy(kind, col * TILE, floor=row, lift=lift)
+            elif what == "chest":
+                cid, col, row = args[0], int(args[1]), int(args[2])
+                if grid[row][col] != "#" or grid[row - 1][col] != ".":
+                    raise LayoutError("a chest must stand on solid ground with air above it")
+                chest = {"id": cid, "x": col * TILE + 8, "floor": row * TILE}
+                rest = args[3:]
+                for key, value in zip(rest[::2], rest[1::2]):
+                    if key == "item":
+                        chest["item"] = value
+                    elif key == "gold":
+                        chest["gold"] = int(value)
+                    else:
+                        raise LayoutError(f"chest: unknown setting '{key}' (use item or gold)")
+                m.chests.append(chest)
+            elif what == "secret":
+                sid, col, row, w, h = args[0], *(int(a) for a in args[1:5])
+                for cy in range(row, row + h):
+                    for cx in range(col, col + w):
+                        if grid[cy][cx] != "#":
+                            raise LayoutError("a secret wall must cover solid rock (#) only")
+                m.secret_walls.append({"id": sid, "x": col, "y": row, "w": w, "h": h})
+                # the fair clue: a faint warm glow leaking through the cracks
+                m.light(col * TILE + w * TILE // 2, row * TILE + h * TILE // 2, 40, (255, 190, 110), flicker=10, glow=70)
             elif what == "npc":
                 sprite, col, row, service, title = args[:5]
                 npc = {"name": sprite, "title": title, "sprite": "../assets/npc_" + sprite + ".png",

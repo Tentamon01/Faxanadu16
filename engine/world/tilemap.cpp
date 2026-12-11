@@ -26,6 +26,13 @@ CollisionType Tilemap::collision_at(int cell_x, int cell_y) const {
     return static_cast<CollisionType>(collision_[static_cast<std::size_t>(cell_y) * width_ + cell_x]);
 }
 
+void Tilemap::set_cell(int cell_x, int cell_y, int tile, CollisionType collision) {
+    if (cell_x < 0 || cell_y < 0 || cell_x >= width_ || cell_y >= height_) return;
+    const std::size_t at = static_cast<std::size_t>(cell_y) * width_ + cell_x;
+    tiles_[at] = static_cast<std::uint16_t>(tile);
+    collision_[at] = static_cast<std::uint8_t>(collision);
+}
+
 CollisionType Tilemap::collision_at_pixel(int px, int py) const {
     if (tile_size_ <= 0) return CollisionType::None;
     return collision_at(floor_div(px, tile_size_), floor_div(py, tile_size_));

@@ -45,6 +45,7 @@ class Map:
         self.safe = False                                 # a town or a house: weapons stay sheathed
         # Scenery: it changes only how a map looks (docs/CONTENT_FORMAT.md).
         self.props, self.lights, self.weather, self.emitters = [], [], [], []
+        self.chests, self.secret_walls = [], []
         self.ambient = None
         self.fill(0, FLOOR, width, 1, GRASS if outdoor else EARTH)
         self.fill(0, FLOOR + 1, width, height - FLOOR - 1, EARTH)
@@ -89,7 +90,7 @@ class Map:
                "width": self.w, "height": self.h, "tiles": self.tiles, "collision": self.collision,
                "backgrounds": self.backgrounds, "spawn": {"x": spawn_column * TILE, "y": (FLOOR - 2) * TILE},
                "doors": self.doors, "npcs": self.npcs, "enemies": self.enemies}
-        for key in ("safe", "props", "ambient", "lights", "weather", "emitters"):
+        for key in ("safe", "props", "ambient", "lights", "weather", "emitters", "chests", "secret_walls"):
             if getattr(self, key):
                 doc[key] = getattr(self, key)
         (OUT / (file + ".json")).write_text(json.dumps(doc, separators=(",", ":")) + "\n", encoding="utf-8")
