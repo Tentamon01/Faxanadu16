@@ -526,8 +526,12 @@ bool load_map_scenery(const json& doc, const std::string& path, MapAsset& asset,
             else if (kind == "leaves") asset.weather.push_back(Weather::Leaves);
             else if (kind == "spores") asset.weather.push_back(Weather::Spores);
             else if (kind == "dust") asset.weather.push_back(Weather::Dust);
+            else if (kind == "snow") asset.weather.push_back(Weather::Snow);
+            else if (kind == "rain") asset.weather.push_back(Weather::Rain);
+            else if (kind == "gusts") asset.weather.push_back(Weather::Gusts);
+            else if (kind == "motes") asset.weather.push_back(Weather::Motes);
             else {
-                error = root.child("weather").index(i).error("must be fireflies, leaves, spores or dust");
+                error = root.child("weather").index(i).error("must be fireflies, leaves, spores, dust, snow, rain, gusts or motes");
                 return false;
             }
         }

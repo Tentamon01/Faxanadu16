@@ -12,6 +12,7 @@ import shlex
 import sys
 
 import gen_world_maps as g
+from biomes import BIOMES
 
 g.FROM_LAYOUT = True
 TILE = g.TILE
@@ -95,7 +96,7 @@ FOREST_BACKGROUNDS = [("forest_far", 1, 5, 70, {}), ("forest_mist", 1, 3, 100, {
                       ("forest_front", 5, 4, 162, {"front": True})]
 
 
-def dress_forest(m, grid, width, height):
+def dress_forest(m, grid, width, height, biome="roots"):
     """Turf, banks, logs, vines, plants and glowing mushrooms. What is solid stays as written."""
     rng = random.Random(5)
     ground = height
@@ -135,10 +136,23 @@ def dress_forest(m, grid, width, height):
                 plant = rng.choice((1, 1, 1, 2, 2, 3, 4, 5, 8, 9))
                 m.tiles[(y - 1) * width + x] = plant
                 if plant == 5:                       # glowing mushrooms light their patch
-                    m.light(x * TILE + 8, y * TILE - 6, 38, (92, 196, 204), flicker=10, glow=44)
-    m.backgrounds = g.outdoors() + [g.layer(n, a, b, yy, **extra) for n, a, b, yy, extra in FOREST_BACKGROUNDS]
-    m.weather = ["fireflies", "leaves"]
-    m.tileset = "../tilesets/forest.json"
+                    m.light(x * TILE + 8, y * TILE - 6, 38, BIOMES[biome]["glow"], flicker=10, glow=44)
+    m.backgrounds = retheme(g.outdoors() + [g.layer(n, a, b, yy, **extra) for n, a, b, yy, extra in FOREST_BACKGROUNDS],
+                            biome)
+    m.weather = BIOMES[biome]["weather_forest"]
+    m.tileset = "../tilesets/forest.json" if biome == "roots" else f"../tilesets/forest_{biome}.json"
+
+
+def retheme(layers, biome):
+    """The same background layers, drawn from the biome's recoloured pictures."""
+    if biome == "roots":
+        return layers
+    out = []
+    for layer in layers:
+        layer = dict(layer)
+        layer["image"] = layer["image"][:-4] + "_" + biome + ".png"
+        out.append(layer)
+    return out
 
 
 def build(path):
@@ -147,6 +161,11 @@ def build(path):
         if key not in head:
             raise LayoutError(f"{path}: the header needs '{key} = ...'")
     theme = head["theme"]
+    biome = head.get("biome", "roots")
+    if biome not in BIOMES:
+        raise LayoutError(f"biome '{biome}' is not defined (use: {', '.join(BIOMES)})")
+    look = BIOMES[biome]
+    g.TORCH_LIGHT, g.CRYSTAL_LIGHT, g.FUNGUS_LIGHT = look["torch"], look["crystal"], look["fungus"]
     if theme not in THEMES:
         raise LayoutError(f"theme '{theme}' is not available (use: {', '.join(THEMES)})")
     width, height = check_grid(grid, theme)
@@ -161,6 +180,11 @@ def build(path):
         # a ladder's top cell is a hole in the floor row: the floor it rises to is that row
         ladders = [(x, y) for x, y in ladders if y in floors]
         g.dress_caves(m, floors, ladders)
+        m.backgrounds = retheme(m.backgrounds, biome)
+        m.ambient = look["ambient_caves"]
+        m.weather = look["weather_caves"]
+        if biome != "roots":
+            m.tileset = f"../tilesets/caves_{biome}.json"
     spawn_col, spawn_row = (int(v) for v in head["spawn"].split())
     for number, words in objects:
         what, args = words[0], words[1:]
@@ -215,7 +239,7 @@ def build(path):
         except (ValueError, IndexError) as err:
             raise LayoutError(f"{path}:{number}: bad '{what}' line ({err})")
     if theme == "forest":
-        dress_forest(m, grid, width, height)
+        dress_forest(m, grid, width, height, biome)
     m.save(head["file"])
     out = g.OUT / (head["file"] + ".json")
     doc = json.loads(out.read_text(encoding="utf-8"))
@@ -225,10 +249,15 @@ def build(path):
 
 
 def main():
-    if len(sys.argv) != 2:
+    args = sys.argv[1:]
+    if len(args) == 3 and args[1] == "--out":      # e.g. content/world/previews, beside the assets
+        g.OUT = pathlib.Path(args[2]).resolve()
+        g.OUT.mkdir(parents=True, exist_ok=True)
+        args = args[:1]
+    if len(args) != 1:
         sys.exit(__doc__)
     try:
-        out, doc = build(sys.argv[1])
+        out, doc = build(args[0])
     except LayoutError as err:
         sys.exit(f"error: {err}")
     print(f"wrote {out.relative_to(ROOT)}: {doc['width']} x {doc['height']} tiles, "

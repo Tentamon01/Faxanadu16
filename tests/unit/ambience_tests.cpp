@@ -175,3 +175,17 @@ FAX_TEST(map_rejects_broken_scenery) {
     FAX_CHECK(message(R"(,"emitters":[{"kind":"fog","x":0,"y":0}])").find("emitters[0].kind") != std::string::npos);
     FAX_CHECK(message(R"(,"lights":[{"x":0,"y":0}])").find("lights[0]") != std::string::npos);
 }
+
+FAX_TEST(every_kind_of_weather_fills_the_view_with_specks) {
+    for (const Weather kind : {Weather::Fireflies, Weather::Leaves, Weather::Spores, Weather::Dust, Weather::Snow,
+                               Weather::Rain, Weather::Gusts, Weather::Motes}) {
+        Ambience ambience;
+        Particles particles;
+        ambience.start({kind}, {}, 5);
+        for (int i = 0; i < 240; ++i) {
+            ambience.update(particles, math::Rect{0, 0, 384, 224});
+            particles.update();
+        }
+        FAX_CHECK(particles.count() > 0);
+    }
+}

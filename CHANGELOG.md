@@ -1,5 +1,12 @@
 # Changelog
 
+## Biomes
+
+- Five biomes (roots, lower trunk, branches, high boughs, crown), each with recoloured tiles, backgrounds, weather
+  and light colours; `biome = NAME` in a layout header picks one. See `docs/BIOMES.md`.
+- New weather: snow, rain, gusts and motes.
+- `tools/art/build_biomes.py` makes the recoloured art; `tools/content/biomes.py` is the table.
+
 ## Rootwood
 
 - The forest is now the **Rootwood**: 8 x 3 screens (192 x 42 tiles) built from `content/world/layouts/rootwood.txt`

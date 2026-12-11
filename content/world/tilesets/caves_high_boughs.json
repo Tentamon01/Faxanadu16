@@ -1,0 +1,30 @@
+{
+  "schema": "faxanadu.tileset",
+  "version": 1,
+  "image": "../assets/tiles_caves_high_boughs.png",
+  "tile_size": 16,
+  "animations": [
+    {
+      "tile": 5,
+      "frames": [
+        5,
+        5,
+        6,
+        5,
+        5,
+        7
+      ],
+      "ticks_per_frame": 16
+    },
+    {
+      "tile": 11,
+      "frames": [
+        11,
+        12,
+        13,
+        12
+      ],
+      "ticks_per_frame": 28
+    }
+  ]
+}

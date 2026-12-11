@@ -45,7 +45,7 @@ private:
 };
 
 // Air effects a map can ask for.
-enum class Weather : std::uint8_t { Fireflies, Leaves, Spores, Dust };
+enum class Weather : std::uint8_t { Fireflies, Leaves, Spores, Dust, Snow, Rain, Gusts, Motes };
 
 // A fixed source in a map.
 enum class EmitterKind : std::uint8_t { Smoke, Drip, Embers };

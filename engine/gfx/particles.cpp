@@ -120,6 +120,50 @@ void Ambience::update(Particles& particles, const math::Rect& view) {
                 p.color = p.late = Color{120, 96, 60, 255};
                 p.glow = true;
                 break;
+            case Weather::Snow:  // slow flakes that wander as they fall
+                if (ticks_ % 5 != 0) continue;
+                p.x = anywhere_x();
+                p.y = px(view.y - 4);
+                p.vx = rng_.range(-3, 1);
+                p.vy = rng_.range(6, 11);
+                p.sway = rng_.range(4, 9);
+                p.life = rng_.range(220, 340);
+                p.color = p.late = rng_.range(0, 2) == 0 ? Color{200, 220, 244, 255} : Color{244, 248, 255, 255};
+                p.size = rng_.range(1, 2);
+                break;
+            case Weather::Rain:  // fast, thin and steep
+                if (ticks_ % 2 != 0) continue;
+                p.x = anywhere_x();
+                p.y = px(view.y - 8);
+                p.vx = rng_.range(-6, -3);
+                p.vy = rng_.range(44, 60);
+                p.life = rng_.range(14, 24);
+                p.color = Color{140, 170, 220, 255};
+                p.late = Color{92, 116, 168, 255};
+                break;
+            case Weather::Gusts:  // pale streaks blown across the view
+                if (ticks_ % 18 != 0) continue;
+                p.x = px(view.x - 24);
+                p.y = px(rng_.range(view.y + 10, view.bottom() - 20));
+                p.vx = rng_.range(30, 52);
+                p.vy = rng_.range(-2, 2);
+                p.life = rng_.range(70, 110);
+                p.color = Color{214, 196, 170, 255};
+                p.late = Color{120, 104, 96, 255};
+                p.size = 1;
+                break;
+            case Weather::Motes:  // slow golden light rising
+                if (ticks_ % 10 != 0) continue;
+                p.x = anywhere_x();
+                p.y = px(rng_.range(view.y + view.h / 2, view.bottom()));
+                p.vx = rng_.range(-2, 2);
+                p.vy = rng_.range(-5, -2);
+                p.sway = 4;
+                p.life = rng_.range(200, 340);
+                p.color = p.late = rng_.range(0, 2) == 0 ? Color{255, 214, 120, 255} : Color{255, 160, 190, 255};
+                p.glow = true;
+                p.pulse = rng_.range(60, 110);
+                break;
         }
         particles.emit(p);
     }

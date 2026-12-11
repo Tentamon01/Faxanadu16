@@ -121,7 +121,7 @@ Scenery (all optional; it changes only how a map looks):
 - `ambient` is the map's own light, `[255, 255, 255]` (the default) leaving it unchanged. Lights only show where
   it is darker. A light has a centre, `radius` and `color`; `flicker` (0-100) makes it waver, and `glow` (0-255)
   also adds a halo. In a dark map (red + green + blue below 600) the hero carries a faint light.
-- `weather`: `fireflies`, `leaves`, `spores`, `dust`.
+- `weather`: `fireflies`, `leaves`, `spores`, `dust`, `snow`, `rain`, `gusts`, `motes`.
 - `emitters`: `smoke`, `embers`, or `drip` (a water drop falling `length` pixels).
 
 Maps may also have `name` (text shown to the player) and `doors`:

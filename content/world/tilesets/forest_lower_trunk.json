@@ -1,0 +1,18 @@
+{
+  "schema": "faxanadu.tileset",
+  "version": 1,
+  "image": "../assets/tiles_forest_lower_trunk.png",
+  "tile_size": 16,
+  "animations": [
+    {
+      "tile": 5,
+      "frames": [
+        5,
+        6,
+        7,
+        6
+      ],
+      "ticks_per_frame": 18
+    }
+  ]
+}
