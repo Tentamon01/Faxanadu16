@@ -7,7 +7,7 @@ This project is not affiliated with or endorsed by Hudson Soft, Nihon Falcom, Ko
 
 ## Status
 
-**Milestone 6 – the world: walkable and redrawn, not finished.** `faxanadu.exe --scene world` walks the town, nine interiors, the forest path and the root caves, with townsfolk, shops, a healer, enemies and a guardian. Art, interface and combat effects are redrawn in a 16-bit style. 194 tests pass on Windows in Debug and Release. Not done yet: saving, audio and gamepad support, and there has been no full playthrough or balance pass. The earlier test scenes remain. See [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+**Milestone 6 – the world: walkable and redrawn, not finished.** `faxanadu.exe` (the world scene is the default; `--scene combat` and others open the earlier test scenes) walks the town, nine interiors, the forest path and the root caves, with townsfolk, shops, a healer, enemies and a guardian. Art, interface and combat effects are redrawn in a 16-bit style. 194 tests pass on Windows in Debug and Release. Not done yet: saving, audio and gamepad support, and there has been no full playthrough or balance pass. The earlier test scenes remain. See [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
 - Build and run: [BUILD_INSTRUCTIONS.md](BUILD_INSTRUCTIONS.md)
 - Known issues: [KNOWN_ISSUES.md](KNOWN_ISSUES.md)

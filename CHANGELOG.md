@@ -1,5 +1,7 @@
 # Changelog
 
+- `faxanadu.exe` now opens the world by default. The earlier test scenes need `--scene combat` and so on.
+
 ## The last five townsfolk
 
 - The storekeeper, innkeeper, barkeep, elder and the town woman have new faces and bodies from the reference

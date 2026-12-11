@@ -29,7 +29,7 @@ namespace {
 
 struct CommandLine {
     std::string config_path = "config/engine.json";
-    std::string start_scene = "combat";  // world | combat | platformer | scroll | pattern | box | showcase[-old]
+    std::string start_scene = "world";   // world | combat | platformer | scroll | pattern | box | showcase[-old]
     std::string map = "content/world/maps/town.json";  // --map: where the world scene starts
     bool debug_overlay = false;          // --debug: start with the F1 overlay on
     bool new_game = false;               // --new: ignore the saved game (the church still writes a new one)
