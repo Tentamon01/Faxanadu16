@@ -1,5 +1,12 @@
 # Changelog
 
+## Monsters of the upper biomes
+
+- 16 new enemies and 4 mini-bosses for the lower trunk, branches, high boughs and crown, all original designs on
+  eight body plans: slugs, a toad, floating eyes, armed guards (club, spear, halberd), birds and a gargoyle, a seed
+  spitter, wolves and a mimic; the bog wyrm, talon roc, rime troll and gilded wyvern. See `docs/BIOMES.md`.
+- The four sample dungeons now use them.
+
 ## Biome art, second pass
 
 - The four upper biomes are repainted to the standard of the Roots art (15 colours a picture, one light, dithered

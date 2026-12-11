@@ -1,0 +1,67 @@
+{
+ "schema": "faxanadu.spritesheet",
+ "version": 1,
+ "image": "../assets/enemy_gilded_gargoyle.png",
+ "cell": [
+  42,
+  28
+ ],
+ "animations": {
+  "move": {
+   "loop": true,
+   "frames": [
+    {
+     "cell": 0,
+     "ticks": 6
+    },
+    {
+     "cell": 1,
+     "ticks": 6
+    },
+    {
+     "cell": 2,
+     "ticks": 6
+    },
+    {
+     "cell": 3,
+     "ticks": 6
+    }
+   ]
+  },
+  "windup": {
+   "loop": true,
+   "frames": [
+    {
+     "cell": 4,
+     "ticks": 6
+    },
+    {
+     "cell": 5,
+     "ticks": 6
+    }
+   ]
+  },
+  "attack": {
+   "loop": false,
+   "frames": [
+    {
+     "cell": 6,
+     "ticks": 4
+    },
+    {
+     "cell": 7,
+     "ticks": 4
+    }
+   ]
+  },
+  "hurt": {
+   "loop": false,
+   "frames": [
+    {
+     "cell": 8,
+     "ticks": 10
+    }
+   ]
+  }
+ }
+}

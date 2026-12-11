@@ -1,0 +1,79 @@
+{
+ "schema": "faxanadu.spritesheet",
+ "version": 1,
+ "image": "../assets/enemy_watcher_eye.png",
+ "cell": [
+  28,
+  28
+ ],
+ "animations": {
+  "move": {
+   "loop": true,
+   "frames": [
+    {
+     "cell": 0,
+     "ticks": 8
+    },
+    {
+     "cell": 1,
+     "ticks": 8
+    },
+    {
+     "cell": 2,
+     "ticks": 8
+    },
+    {
+     "cell": 3,
+     "ticks": 8
+    }
+   ]
+  },
+  "windup": {
+   "loop": true,
+   "frames": [
+    {
+     "cell": 4,
+     "ticks": 10
+    },
+    {
+     "cell": 5,
+     "ticks": 10
+    }
+   ]
+  },
+  "attack": {
+   "loop": false,
+   "frames": [
+    {
+     "cell": 6,
+     "ticks": 6
+    },
+    {
+     "cell": 7,
+     "ticks": 6
+    }
+   ]
+  },
+  "hurt": {
+   "loop": false,
+   "frames": [
+    {
+     "cell": 8,
+     "ticks": 10
+    }
+   ]
+  }
+ },
+ "light": {
+  "x": 15,
+  "y": 11,
+  "radius": 30,
+  "color": [
+   255,
+   140,
+   220
+  ],
+  "glow": 40,
+  "flicker": 4
+ }
+}

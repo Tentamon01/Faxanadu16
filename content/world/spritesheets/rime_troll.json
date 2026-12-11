@@ -1,0 +1,67 @@
+{
+ "schema": "faxanadu.spritesheet",
+ "version": 1,
+ "image": "../assets/enemy_rime_troll.png",
+ "cell": [
+  64,
+  56
+ ],
+ "animations": {
+  "move": {
+   "loop": true,
+   "frames": [
+    {
+     "cell": 0,
+     "ticks": 14
+    },
+    {
+     "cell": 1,
+     "ticks": 14
+    },
+    {
+     "cell": 2,
+     "ticks": 14
+    },
+    {
+     "cell": 3,
+     "ticks": 14
+    }
+   ]
+  },
+  "windup": {
+   "loop": true,
+   "frames": [
+    {
+     "cell": 4,
+     "ticks": 12
+    },
+    {
+     "cell": 5,
+     "ticks": 12
+    }
+   ]
+  },
+  "attack": {
+   "loop": false,
+   "frames": [
+    {
+     "cell": 6,
+     "ticks": 6
+    },
+    {
+     "cell": 7,
+     "ticks": 6
+    }
+   ]
+  },
+  "hurt": {
+   "loop": false,
+   "frames": [
+    {
+     "cell": 8,
+     "ticks": 10
+    }
+   ]
+  }
+ }
+}

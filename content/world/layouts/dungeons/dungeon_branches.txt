@@ -65,27 +65,27 @@ spawn = 6 54
 
 [objects]
 door entrance 3 54 town forest_gate Out cave_exit
-enemy bramble_hopper 8 54
-enemy bramble_hopper 10 54
-enemy bramble_hopper 36 54
-enemy tusk_boar 60 54
-enemy grunt 80 54
-enemy bramble_hopper 81 54
-enemy brute 80 40
-enemy grunt 83 40
+enemy bark_knight 8 54
+enemy bark_knight 10 54
+enemy bark_knight 36 54
+enemy bark_knight 60 54
+enemy seed_spitter 80 54
+enemy bark_knight 81 54
+enemy gale_wolf 80 40
+enemy seed_spitter 83 40
 torch 44 26
-enemy brute 38 26
-enemy lantern_wisp 32 26 40
-enemy tusk_boar 58 26
-enemy lantern_wisp 57 26 40
-enemy lantern_wisp 84 26 40
-enemy brute 85 26
-enemy grunt 8 12
-enemy grunt 11 12
+enemy gale_wolf 38 26
+enemy ember_kite 32 26 40
+enemy bark_knight 58 26
+enemy ember_kite 57 26 40
+enemy ember_kite 84 26 40
+enemy gale_wolf 85 26
+enemy seed_spitter 8 12
+enemy seed_spitter 11 12
 torch 44 12
-enemy brute 36 12
-enemy bat 39 12 40
+enemy gale_wolf 36 12
+enemy ember_kite 39 12 40
 torch 51 12
-enemy boss 61 12
+enemy talon_roc 61 12
 chest vault 68 12 item red_potion gold 220
 chest loft0 11 49 gold 60

@@ -1,0 +1,42 @@
+{
+ "schema": "faxanadu.enemy",
+ "version": 1,
+ "behaviour": "charger",
+ "name": "Gale Wolf",
+ "sprite": "../spritesheets/gale_wolf.json",
+ "box": {
+  "offset_x": 0,
+  "offset_y": 0,
+  "width": 28,
+  "height": 16
+ },
+ "hitbox": {
+  "offset_x": 26,
+  "offset_y": 2,
+  "width": 10,
+  "height": 10
+ },
+ "gravity": 10,
+ "max_fall_speed": 200,
+ "hurt_ticks": 12,
+ "invuln_ticks": 18,
+ "knockback_x": 48,
+ "knockback_y": -48,
+ "experience": 400,
+ "gold": 40,
+ "body_width": 32,
+ "body_height": 20,
+ "max_hp": 10,
+ "defence": 2,
+ "attack_power": 5,
+ "contact_damage": 2,
+ "patrol_speed": 12,
+ "chase_speed": 24,
+ "aggro_range": 200,
+ "attack_range": 110,
+ "windup_ticks": 32,
+ "attack_ticks": 50,
+ "recover_ticks": 46,
+ "charge_speed": 84,
+ "bread_chance_pct": 25
+}

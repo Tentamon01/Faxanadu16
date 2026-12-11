@@ -1,0 +1,41 @@
+{
+ "schema": "faxanadu.enemy",
+ "version": 1,
+ "behaviour": "walker",
+ "name": "Bark Knight",
+ "sprite": "../spritesheets/bark_knight.json",
+ "box": {
+  "offset_x": 0,
+  "offset_y": 0,
+  "width": 14,
+  "height": 28
+ },
+ "hitbox": {
+  "offset_x": 12,
+  "offset_y": 2,
+  "width": 8,
+  "height": 16
+ },
+ "gravity": 10,
+ "max_fall_speed": 200,
+ "hurt_ticks": 12,
+ "invuln_ticks": 18,
+ "knockback_x": 40,
+ "knockback_y": -48,
+ "experience": 420,
+ "gold": 44,
+ "body_width": 18,
+ "body_height": 32,
+ "max_hp": 12,
+ "defence": 3,
+ "attack_power": 5,
+ "contact_damage": 2,
+ "patrol_speed": 12,
+ "chase_speed": 22,
+ "aggro_range": 150,
+ "attack_range": 32,
+ "windup_ticks": 24,
+ "attack_ticks": 10,
+ "recover_ticks": 36,
+ "bread_chance_pct": 25
+}

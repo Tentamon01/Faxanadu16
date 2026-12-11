@@ -1,0 +1,41 @@
+{
+ "schema": "faxanadu.enemy",
+ "version": 1,
+ "behaviour": "walker",
+ "name": "Frost Slug",
+ "sprite": "../spritesheets/frost_slug.json",
+ "box": {
+  "offset_x": 0,
+  "offset_y": 0,
+  "width": 20,
+  "height": 8
+ },
+ "hitbox": {
+  "offset_x": 18,
+  "offset_y": 2,
+  "width": 8,
+  "height": 6
+ },
+ "gravity": 10,
+ "max_fall_speed": 200,
+ "hurt_ticks": 12,
+ "invuln_ticks": 18,
+ "knockback_x": 40,
+ "knockback_y": -48,
+ "experience": 520,
+ "gold": 50,
+ "body_width": 24,
+ "body_height": 12,
+ "max_hp": 14,
+ "defence": 4,
+ "attack_power": 6,
+ "contact_damage": 3,
+ "patrol_speed": 8,
+ "chase_speed": 16,
+ "aggro_range": 120,
+ "attack_range": 12,
+ "windup_ticks": 20,
+ "attack_ticks": 8,
+ "recover_ticks": 30,
+ "bread_chance_pct": 15
+}

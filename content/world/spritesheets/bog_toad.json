@@ -1,0 +1,59 @@
+{
+ "schema": "faxanadu.spritesheet",
+ "version": 1,
+ "image": "../assets/enemy_bog_toad.png",
+ "cell": [
+  30,
+  24
+ ],
+ "animations": {
+  "move": {
+   "loop": true,
+   "frames": [
+    {
+     "cell": 0,
+     "ticks": 24
+    },
+    {
+     "cell": 1,
+     "ticks": 24
+    }
+   ]
+  },
+  "windup": {
+   "loop": true,
+   "frames": [
+    {
+     "cell": 2,
+     "ticks": 8
+    },
+    {
+     "cell": 3,
+     "ticks": 8
+    }
+   ]
+  },
+  "attack": {
+   "loop": false,
+   "frames": [
+    {
+     "cell": 4,
+     "ticks": 8
+    },
+    {
+     "cell": 5,
+     "ticks": 8
+    }
+   ]
+  },
+  "hurt": {
+   "loop": false,
+   "frames": [
+    {
+     "cell": 6,
+     "ticks": 10
+    }
+   ]
+  }
+ }
+}

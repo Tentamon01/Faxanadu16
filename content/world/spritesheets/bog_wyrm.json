@@ -1,0 +1,79 @@
+{
+ "schema": "faxanadu.spritesheet",
+ "version": 1,
+ "image": "../assets/enemy_bog_wyrm.png",
+ "cell": [
+  64,
+  56
+ ],
+ "animations": {
+  "move": {
+   "loop": true,
+   "frames": [
+    {
+     "cell": 0,
+     "ticks": 12
+    },
+    {
+     "cell": 1,
+     "ticks": 12
+    },
+    {
+     "cell": 2,
+     "ticks": 12
+    },
+    {
+     "cell": 3,
+     "ticks": 12
+    }
+   ]
+  },
+  "windup": {
+   "loop": true,
+   "frames": [
+    {
+     "cell": 4,
+     "ticks": 12
+    },
+    {
+     "cell": 5,
+     "ticks": 12
+    }
+   ]
+  },
+  "attack": {
+   "loop": false,
+   "frames": [
+    {
+     "cell": 6,
+     "ticks": 6
+    },
+    {
+     "cell": 7,
+     "ticks": 6
+    }
+   ]
+  },
+  "hurt": {
+   "loop": false,
+   "frames": [
+    {
+     "cell": 8,
+     "ticks": 10
+    }
+   ]
+  }
+ },
+ "light": {
+  "x": 44,
+  "y": 18,
+  "radius": 44,
+  "color": [
+   140,
+   255,
+   160
+  ],
+  "glow": 50,
+  "flicker": 6
+ }
+}

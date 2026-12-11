@@ -1,0 +1,41 @@
+{
+ "schema": "faxanadu.enemy",
+ "version": 1,
+ "behaviour": "swooper",
+ "name": "Gilded Gargoyle",
+ "sprite": "../spritesheets/gilded_gargoyle.json",
+ "box": {
+  "offset_x": 0,
+  "offset_y": 0,
+  "width": 16,
+  "height": 10
+ },
+ "hitbox": {
+  "offset_x": 14,
+  "offset_y": 2,
+  "width": 8,
+  "height": 7
+ },
+ "gravity": 0,
+ "max_fall_speed": 200,
+ "hurt_ticks": 10,
+ "invuln_ticks": 16,
+ "knockback_x": 32,
+ "knockback_y": -24,
+ "experience": 800,
+ "gold": 80,
+ "body_width": 20,
+ "body_height": 14,
+ "max_hp": 18,
+ "defence": 5,
+ "attack_power": 8,
+ "contact_damage": 3,
+ "patrol_speed": 20,
+ "chase_speed": 20,
+ "aggro_range": 150,
+ "attack_range": 70,
+ "windup_ticks": 22,
+ "attack_ticks": 60,
+ "recover_ticks": 50,
+ "swoop_speed": 76
+}

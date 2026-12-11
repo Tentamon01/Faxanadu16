@@ -65,34 +65,34 @@ spawn = 6 54
 
 [objects]
 door entrance 3 54 town forest_gate Out cave_exit
-enemy bat 8 54 40
-enemy spore_pod 12 54
+enemy watcher_eye 8 54 40
+enemy vault_mimic 12 54
 torch 44 54
-enemy spore_pod 39 54
-enemy brute 36 54
-enemy brute 60 54
+enemy vault_sentinel 39 54
+enemy vault_sentinel 36 54
+enemy vault_sentinel 60 54
 torch 92 54
-enemy bat 83 54 40
-enemy lantern_wisp 80 54 40
-enemy grunt 12 40
-enemy bat 15 40 40
+enemy watcher_eye 83 54 40
+enemy gilded_gargoyle 80 54 40
+enemy vault_sentinel 12 40
+enemy watcher_eye 15 40 40
 torch 44 40
-enemy bat 39 40 40
-enemy spore_pod 37 40
+enemy watcher_eye 39 40 40
+enemy vault_mimic 37 40
 torch 51 40
-enemy bat 63 40 40
-enemy brute 60 40
+enemy watcher_eye 63 40 40
+enemy vault_sentinel 60 40
 torch 44 26
-enemy brute 33 26
-enemy grunt 35 26
-enemy brute 57 26
-enemy spore_pod 62 26
-enemy brute 80 26
-enemy bat 84 26 40
+enemy vault_sentinel 33 26
+enemy vault_sentinel 35 26
+enemy vault_sentinel 57 26
+enemy vault_mimic 62 26
+enemy vault_sentinel 80 26
+enemy watcher_eye 84 26 40
 torch 44 12
-enemy brute 37 12
-enemy spore_pod 33 12
+enemy vault_sentinel 36 12
+enemy vault_mimic 33 12
 torch 51 12
-enemy bramble_queen 61 12
+enemy gilded_wyvern 61 12
 chest vault 68 12 item red_potion gold 400
 chest loft2 45 21 gold 120

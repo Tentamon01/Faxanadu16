@@ -43,6 +43,22 @@ Preview layouts for every biome are in `content/world/layouts/previews/`.
 
 `snow`, `rain`, `gusts` and `motes` join `fireflies`, `leaves`, `spores` and `dust` (see CONTENT_FORMAT.md).
 
+## Monsters
+
+Drawn by `tools/art/build_biome_enemies.py`, which also writes their tuning (`content/world/enemies/`). Eight body
+plans, some worn by more than one biome in its own colours and trim, and a mini-boss per biome:
+
+| Biome | Ground | Air | Mini-boss |
+|---|---|---|---|
+| `lower_trunk` | bog slug (walker), bog toad (hopper), bogman (club) | marsh eye (shooter) | bog wyrm: bite, slime spit, thrash quake, calls slugs |
+| `branches` | bark knight (spear), seed spitter (shooter), gale wolf (charger) | ember kite (swooper) | talon roc: peck, swooping leap, feather volley |
+| `high_boughs` | frost slug (walker), rime wolf (charger) | frost owl (swooper), ice eye (shooter) | rime troll: ice club, quake, leap |
+| `crown` | vault sentinel (halberd), vault mimic (hopper) | gilded gargoyle (swooper), watcher eye (shooter) | gilded wyvern: bite, fire breath, charge, calls gargoyles |
+
+They grow harder region by region through HP, defence and moves, within the bestiary band (60 HP and attack 8 at
+most for anything that is not the final boss). The sample dungeons use them.
+
 ## Not done
 
-Dungeon-only tiles (dungeons still use each biome's outdoor tiles), enemies per biome, and biome music.
+Dungeon-only tiles (dungeons still use each biome's outdoor tiles) and biome music. The monsters have not been
+fought in a live game yet, so their numbers are a first guess.

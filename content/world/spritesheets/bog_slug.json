@@ -1,0 +1,79 @@
+{
+ "schema": "faxanadu.spritesheet",
+ "version": 1,
+ "image": "../assets/enemy_bog_slug.png",
+ "cell": [
+  32,
+  18
+ ],
+ "animations": {
+  "move": {
+   "loop": true,
+   "frames": [
+    {
+     "cell": 0,
+     "ticks": 10
+    },
+    {
+     "cell": 1,
+     "ticks": 10
+    },
+    {
+     "cell": 2,
+     "ticks": 10
+    },
+    {
+     "cell": 3,
+     "ticks": 10
+    }
+   ]
+  },
+  "windup": {
+   "loop": true,
+   "frames": [
+    {
+     "cell": 4,
+     "ticks": 8
+    },
+    {
+     "cell": 5,
+     "ticks": 8
+    }
+   ]
+  },
+  "attack": {
+   "loop": false,
+   "frames": [
+    {
+     "cell": 6,
+     "ticks": 5
+    },
+    {
+     "cell": 7,
+     "ticks": 5
+    }
+   ]
+  },
+  "hurt": {
+   "loop": false,
+   "frames": [
+    {
+     "cell": 8,
+     "ticks": 10
+    }
+   ]
+  }
+ },
+ "light": {
+  "x": 14,
+  "y": 10,
+  "radius": 22,
+  "color": [
+   90,
+   230,
+   170
+  ],
+  "glow": 30,
+  "flicker": 4
+ }
+}

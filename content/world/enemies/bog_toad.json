@@ -1,0 +1,43 @@
+{
+ "schema": "faxanadu.enemy",
+ "version": 1,
+ "behaviour": "hopper",
+ "name": "Bog Toad",
+ "sprite": "../spritesheets/bog_toad.json",
+ "box": {
+  "offset_x": 0,
+  "offset_y": 0,
+  "width": 18,
+  "height": 14
+ },
+ "hitbox": {
+  "offset_x": 16,
+  "offset_y": 2,
+  "width": 8,
+  "height": 9
+ },
+ "gravity": 10,
+ "max_fall_speed": 200,
+ "hurt_ticks": 12,
+ "invuln_ticks": 18,
+ "knockback_x": 40,
+ "knockback_y": -48,
+ "experience": 170,
+ "gold": 18,
+ "body_width": 22,
+ "body_height": 18,
+ "max_hp": 5,
+ "defence": 1,
+ "attack_power": 3,
+ "contact_damage": 2,
+ "patrol_speed": 14,
+ "chase_speed": 30,
+ "aggro_range": 150,
+ "attack_range": 16,
+ "windup_ticks": 16,
+ "attack_ticks": 6,
+ "recover_ticks": 30,
+ "hop_speed": 108,
+ "hop_ticks": 42,
+ "bread_chance_pct": 15
+}

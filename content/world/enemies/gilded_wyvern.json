@@ -1,0 +1,76 @@
+{
+ "schema": "faxanadu.enemy",
+ "version": 1,
+ "behaviour": "walker",
+ "name": "Gilded Wyvern",
+ "sprite": "../spritesheets/gilded_wyvern.json",
+ "box": {
+  "offset_x": 0,
+  "offset_y": 0,
+  "width": 44,
+  "height": 42
+ },
+ "hitbox": {
+  "offset_x": 42,
+  "offset_y": 2,
+  "width": 16,
+  "height": 23
+ },
+ "gravity": 10,
+ "max_fall_speed": 200,
+ "hurt_ticks": 12,
+ "invuln_ticks": 18,
+ "knockback_x": 48,
+ "knockback_y": -48,
+ "experience": 3000,
+ "gold": 600,
+ "body_width": 48,
+ "body_height": 46,
+ "max_hp": 60,
+ "defence": 8,
+ "attack_power": 8,
+ "contact_damage": 4,
+ "patrol_speed": 8,
+ "chase_speed": 16,
+ "aggro_range": 240,
+ "attack_range": 40,
+ "windup_ticks": 32,
+ "attack_ticks": 14,
+ "recover_ticks": 40,
+ "armoured": true,
+ "bread_chance_pct": 100,
+ "moves": [
+  {
+   "name": "bite",
+   "kind": "strike",
+   "windup": 30,
+   "active": 12,
+   "recover": 40,
+   "max_range": 60
+  },
+  {
+   "name": "breath",
+   "kind": "fire",
+   "windup": 34,
+   "active": 6,
+   "recover": 50,
+   "min_range": 56,
+   "count": 4
+  },
+  {
+   "name": "charge",
+   "kind": "charge",
+   "windup": 30,
+   "active": 60,
+   "recover": 60,
+   "min_range": 70,
+   "speed": 88
+  }
+ ],
+ "shot_speed": 40,
+ "shot_aim": true,
+ "shot_ticks": 140,
+ "shot_size": 8,
+ "minion": "gilded_gargoyle.json",
+ "max_minions": 2
+}

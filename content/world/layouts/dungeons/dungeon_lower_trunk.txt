@@ -51,25 +51,25 @@ spawn = 6 40
 
 [objects]
 door entrance 3 40 town forest_gate Out cave_exit
-enemy bat 11 40 40
-enemy moss_beetle 12 40
+enemy marsh_eye 11 40 40
+enemy bog_slug 12 40
 torch 44 40
-enemy moss_beetle 34 40
-enemy bramble_hopper 35 40
-enemy bramble_hopper 60 40
-enemy moss_beetle 63 40
-enemy spore_pod 13 26
-enemy moss_beetle 9 26
+enemy bog_slug 34 40
+enemy bog_toad 35 40
+enemy bog_toad 60 40
+enemy bog_slug 63 40
+enemy bog_slug 13 26
+enemy bog_slug 9 26
 torch 44 26
-enemy rootling 39 26
-enemy spore_pod 38 26
-enemy bat 63 26 40
-enemy bramble_hopper 61 26
+enemy bogman 39 26
+enemy bog_slug 38 26
+enemy marsh_eye 63 26 40
+enemy bog_toad 61 26
 torch 92 26
-enemy bat 81 26 40
-enemy glow_moth 82 26 40
-enemy moss_beetle 36 12
+enemy marsh_eye 81 26 40
+enemy marsh_eye 82 26 40
+enemy bog_slug 36 12
 torch 51 12
-enemy moss_golem 59 12
+enemy bog_wyrm 59 12
 chest vault 64 12 item blue_potion gold 180
 chest loft0 21 35 gold 60

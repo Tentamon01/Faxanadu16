@@ -65,29 +65,29 @@ spawn = 6 54
 
 [objects]
 door entrance 3 54 town forest_gate Out cave_exit
-enemy glow_moth 11 54 40
-enemy glow_moth 13 54 40
+enemy ice_eye 11 54 40
+enemy ice_eye 13 54 40
 torch 44 54
-enemy grunt 39 54
-enemy moss_beetle 38 54
-enemy grunt 9 40
-enemy tusk_boar 11 40
-enemy brute 33 40
-enemy moss_beetle 32 40
-enemy bat 59 40 40
-enemy moss_beetle 58 40
-enemy grunt 80 40
-enemy moss_beetle 82 40
-enemy bat 56 26 40
-enemy brute 63 26
-enemy grunt 85 26
-enemy glow_moth 84 26 40
+enemy rime_wolf 39 54
+enemy frost_slug 38 54
+enemy rime_wolf 9 40
+enemy frost_slug 11 40
+enemy rime_wolf 33 40
+enemy frost_slug 32 40
+enemy frost_owl 59 40 40
+enemy frost_slug 58 40
+enemy rime_wolf 80 40
+enemy frost_slug 82 40
+enemy frost_owl 56 26 40
+enemy rime_wolf 63 26
+enemy rime_wolf 85 26
+enemy ice_eye 84 26 40
 torch 44 12
-enemy glow_moth 33 12 40
-enemy moss_beetle 32 12
-enemy brute 60 12
-enemy brute 59 12
+enemy ice_eye 33 12 40
+enemy frost_slug 32 12
+enemy rime_wolf 60 12
+enemy rime_wolf 59 12
 torch 92 12
-enemy shale_tortoise 85 12
+enemy rime_troll 85 12
 chest vault 92 12 item blue_potion gold 260
 chest loft0 45 49 gold 60

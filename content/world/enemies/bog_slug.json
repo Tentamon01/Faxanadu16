@@ -1,0 +1,41 @@
+{
+ "schema": "faxanadu.enemy",
+ "version": 1,
+ "behaviour": "walker",
+ "name": "Bog Slug",
+ "sprite": "../spritesheets/bog_slug.json",
+ "box": {
+  "offset_x": 0,
+  "offset_y": 0,
+  "width": 20,
+  "height": 8
+ },
+ "hitbox": {
+  "offset_x": 18,
+  "offset_y": 2,
+  "width": 8,
+  "height": 6
+ },
+ "gravity": 10,
+ "max_fall_speed": 200,
+ "hurt_ticks": 12,
+ "invuln_ticks": 18,
+ "knockback_x": 40,
+ "knockback_y": -48,
+ "experience": 140,
+ "gold": 14,
+ "body_width": 24,
+ "body_height": 12,
+ "max_hp": 5,
+ "defence": 1,
+ "attack_power": 3,
+ "contact_damage": 2,
+ "patrol_speed": 8,
+ "chase_speed": 16,
+ "aggro_range": 120,
+ "attack_range": 12,
+ "windup_ticks": 20,
+ "attack_ticks": 8,
+ "recover_ticks": 30,
+ "bread_chance_pct": 10
+}

@@ -1,0 +1,76 @@
+{
+ "schema": "faxanadu.enemy",
+ "version": 1,
+ "behaviour": "walker",
+ "name": "Bog Wyrm",
+ "sprite": "../spritesheets/bog_wyrm.json",
+ "box": {
+  "offset_x": 0,
+  "offset_y": 0,
+  "width": 40,
+  "height": 42
+ },
+ "hitbox": {
+  "offset_x": 38,
+  "offset_y": 2,
+  "width": 14,
+  "height": 23
+ },
+ "gravity": 10,
+ "max_fall_speed": 200,
+ "hurt_ticks": 12,
+ "invuln_ticks": 18,
+ "knockback_x": 48,
+ "knockback_y": -48,
+ "experience": 900,
+ "gold": 200,
+ "body_width": 44,
+ "body_height": 46,
+ "max_hp": 40,
+ "defence": 2,
+ "attack_power": 5,
+ "contact_damage": 2,
+ "patrol_speed": 8,
+ "chase_speed": 16,
+ "aggro_range": 240,
+ "attack_range": 40,
+ "windup_ticks": 32,
+ "attack_ticks": 14,
+ "recover_ticks": 40,
+ "armoured": true,
+ "bread_chance_pct": 100,
+ "moves": [
+  {
+   "name": "bite",
+   "kind": "strike",
+   "windup": 30,
+   "active": 12,
+   "recover": 40,
+   "max_range": 56
+  },
+  {
+   "name": "spit",
+   "kind": "fire",
+   "windup": 30,
+   "active": 6,
+   "recover": 50,
+   "min_range": 56,
+   "count": 3
+  },
+  {
+   "name": "thrash",
+   "kind": "wave",
+   "windup": 34,
+   "active": 6,
+   "recover": 50,
+   "min_range": 40,
+   "speed": 46
+  }
+ ],
+ "shot_speed": 40,
+ "shot_aim": true,
+ "shot_ticks": 140,
+ "shot_size": 8,
+ "minion": "bog_slug.json",
+ "max_minions": 2
+}
