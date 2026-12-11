@@ -60,11 +60,13 @@ target_include_directories(faxanadu_engine
         ${FAX_THIRD_PARTY}/stb
 )
 # stb is third-party C code: silence its warnings only in the files that include it.
-set_source_files_properties(
-    engine/resources/stb_impl.cpp
-    engine/resources/image_io.cpp
-    PROPERTIES COMPILE_OPTIONS "/W0"
-)
+if(MSVC)
+    set_source_files_properties(
+        engine/resources/stb_impl.cpp
+        engine/resources/image_io.cpp
+        PROPERTIES COMPILE_OPTIONS "/W0"
+    )
+endif()
 
 # ---------------------------------------------------------------------------
 # PC platform: SDL3 window, input and presentation.
@@ -72,11 +74,17 @@ set_source_files_properties(
 add_library(faxanadu_platform_pc STATIC
     engine/platform/pc/sdl_platform.cpp
 )
-target_include_directories(faxanadu_platform_pc PUBLIC ${FAX_SDL3_DIR}/include)
-target_link_libraries(faxanadu_platform_pc
-    PUBLIC faxanadu_engine
-    PRIVATE ${FAX_SDL3_DIR}/lib/x64/SDL3.lib
-)
+if(EMSCRIPTEN)
+    # Web build: SDL3 comes from Emscripten's own port, not the vendored Windows files.
+    target_compile_options(faxanadu_platform_pc PUBLIC --use-port=sdl3)
+    target_link_libraries(faxanadu_platform_pc PUBLIC faxanadu_engine)
+else()
+    target_include_directories(faxanadu_platform_pc PUBLIC ${FAX_SDL3_DIR}/include)
+    target_link_libraries(faxanadu_platform_pc
+        PUBLIC faxanadu_engine
+        PRIVATE ${FAX_SDL3_DIR}/lib/x64/SDL3.lib
+    )
+endif()
 
 # ---------------------------------------------------------------------------
 # Game executable (Milestone 1: rendering and loop test scenes).
@@ -99,16 +107,39 @@ target_include_directories(faxanadu PRIVATE game/src)
 target_compile_definitions(faxanadu PRIVATE FAX_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 target_link_libraries(faxanadu PRIVATE faxanadu_platform_pc)
 
-# Runtime files next to the executable: SDL3.dll, engine configuration and test content.
-add_custom_command(TARGET faxanadu POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different
-        ${FAX_SDL3_DIR}/lib/x64/SDL3.dll $<TARGET_FILE_DIR:faxanadu>/SDL3.dll
-    COMMAND ${CMAKE_COMMAND} -E copy_directory
-        ${CMAKE_CURRENT_SOURCE_DIR}/config $<TARGET_FILE_DIR:faxanadu>/config
-    COMMAND ${CMAKE_COMMAND} -E copy_directory
-        ${CMAKE_CURRENT_SOURCE_DIR}/content $<TARGET_FILE_DIR:faxanadu>/content
-    VERBATIM
-)
+if(EMSCRIPTEN)
+    # Browser build: one HTML page with the game's data bundled in. Only the engine
+    # configuration and the content folder are packed; nothing else from config/
+    # (it holds local-only files such as the Discord webhook).
+    set_target_properties(faxanadu PROPERTIES SUFFIX ".html")
+    target_link_options(faxanadu PRIVATE
+        --use-port=sdl3
+        -sASYNCIFY
+        -sALLOW_MEMORY_GROWTH=1
+        -sINITIAL_MEMORY=64MB
+        -sEXIT_RUNTIME=0
+        -sFORCE_FILESYSTEM=1
+        -lidbfs.js
+        "SHELL:--preload-file ${CMAKE_CURRENT_SOURCE_DIR}/config/engine.json@config/engine.json"
+        "SHELL:--preload-file ${CMAKE_CURRENT_SOURCE_DIR}/content@content"
+        "SHELL:--shell-file ${CMAKE_CURRENT_SOURCE_DIR}/web/shell.html"
+    )
+else()
+    # Runtime files next to the executable: SDL3.dll, engine configuration and test content.
+    add_custom_command(TARGET faxanadu POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            ${FAX_SDL3_DIR}/lib/x64/SDL3.dll $<TARGET_FILE_DIR:faxanadu>/SDL3.dll
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            ${CMAKE_CURRENT_SOURCE_DIR}/config $<TARGET_FILE_DIR:faxanadu>/config
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            ${CMAKE_CURRENT_SOURCE_DIR}/content $<TARGET_FILE_DIR:faxanadu>/content
+        VERBATIM
+    )
+endif()
+
+if(EMSCRIPTEN)
+    return()   # the screenshot tool and unit tests are desktop-only
+endif()
 
 # ---------------------------------------------------------------------------
 # Screenshot tool: plays a script of key presses on the world scene, no window.

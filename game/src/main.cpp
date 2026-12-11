@@ -28,6 +28,12 @@
 
 namespace {
 
+#ifdef __EMSCRIPTEN__
+constexpr const char* kSavePath = "saves/save.json";   // "saves" is kept in the browser's storage
+#else
+constexpr const char* kSavePath = "config/save.json";
+#endif
+
 struct CommandLine {
     std::string config_path = "config/engine.json";
     std::string start_scene = "world";   // world | combat | platformer | scroll | pattern | box | bestiary | showcase[-old]
@@ -88,7 +94,11 @@ int main(int argc, char** argv) {
         platform_options.source_width = config.render.internal_width;
         platform_options.source_height = config.render.internal_height;
 
+#ifdef __EMSCRIPTEN__
+        platform_options.bindings_path = "saves/keys.txt";   // "saves" is kept in the browser's storage
+#else
         platform_options.bindings_path = "config/keys.txt";
+#endif
         fax::SdlPlatform platform(platform_options);
 
         std::unique_ptr<fax::Scene> scene;
@@ -109,7 +119,7 @@ int main(int argc, char** argv) {
         } else if (cli.start_scene == "world") {
             scene = std::make_unique<fax::game::WorldScene>(config.render.internal_width,
                                                             config.render.internal_height, cli.map, &platform, &platform,
-                                                            FAX_SOURCE_DIR, "config/save.json", !cli.new_game);
+                                                            FAX_SOURCE_DIR, kSavePath, !cli.new_game);
         } else if (cli.start_scene == "bestiary") {
             scene = std::make_unique<fax::game::BestiaryScene>();
         } else if (cli.start_scene == "pattern") {

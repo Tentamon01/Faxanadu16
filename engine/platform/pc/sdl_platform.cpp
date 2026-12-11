@@ -1,5 +1,9 @@
 #include "platform/pc/sdl_platform.h"
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
+
 #include <format>
 #include <fstream>
 #include <sstream>
@@ -106,6 +110,17 @@ SdlPlatform::~SdlPlatform() {
 
 bool SdlPlatform::pump_events() {
     bool keep_running = true;
+#ifdef __EMSCRIPTEN__
+    // The browser only runs its own work (drawing, input, storage) while this
+    // program is suspended, so hand control back once per frame ...
+    emscripten_sleep(0);
+    // ... and write the saved game and key bindings to the browser's storage.
+    const double seconds = now_seconds();
+    if (seconds - last_sync_ >= 3.0) {
+        last_sync_ = seconds;
+        EM_ASM(if (Module.saveStorage) Module.saveStorage(););
+    }
+#endif
     SDL_Event event;
     while (SDL_PollEvent(&event)) {
         switch (event.type) {
@@ -159,7 +174,9 @@ bool SdlPlatform::pump_events() {
                 } else if (event.key.scancode == SDL_SCANCODE_F11) {
                     set_fullscreen(!fullscreen());
                 } else if (event.key.scancode == SDL_SCANCODE_ESCAPE) {
-                    keep_running = false;
+#ifndef __EMSCRIPTEN__
+                    keep_running = false;   // a web page has nothing to close
+#endif
                 }
                 break;
             default:

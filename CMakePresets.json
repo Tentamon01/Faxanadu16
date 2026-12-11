@@ -7,11 +7,23 @@
       "generator": "Visual Studio 18 2026",
       "architecture": { "value": "x64", "strategy": "set" },
       "binaryDir": "${sourceDir}/build/windows-msvc"
+    },
+    {
+      "name": "web",
+      "displayName": "Browser (Emscripten, needs EMSDK set and Ninja)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/web",
+      "toolchainFile": "$env{EMSDK}/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_CXX_SCAN_FOR_MODULES": "OFF"
+      }
     }
   ],
   "buildPresets": [
     { "name": "debug", "configurePreset": "windows-msvc", "configuration": "Debug" },
-    { "name": "release", "configurePreset": "windows-msvc", "configuration": "Release" }
+    { "name": "release", "configurePreset": "windows-msvc", "configuration": "Release" },
+    { "name": "web", "configurePreset": "web" }
   ],
   "testPresets": [
     {

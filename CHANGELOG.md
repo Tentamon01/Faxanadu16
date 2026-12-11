@@ -1,5 +1,11 @@
 # Changelog
 
+## Faxanadu in the browser
+
+- The game now builds for the web with Emscripten (`cmake --preset web`) into one HTML page, so it can be played in a browser and sit beside other games on a launcher page.
+- The saved game and key bindings are kept in the browser's storage.
+- Checked in a browser: the town renders, the hero walks and jumps, and a file written to the saves folder survives a reload. Not yet checked: a long play session, speed on slower machines, other browsers.
+
 ## Monsters of the upper biomes
 
 - 16 new enemies and 4 mini-bosses for the lower trunk, branches, high boughs and crown, all original designs on

@@ -118,3 +118,24 @@ config/engine.json: window.width: expected an integer
 - **`cmake` not found:** run it by full path or add its folder to PATH.
 - **`SDL3.dll` not found at run time:** run the executable from its build folder, or run the build again so the post-build step copies the DLL.
 - **Window shows black bars:** this is the integer-scaling letterbox. Resize the window to a larger multiple of 384x216 to fill it.
+
+## Browser build (Emscripten)
+
+The game also runs in a web page. Only the engine and game are built; the screenshot tool and unit tests stay desktop-only.
+
+1. Install the Emscripten SDK once (`git clone https://github.com/emscripten-core/emsdk`, then `emsdk install latest` and `emsdk activate latest`; about 2 GB). Ninja and CMake must be on PATH.
+2. In a shell where `EMSDK` is set (run `emsdk_env`), build:
+
+```
+cmake --preset web
+cmake --build --preset web
+```
+
+3. Serve `build/web` over HTTP (browsers do not load it from a file path), for example `python -m http.server 8765 --directory build/web`, then open `http://127.0.0.1:8765/faxanadu.html`. Click the game once so it receives the keys.
+
+Notes:
+- The page bundles `config/engine.json` and the `content` folder only. Nothing else from `config/` is packed (it holds local files such as the Discord webhook).
+- The saved game and key bindings live in a `saves` folder kept in the browser's storage (IndexedDB), written every few seconds and when the page closes.
+- The main loop runs under Emscripten's ASYNCIFY, so the engine loop is unchanged. A native browser loop would be a little faster.
+- Escape does not quit on the web. There is no audio yet (the engine has none).
+- Emscripten downloads its own SDL3 port on first build.

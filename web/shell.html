@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Faxanadu Enhanced</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #05060c; color: #9fb0d8; font-family: system-ui, sans-serif; }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  #stage { position: relative; width: min(100vw, calc(100vh * 384 / 224)); aspect-ratio: 384 / 224; }
+  canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; background: #000; outline: none; }
+  #status { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 1rem; }
+  #hint { font-size: 12px; opacity: .7; margin-top: 8px; text-align: center; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="canvas" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
+  <div id="status">Loading...</div>
+</div>
+<div id="hint">Arrows/WASD move &middot; Z/Space jump &middot; X/J attack &middot; C magic &middot; V item &middot; Enter start &middot; Tab select &middot; F2 keys &middot; click the game first</div>
+<script>
+  var statusEl = document.getElementById('status');
+  var Module = {
+    canvas: document.getElementById('canvas'),
+    print: function (t) { console.log(t); },
+    printErr: function (t) { console.warn(t); },
+    setStatus: function (t) { statusEl.style.display = t ? 'flex' : 'none'; statusEl.textContent = t; },
+    // Saved game and key bindings live in the "saves" folder, kept in the browser's own storage.
+    preRun: [function () {
+      FS.mkdir('/saves');
+      FS.mount(IDBFS, {}, '/saves');
+      Module.addRunDependency('saves');
+      FS.syncfs(true, function () { Module.removeRunDependency('saves'); });
+    }],
+    saveStorage: function () { FS.syncfs(false, function () {}); },
+    onAbort: function () { statusEl.style.display = 'flex'; statusEl.textContent = 'The game stopped unexpectedly. Reload the page.'; }
+  };
+  addEventListener('beforeunload', function () { if (Module.saveStorage) Module.saveStorage(); });
+  document.getElementById('canvas').addEventListener('mousedown', function () { this.focus(); });
+</script>
+{{{ SCRIPT }}}
+</body>
+</html>

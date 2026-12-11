@@ -61,6 +61,7 @@ private:
     std::string bindings_path_;
     bool capturing_ = false;
     std::optional<int> captured_;
+    double last_sync_ = 0.0;  // web build: when browser storage was last written
     int swallowed_ = 0;  // the captured key, ignored until it is let go
     SDL_Window* window_ = nullptr;
     SDL_Renderer* renderer_ = nullptr;
