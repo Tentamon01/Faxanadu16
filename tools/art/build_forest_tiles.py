@@ -7,7 +7,7 @@ is painted as one 256 pixel wide strip and then cut into tiles, so roots and sto
 content/world/tilesets/forest.json describes the image and gen_world_maps.py places the tiles:
 
     1-4 plants          5-7 glowing mushrooms (animated)          8 stone          9 root
-    10-15 log ledge (left end, four middles, right end)
+    10-15 log ledge (left end, four middles, right end)      22 vine ladder
     16-21 raised bank (top row, bottom row)                       24-29 trunks at the two ends of the map
     32-95 ground, sixteen across: turf, then three rows of soil
 
@@ -347,6 +347,26 @@ def root_hump():
     return p
 
 
+def vine_ladder():
+    """Two hanging vines joined by wooden rungs, to climb. Stacks without a seam."""
+    p = Patch(16, 16)
+    for y in range(16):
+        for x, wobble in ((3, 0), (12, 1)):
+            sway = 1 if (y // 4) % 2 else 0
+            p.put(x + sway * wobble, y, GRASS[2])
+            p.put(x + sway * wobble - 1, y, GRASS[0])
+            p.put(x + sway * wobble + 1, y, GRASS[3])
+    for y in (1, 9):                                   # the rungs: pale wood with a dark underside
+        for x in range(2, 14):
+            p.put(x, y, SOIL[4])
+            p.put(x, y + 1, SOIL[3])
+            p.put(x, y + 2, INK)
+    for y, x in ((5, 1), (12, 14), (14, 2), (3, 13)):  # a few leaves
+        p.put(x, y, GRASS[4])
+        p.put(x + 1, y, GRASS[3])
+    return p
+
+
 def main():
     sheet = Image.new("RGBA", (128, 192), (0, 0, 0, 0))
 
@@ -378,6 +398,7 @@ def main():
     west, east = trunk(True), trunk(False)
     for tile, patch, y in ((24, west, 0), (25, west, 16), (26, east, 0), (27, east, 16)):
         place(tile, patch, 0, y)
+    place(22, vine_ladder())
     place(28, trunk_base(west, True))
     place(29, trunk_base(east, False))
 

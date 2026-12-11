@@ -8,6 +8,7 @@ import json
 import pathlib
 import random
 
+FROM_LAYOUT = False      # set by build_layout.py: maps with a text layout are only written from it
 OUT = pathlib.Path(__file__).resolve().parents[2] / "content" / "world" / "maps"
 TILE, FLOOR = 16, 12                    # the floor surface is row 12
 GRASS, EARTH, LADDER, LEDGE = 1, 2, 9, 11
@@ -86,6 +87,10 @@ class Map:
                              "y": floor * TILE - (48 if kind == "boss" else 40) - lift})
 
     def save(self, file, spawn_column=3):
+        layout = OUT.parent / "layouts" / (file + ".txt")
+        if layout.exists() and not FROM_LAYOUT:
+            print(f"skipped {file}: it is built from {layout.name}; use tools/content/build_layout.py")
+            return
         doc = {"schema": "faxanadu.map", "version": 1, "name": self.name, "tileset": self.tileset,
                "width": self.w, "height": self.h, "tiles": self.tiles, "collision": self.collision,
                "backgrounds": self.backgrounds, "spawn": {"x": spawn_column * TILE, "y": (FLOOR - 2) * TILE},

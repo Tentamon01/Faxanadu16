@@ -1,5 +1,17 @@
 # Changelog
 
+## Rootwood
+
+- The forest is now the **Rootwood**: 8 x 3 screens (192 x 42 tiles) built from `content/world/layouts/rootwood.txt`
+  with the new forest theme of the layout tool (a vine-ladder tile was added to the forest tiles).
+- Three levels of screens: the road below (Root Town gate in the west, the root caves in the east), grassy
+  plateaus in the middle, treetop ridges above. Vines climb between them and logs bridge the gaps.
+- 27 enemies from the whole Roots set, spread so every screen has a purpose; a chest on a lookout ridge, one at the
+  crown, and a secret room inside a mound on the road (a glow in the earth; strike it).
+- `gen_world_maps.py` now skips any map that has a layout, so it can no longer overwrite the Rootwood.
+- Not done yet: the optional dungeons off the road, a hidden shop, rest spots and lore stones; the climbing
+  routes have not been walked in the live game.
+
 ## Chests, secret walls and world memory
 
 - Maps can hold **chests** (gold, an item, or both; Up opens one, once) and **secret walls** (rock the sword

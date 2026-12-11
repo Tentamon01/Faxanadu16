@@ -93,7 +93,7 @@ has to come before the content:
    enemy move and attack, and a validator.
 2. Flags, chests, switches, hidden doors and breakable walls.
 3. Text map layouts and the tool that builds them.
-4. Rebuild the **Roots** as the pattern region: Rootwood (8 x 3 screens), the root caves as a proper dungeon with a
+4. Rebuild the **Roots** as the pattern region (Rootwood field built, as a first pass): Rootwood (8 x 3 screens), the root caves as a proper dungeon with a
    mini-boss and the boss, two optional dungeons, a hidden shop and three secrets, and the first set of new
    enemies. Playtest and keep or change the pattern.
 5. Repeat the pattern for the four regions above it, one at a time.

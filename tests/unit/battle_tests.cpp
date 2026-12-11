@@ -1,3 +1,4 @@
+#include <cstdio>
 #include <filesystem>
 #include <string>
 
@@ -41,7 +42,7 @@ FAX_TEST(battle_world_enemies_stand_where_they_are_placed) {
             const Tilemap& map = s.walker.map().tilemap;
             FAX_CHECK(!map.any_cell_with(b, CollisionType::Solid));
             FAX_CHECK(b.bottom() <= map.pixel_height() && b.x >= 0);
-            if (e.tuning().gravity > 0) {
+            if (e.tuning().gravity > 0 && e.tuning().behaviour != Behaviour::Hopper) {  // hoppers may be mid-jump
                 FAX_CHECK(map.collision_at_pixel(b.x + b.w / 2, b.bottom()) != CollisionType::None);
             }
         }
@@ -202,21 +203,28 @@ FAX_TEST(battle_a_screen_holds_only_the_enemies_that_start_on_it_and_they_come_b
     Setup s;
     FAX_REQUIRE(s.start("content/world/maps/forest.json"));
     const MapAsset& forest = s.walker.map();
-    FAX_REQUIRE(forest.enemies.size() == 8);
     const math::Rect first{0, 0, 384, 224};
     const math::Rect second{384, 0, 384, 224};
+    // Which enemies are placed on the second screen of the top row (a sprite's left edge inside it).
+    std::size_t expected_first = 0, expected_second = 0;
+    for (const EnemySpawn& at : forest.enemies) {
+        const bool top_row = at.y < 224;
+        if (top_row && at.x < 384) ++expected_first;
+        if (top_row && at.x >= 384 && at.x < 768) ++expected_second;
+    }
+    FAX_REQUIRE(expected_second >= 1);
     s.battle.enter("test/screens", forest, &first);
-    FAX_CHECK(s.battle.enemies().empty());  // the first enemy stands at x = 400, on the second screen
+    FAX_CHECK(s.battle.enemies().size() == expected_first);
     s.battle.enter_screen(forest, second);
-    FAX_REQUIRE(s.battle.enemies().size() == 2);  // the grunt at 400 and the bat at 680
+    FAX_REQUIRE(s.battle.enemies().size() == expected_second);
     for (const Enemy& enemy : s.battle.enemies()) {  // none starts at a screen's side, where the hero arrives
         FAX_CHECK(enemy.box().x >= second.x + Battle::kScreenEdgeMargin);
         FAX_CHECK(enemy.box().right() <= second.right() - Battle::kScreenEdgeMargin);
     }
-    // Defeat one, leave and return: it is back.
+    // Leave and return: they are back.
     s.battle.enter_screen(forest, first);
     s.battle.enter_screen(forest, second);
-    FAX_CHECK(s.battle.enemies().size() == 2 && s.battle.enemies().front().alive());
+    FAX_CHECK(s.battle.enemies().size() == expected_second && s.battle.enemies().front().alive());
 }
 
 FAX_TEST(battle_enemies_cannot_leave_their_screen) {

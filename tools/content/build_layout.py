@@ -7,15 +7,18 @@ Only the caves theme exists so far. It never touches any other map.
 """
 import json
 import pathlib
+import random
 import shlex
 import sys
 
 import gen_world_maps as g
 
+g.FROM_LAYOUT = True
 TILE = g.TILE
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SCREEN_W, SCREEN_H = 24, 14
-CELLS = {"#": (g.EARTH, 1), ".": (0, 0), "H": (g.LADDER, 3)}
+CELLS = {"#": (g.EARTH, 1), ".": (0, 0), "H": (g.LADDER, 3), "=": (g.LEDGE, 2)}
+THEMES = {"caves": "#.H", "forest": "#.H="}
 
 
 class LayoutError(Exception):
@@ -45,7 +48,7 @@ def parse(path):
     return head, grid, objects
 
 
-def check_grid(grid):
+def check_grid(grid, theme="caves"):
     if not grid:
         raise LayoutError("the layout has no [grid]")
     width = len(grid[0])
@@ -53,8 +56,8 @@ def check_grid(grid):
         if len(row) != width:
             raise LayoutError(f"grid row {y} is {len(row)} wide, the first is {width}")
         for x, ch in enumerate(row):
-            if ch not in CELLS:
-                raise LayoutError(f"grid row {y}, column {x}: unknown character '{ch}' (use # . H)")
+            if ch not in THEMES[theme]:
+                raise LayoutError(f"grid row {y}, column {x}: unknown character '{ch}' (this theme uses {' '.join(THEMES[theme])})")
     if width % SCREEN_W or len(grid) % SCREEN_H:
         raise LayoutError(f"the grid is {width} x {len(grid)}; it must be whole screens ({SCREEN_W} x {SCREEN_H})")
     for y, row in enumerate(grid):
@@ -86,24 +89,78 @@ def derive(grid, width, height):
     return floors, ladders
 
 
+FOREST_BACKGROUNDS = [("forest_far", 1, 5, 70, {}), ("forest_mist", 1, 3, 100, {"drift": 3, "add": True}),
+                      ("forest_beams", 1, 4, 0, {"add": True}), ("forest_near", 1, 2, -2, {}),
+                      ("forest_mist", 3, 4, 112, {"drift": -5, "add": True}),
+                      ("forest_front", 5, 4, 162, {"front": True})]
+
+
+def dress_forest(m, grid, width, height):
+    """Turf, banks, logs, vines, plants and glowing mushrooms. What is solid stays as written."""
+    rng = random.Random(5)
+    ground = height
+    while ground > 0 and all(c == "#" for c in grid[ground - 1]):
+        ground -= 1                                  # the first row of the unbroken road ground
+    solid = lambda x, y: 0 <= x < width and 0 <= y < height and grid[y][x] == "#"
+    for y in range(height):
+        for x in range(width):
+            ch = grid[y][x]
+            if ch == "H":
+                tile = 22
+            elif ch == "=":
+                tile = 10 if grid[y][x - 1] != "=" else 15 if grid[y][x + 1] != "=" else 11 + x % 4
+            elif ch == "#":
+                above_air = not solid(x, y - 1)
+                if y >= ground:
+                    tile = 32 + min(y - ground, 3) * 16 + x % 16
+                elif x in (0, width - 1):
+                    side = 0 if x == 0 else 1
+                    tile = 28 + side if y == ground - 1 else 24 + side * 2 + y % 2
+                else:
+                    column = 0 if not solid(x - 1, y) else 2 if not solid(x + 1, y) else 1
+                    tile = (16 if above_air else 19) + column
+            else:
+                continue
+            m.tiles[y * width + x] = tile
+    clear = set()
+    for door in m.doors:
+        clear.update(range(door["x"] // TILE - 1, door["x"] // TILE + 3))
+    for chest in m.chests:
+        clear.update(range(chest["x"] // TILE - 1, chest["x"] // TILE + 2))
+    for x in range(1, width - 1):
+        for y in range(1, height):
+            if not (solid(x, y) and grid[y - 1][x] == "." and x not in clear):
+                continue
+            if rng.random() < 0.42 and m.tiles[y * width + x] not in (16, 18):
+                plant = rng.choice((1, 1, 1, 2, 2, 3, 4, 5, 8, 9))
+                m.tiles[(y - 1) * width + x] = plant
+                if plant == 5:                       # glowing mushrooms light their patch
+                    m.light(x * TILE + 8, y * TILE - 6, 38, (92, 196, 204), flicker=10, glow=44)
+    m.backgrounds = g.outdoors() + [g.layer(n, a, b, yy, **extra) for n, a, b, yy, extra in FOREST_BACKGROUNDS]
+    m.weather = ["fireflies", "leaves"]
+    m.tileset = "../tilesets/forest.json"
+
+
 def build(path):
     head, grid, objects = parse(path)
     for key in ("name", "file", "theme", "spawn"):
         if key not in head:
             raise LayoutError(f"{path}: the header needs '{key} = ...'")
-    if head["theme"] != "caves":
-        raise LayoutError(f"theme '{head['theme']}' is not available (only: caves)")
-    width, height = check_grid(grid)
-    m = g.Map(head["name"], width, height=height)
+    theme = head["theme"]
+    if theme not in THEMES:
+        raise LayoutError(f"theme '{theme}' is not available (use: {', '.join(THEMES)})")
+    width, height = check_grid(grid, theme)
+    m = g.Map(head["name"], width, height=height, outdoor=(theme == "forest"))
     for y, row in enumerate(grid):
         for x, ch in enumerate(row):
             tile, collision = CELLS[ch]
             m.tiles[y * width + x] = tile
             m.collision[y * width + x] = collision
-    floors, ladders = derive(grid, width, height)
-    # a ladder's top cell is a hole in the floor row: the floor it rises to is that row
-    ladders = [(x, y) for x, y in ladders if y in floors]
-    g.dress_caves(m, floors, ladders)
+    if theme == "caves":
+        floors, ladders = derive(grid, width, height)
+        # a ladder's top cell is a hole in the floor row: the floor it rises to is that row
+        ladders = [(x, y) for x, y in ladders if y in floors]
+        g.dress_caves(m, floors, ladders)
     spawn_col, spawn_row = (int(v) for v in head["spawn"].split())
     for number, words in objects:
         what, args = words[0], words[1:]
@@ -157,6 +214,8 @@ def build(path):
                 raise LayoutError(f"unknown object '{what}'")
         except (ValueError, IndexError) as err:
             raise LayoutError(f"{path}:{number}: bad '{what}' line ({err})")
+    if theme == "forest":
+        dress_forest(m, grid, width, height)
     m.save(head["file"])
     out = g.OUT / (head["file"] + ".json")
     doc = json.loads(out.read_text(encoding="utf-8"))
