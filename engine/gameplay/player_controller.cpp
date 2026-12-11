@@ -29,6 +29,8 @@ void PlayerController::place(int x, int y) {
     air_vx_ = 0;
     stride_ = 0;
     stride_ticks_ = 0;
+    idle_ticks_ = 0;
+    hang_left_ = 0;
     on_ground_ = false;
     climbing_ = false;
     landed_ = false;
@@ -46,6 +48,8 @@ void PlayerController::apply_knockback(math::Coord vx, math::Coord vy) {
     air_vx_ = vx;
     stride_ = 0;
     stride_ticks_ = 0;
+    idle_ticks_ = 0;
+    hang_left_ = 0;
     on_ground_ = false;
     climbing_ = false;
     coyote_ticks_left_ = 0;
@@ -65,10 +69,14 @@ void PlayerController::update_horizontal(int direction) {
         return;
     }
     if (direction != 0) facing_left_ = direction < 0;
-    if (direction != stride_) {
-        stride_ = direction;
-        stride_ticks_ = 0;
+    // A quick turn keeps the run: only letting go of every way for longer than the grace sends it back to a walk.
+    if (direction == 0) {
+        if (++idle_ticks_ > tuning_.turn_grace_ticks) stride_ticks_ = 0;
+    } else {
+        if (direction != stride_ && tuning_.turn_grace_ticks <= 0) stride_ticks_ = 0;  // no grace: every turn restarts
+        idle_ticks_ = 0;
     }
+    stride_ = direction != 0 ? direction : stride_;
     if (direction != 0) {
         const bool running = stride_ticks_ >= tuning_.run_delay_ticks;
         if (!running) ++stride_ticks_;
@@ -163,8 +171,18 @@ void PlayerController::update(const InputState& input, const Tilemap& map) {
         if (vy_ < 0 && !input.down(Action::Jump) && vy_ < -tuning_.jump_cut_speed) {
             vy_ = -tuning_.jump_cut_speed;
         }
-        // Gravity.
-        vy_ = std::min(vy_ + tuning_.gravity, tuning_.max_fall_speed);
+        // Gravity, except for the hang at the peak of a jump.
+        if (hang_left_ > 0) {
+            --hang_left_;
+            vy_ = 0;
+        } else {
+            const bool rising = vy_ < 0;
+            vy_ = std::min(vy_ + tuning_.gravity, tuning_.max_fall_speed);
+            if (rising && vy_ >= 0 && tuning_.hang_ticks > 0) {
+                vy_ = 0;
+                hang_left_ = tuning_.hang_ticks - 1;
+            }
+        }
     }
 
     const bool drop_through = climbing_ || drop_ticks_left_ > 0;
@@ -178,6 +196,7 @@ void PlayerController::update(const InputState& input, const Tilemap& map) {
     if (drop_ticks_left_ > 0) --drop_ticks_left_;
 
     on_ground_ = is_standing(map, pos_, tuning_.box, drop_through);
+    if (on_ground_ || climbing_) hang_left_ = 0;
     // Walking off a ledge carries the speed with it.
     if (was_on_ground && !on_ground_ && vy_ >= 0 && drop_ticks_left_ == 0) air_vx_ = vx_;
     if (on_ground_ && !was_on_ground && !climbing_) {
@@ -198,7 +217,7 @@ void PlayerController::update(const InputState& input, const Tilemap& map) {
     if (climbing_) {
         state_ = PlayerState::Climb;
     } else if (!on_ground_) {
-        state_ = vy_ < 0 ? PlayerState::Jump : PlayerState::Fall;
+        state_ = vy_ < 0 || hang_left_ > 0 ? PlayerState::Jump : PlayerState::Fall;
     } else if (landing_ticks_left_ > 0) {
         state_ = PlayerState::Land;
     } else if (vx_ != 0) {

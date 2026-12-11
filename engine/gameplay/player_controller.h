@@ -29,6 +29,8 @@ struct PlayerTuning {
     int climb_speed = 24;        // vertical speed on a ladder
     int drop_through_ticks = 10; // time spent falling through a one-way platform
     int landing_ticks = 6;       // ticks the landing pose is shown
+    int hang_ticks = 0;          // a jump hangs still at its peak for this long before the fall
+    int turn_grace_ticks = 0;    // letting go of the way for no longer than this keeps a run (a quick turn)
 };
 
 enum class PlayerState : std::uint8_t { Idle, Run, Jump, Fall, Land, Climb };
@@ -72,6 +74,8 @@ private:
     math::Coord air_vx_ = 0;  // sideways speed fixed at takeoff
     int stride_ = 0;          // the way walked: -1, 0 or 1
     int stride_ticks_ = 0;
+    int idle_ticks_ = 0;      // ticks since a way was last held on the ground
+    int hang_left_ = 0;       // ticks of hanging at the peak still to go
     bool on_ground_ = false;
     bool climbing_ = false;
     bool facing_left_ = false;

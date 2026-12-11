@@ -411,3 +411,51 @@ FAX_TEST(place_clears_velocity_and_state) {
     FAX_CHECK(!c.on_ground());
     FAX_CHECK(c.state() == PlayerState::Fall);
 }
+
+FAX_TEST(a_quick_turn_keeps_the_run_but_a_slow_one_restarts_the_walk) {
+    const Tilemap map = ground_map();
+    PlayerTuning tuning;
+    tuning.run_delay_ticks = 20;
+    tuning.turn_grace_ticks = 6;
+    PlayerController c(tuning);
+    stand_on_ground(c, map, 400);
+    for (int i = 0; i < 60; ++i) c.update(input(bit(Action::Right)), map);
+    FAX_CHECK(c.vx() == tuning.run_speed);
+    // Left at once: the run speed is kept, in the other direction.
+    for (int i = 0; i < 20; ++i) c.update(input(bit(Action::Left)), map);
+    FAX_CHECK(c.vx() == -tuning.run_speed);
+    // A brief let-go (under 0.1 s), then right again: still running.
+    for (int i = 0; i < 4; ++i) c.update(input(0), map);
+    for (int i = 0; i < 20; ++i) c.update(input(bit(Action::Right)), map);
+    FAX_CHECK(c.vx() == tuning.run_speed);
+    // Let go for longer, then press again: a walk first.
+    for (int i = 0; i < 12; ++i) c.update(input(0), map);
+    for (int i = 0; i < 10; ++i) c.update(input(bit(Action::Left)), map);
+    FAX_CHECK(c.vx() == -tuning.walk_speed);
+}
+
+FAX_TEST(a_jump_hangs_at_its_peak_for_the_set_time_and_then_falls) {
+    const Tilemap map = ground_map();
+    PlayerTuning tuning;
+    tuning.hang_ticks = 12;
+    PlayerController c(tuning);
+    stand_on_ground(c, map, 64);
+    c.update(input(bit(Action::Jump), bit(Action::Jump)), map);
+    int top = c.position().y, still = 0;
+    for (int i = 0; i < 120 && !c.on_ground(); ++i) {
+        c.update(input(bit(Action::Jump)), map);
+        top = std::min(top, static_cast<int>(c.position().y));
+        if (c.vy() == 0 && !c.on_ground()) ++still;
+    }
+    FAX_CHECK(still == 12);
+    // Without the hang the same jump rises to the same peak.
+    PlayerController plain;
+    stand_on_ground(plain, map, 64);
+    plain.update(input(bit(Action::Jump), bit(Action::Jump)), map);
+    int plain_top = plain.position().y;
+    for (int i = 0; i < 120 && !plain.on_ground(); ++i) {
+        plain.update(input(bit(Action::Jump)), map);
+        plain_top = std::min(plain_top, static_cast<int>(plain.position().y));
+    }
+    FAX_CHECK(top == plain_top);
+}

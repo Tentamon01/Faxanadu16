@@ -1,5 +1,13 @@
 # Changelog
 
+## Keeping the run, hanging at the top
+
+- A quick turn keeps the run: reversing, or letting go for under 0.1 second and pressing again, keeps the
+  hero at run speed. Longer than that and the walk starts over.
+- A jump hangs still at its peak for 0.2 second before the fall. The earlier lowered gravity is undone: the jump
+  goes back to its original rise and fall, with the hang adding the time.
+- Tuning: `hang_ticks`, `turn_grace_ticks` in the player tuning file.
+
 ## Planted strikes, floatier jumps
 
 - The hero cannot walk while swinging or casting on the ground (in the air the jump still carries on).

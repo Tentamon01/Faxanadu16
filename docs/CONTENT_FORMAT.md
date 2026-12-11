@@ -164,13 +164,15 @@ and must be an integer within the range the loader enforces.
   "gravity": 10, "max_fall_speed": 200,
   "jump_speed": 112, "jump_cut_speed": 40,
   "coyote_ticks": 6, "jump_buffer_ticks": 6,
-  "climb_speed": 24, "drop_through_ticks": 10, "landing_ticks": 6
+  "climb_speed": 24, "drop_through_ticks": 10, "landing_ticks": 6, "hang_ticks": 12, "turn_grace_ticks": 6
 }
 ```
 
 - `box` is the collision box in whole pixels, relative to the sprite's top-left corner.
 - Speeds and accelerations are in 1/16 pixel units per logic tick (60 ticks per second). `run_speed` 32 is 2 px per tick.
 - Times are logic ticks. `jump_cut_speed` must not exceed `jump_speed`.
+- `hang_ticks` (optional, default 0): a jump hangs still at its peak for this long before the fall.
+- `turn_grace_ticks` (optional, default 0): turning round, or letting go of the way for no longer than this, keeps a run; a longer gap sends it back to a walk.
 - `walk_speed` (optional): the speed before momentum builds; half of `run_speed` if absent. How long the walk lasts is the rank's `run_delay`.
 - Ranges: `box` values 0..256 (width and height at least 1); speeds 0..4096 (see the loader for each field); ticks 0..600 (`drop_through_ticks` at least 1).
 - A jump with `jump_speed` 112 and `gravity` 10 rises about 39 px.

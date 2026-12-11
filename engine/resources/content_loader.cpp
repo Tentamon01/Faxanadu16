@@ -847,6 +847,8 @@ bool load_player_tuning(const std::string& path, PlayerTuning& out, std::string&
     if (!get_int(doc, "climb_speed", 1, 1024, t.climb_speed, root, error)) return false;
     if (!get_int(doc, "drop_through_ticks", 1, 600, t.drop_through_ticks, root, error)) return false;
     if (!get_int(doc, "landing_ticks", 0, 600, t.landing_ticks, root, error)) return false;
+    if (!get_int_or(doc, "hang_ticks", 0, 600, 0, t.hang_ticks, root, error)) return false;
+    if (!get_int_or(doc, "turn_grace_ticks", 0, 600, 0, t.turn_grace_ticks, root, error)) return false;
     if (!get_int_or(doc, "walk_speed", 1, 1024, t.run_speed / 2, t.walk_speed, root, error)) return false;
 
     if (t.jump_cut_speed > t.jump_speed) {
