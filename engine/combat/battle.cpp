@@ -45,6 +45,8 @@ void Battle::enter_screen(const MapAsset& map, const math::Rect& screen) {
 
 void Battle::spawn(const MapAsset& map, const math::Rect* screen) {
     enemies_.clear();
+    has_screen_ = screen != nullptr;
+    if (screen) screen_ = *screen;
     for (const EnemySpawn& at : map.enemies) {
         if (screen && !screen->contains(at.x, at.y)) continue;
         if (at.enemy.boss && defeated_bosses_.count(map_path_ + "/" + at.enemy.name)) continue;
@@ -163,6 +165,7 @@ void Battle::update(const InputState& input, const Tilemap& map, PlayerControlle
     for (Enemy& e : enemies_) {
         if (!e.alive()) continue;
         e.update(map, player.box());
+        if (has_screen_) e.confine(screen_);
         const math::Rect pb = hero_body(player);
         if (e.attack_active()) {
             const Hitbox hit = e.attack_hitbox();

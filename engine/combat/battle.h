@@ -111,6 +111,8 @@ private:
     int hurt_ticks_ = 0;
     int mana_regen_ = 0;
     int cast_ticks_ = -1;  // not casting
+    bool has_screen_ = false;  // enemies stay on the screen they belong to
+    math::Rect screen_{};
 };
 
 }  // namespace fax

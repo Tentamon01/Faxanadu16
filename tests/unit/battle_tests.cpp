@@ -217,3 +217,21 @@ FAX_TEST(battle_a_screen_holds_only_the_enemies_that_start_on_it_and_they_come_b
     s.battle.enter_screen(forest, second);
     FAX_CHECK(s.battle.enemies().size() == 2 && s.battle.enemies().front().alive());
 }
+
+FAX_TEST(battle_enemies_cannot_leave_their_screen) {
+    Setup s;
+    FAX_REQUIRE(s.start("content/world/maps/forest.json"));
+    MapAsset map = s.walker.map();
+    const math::Rect screen{384, 0, 384, 216};
+    map.enemies = {map.enemies.front()};
+    map.enemies[0].enemy.aggro_range = 0;
+    map.enemies[0].enemy.patrol_speed = 40;
+    map.enemies[0].x = 420;  // near the left side of the second screen
+    s.battle.enter("test/confine", map, &screen);
+    for (int i = 0; i < 1200; ++i) {
+        s.tick(InputState{});
+        for (const Enemy& e : s.battle.enemies()) {
+            FAX_REQUIRE(e.box().x >= screen.x && e.box().right() <= screen.right());
+        }
+    }
+}

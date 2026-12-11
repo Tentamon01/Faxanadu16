@@ -53,6 +53,24 @@ math::Rect Enemy::body() const {
     return math::Rect{me.x + (me.w - w) / 2, me.y + me.h - h, w, h};
 }
 
+void Enemy::confine(const math::Rect& area) {
+    if (!alive()) return;
+    const math::Rect b = box();
+    int dx = 0, dy = 0;
+    if (b.x < area.x) dx = area.x - b.x;
+    if (b.right() > area.right()) dx = area.right() - b.right();
+    if (b.y < area.y) dy = area.y - b.y;
+    if (b.bottom() > area.bottom()) dy = area.bottom() - b.bottom();
+    if (dx == 0 && dy == 0) return;
+    pos_.x += math::pixels_to_coord(dx);
+    pos_.y += math::pixels_to_coord(dy);
+    if (dx != 0) {
+        vx_ = 0;
+        if (state_ == EnemyState::Patrol) facing_left_ = dx < 0;  // turn back from the edge
+    }
+    if (dy != 0) vy_ = 0;
+}
+
 bool Enemy::take_hit(const Hitbox& hit) {
     if (!alive() || invuln_.active() || !hitbox_overlaps(hit, body())) return false;
 

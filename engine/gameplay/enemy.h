@@ -58,6 +58,9 @@ public:
     // One logic tick. `player` is the player's collision box in pixels.
     void update(const Tilemap& map, const math::Rect& player);
 
+    // Keeps the collision box inside `area` (a patroller turns back at the edge).
+    void confine(const math::Rect& area);
+
     // Applies a hit if it overlaps and the enemy is not invulnerable. Returns true if it landed.
     bool take_hit(const Hitbox& hit);
     math::Rect body() const;  // the part that can be struck, sized to the picture

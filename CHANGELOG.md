@@ -1,5 +1,11 @@
 # Changelog
 
+## Planted strikes, floatier jumps
+
+- The hero cannot walk while swinging or casting on the ground (in the air the jump still carries on).
+- Enemies stay on the screen they belong to: a patroller turns back at its edge, a flyer is held inside it.
+- Jumps hang about 30 percent longer at the same height (gravity 10 to 6, takeoff speed 112 to 87).
+
 ## Smooth screen changes, safer arrivals
 
 - The view glides to the next screen (about 0.6 seconds, eased) instead of jumping. Everything holds still

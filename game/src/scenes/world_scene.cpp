@@ -667,7 +667,7 @@ void WorldScene::update(const InputState& input, SceneCommands& commands) {
     if (notice_ticks_ > 0) --notice_ticks_;
     if (arrival_ticks_ > 0) --arrival_ticks_;
     InputState walking = input;
-    if (battle_.casting() && walker_.player().on_ground()) {
+    if ((battle_.casting() || battle_.swinging()) && walker_.player().on_ground()) {  // planted while striking
         walking.held &= ~(action_bit(Action::Left) | action_bit(Action::Right) | action_bit(Action::Jump));
         walking.pressed &= ~action_bit(Action::Jump);
     }
