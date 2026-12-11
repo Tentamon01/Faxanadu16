@@ -1,5 +1,10 @@
 # Changelog
 
+## The last five townsfolk
+
+- The storekeeper, innkeeper, barkeep, elder and the town woman have new faces and bodies from the reference
+  sheet, so the whole town now shares one style. `import_reference.py strip` reads such a sheet.
+
 ## Screen by screen, and a smaller kind of loot
 
 - The view no longer scrolls. It stays on one screen until the hero walks off its edge, then flips to the next

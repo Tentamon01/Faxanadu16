@@ -17,8 +17,8 @@ Status as of the Milestone 6 redraw. Items are removed when fixed; new items go 
    - There is no title screen, so continuing is automatic.
 
 000000000000. **Mixed art styles among the townsfolk**
-   - The storekeeper, innkeeper, barkeep, elder and the woman in town still have the earlier hand-drawn bodies and
-     faces; the other seven use the new generated references. They need reference pictures too.
+   - All twelve townsfolk now use the generated references. The last five (storekeeper, innkeeper, barkeep, elder,
+     woman) came as one standing picture each, so their "stepping" frame is a small hop.
    - The priest and the youth were an older man and a child; the new pictures are a young woman and a teenager.
      Their lines of talk have not been rewritten to suit.
    - The new bodies do not blink, and "stepping" stands in for the little habit of each person.

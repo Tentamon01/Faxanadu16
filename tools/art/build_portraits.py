@@ -572,7 +572,8 @@ def paint(who, spec):
     return p.picture()
 
 
-IMPORTED = {"smith", "herbalist", "mage", "priest", "child", "armorer", "man"}   # see import_reference.py
+IMPORTED = {"smith", "herbalist", "mage", "priest", "child", "armorer", "man", "storekeeper", "innkeeper",
+            "barkeep", "elder", "woman"}   # see import_reference.py
 
 
 def main():

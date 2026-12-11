@@ -1,6 +1,8 @@
 """Turns generated reference pictures into true pixel art for the game.
 
     python tools/art/import_reference.py faces|bodies <sheet> <output folder> <who> ...   (8 names; "-" skips one)
+    python tools/art/import_reference.py strip <sheet> <output folder> <who> ...   (a row of faces over a row of
+        standing bodies, as many columns as names; labels under the faces are ignored)
 
 Generated "pixel art" has a blurry, uneven grid and thousands of colours. This takes a figure out of its
 sheet, scales it onto the game's pixel grid, reduces it to a small shared palette, removes stray single
@@ -260,11 +262,50 @@ def body_sheet(img, column, who, out_dir):
     sheet.save("npc_" + who, limit=15, folder=out_dir)
 
 
+STRIP_FACES = (10, 195)     # rows of the strip sheet: faces, then (below their labels) the standing bodies
+STRIP_BODIES = (232, 445)
+
+
+def strip_sheet(img, names, out_dir):
+    cw = img.width / len(names)
+    boxes = lambda y0, y1: [(round(i * cw), y0, round((i + 1) * cw), y1) for i in range(len(names))]
+    for who, box in zip(names, boxes(*STRIP_FACES)):
+        if who != "-":
+            face_picture(img, box).save("face_" + who, limit=22, folder=out_dir)
+    figures = [cut(img, box, tolerance=70) for box in boxes(*STRIP_BODIES)]
+    scale = min(0.39, 46 / max(f.height for f in figures), 30 / max(f.width for f in figures))
+    for who, figure in zip(names, figures):
+        if who == "-":
+            continue
+        small = figure.resize((max(1, round(figure.width * scale)), max(1, round(figure.height * scale))), Image.BOX)
+        pixels, _ = clean(small, 13)
+        pixels = darken_rim(pixels)
+        cell = {}
+        ox, oy = (32 - small.width) // 2, 47 - small.height
+        for (x, y), colour in pixels.items():
+            cell[(x + ox, y + oy)] = colour
+        cell = drop_specks(cell)
+        for at, colour in outline(cell).items():
+            if 0 <= at[0] < 32 and 0 <= at[1] < 48:
+                cell[at] = colour
+        step = {(x, y - 1): c for (x, y), c in cell.items()}   # one picture only: stepping is a small hop
+        frames = [cell, cell, breathe(cell, 1), breathe(cell, 1), cell, breathe(cell, 1), step, cell]
+        sheet = Canvas(32 * 8, 48)
+        for i, frame in enumerate(frames):
+            for (x, y), colour in frame.items():
+                if 0 <= y < 48:
+                    sheet.put(i * 32 + x, y, colour)
+        sheet.save("npc_" + who, limit=15, folder=out_dir)
+
+
 def main():
     mode = sys.argv[1]
     img = Image.open(sys.argv[2]).convert("RGB")
     out_dir = Path(sys.argv[3])
     names = sys.argv[4:]
+    if mode == "strip":
+        strip_sheet(img, names, out_dir)
+        return
     if mode == "bodies":
         for i, who in enumerate(names):
             if who != "-":
