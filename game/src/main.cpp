@@ -17,6 +17,7 @@
 #include "core/config.h"
 #include "core/log.h"
 #include "platform/pc/sdl_platform.h"
+#include "scenes/bestiary_scene.h"
 #include "scenes/box_scene.h"
 #include "scenes/combat_scene.h"
 #include "scenes/pattern_scene.h"
@@ -29,7 +30,7 @@ namespace {
 
 struct CommandLine {
     std::string config_path = "config/engine.json";
-    std::string start_scene = "world";   // world | combat | platformer | scroll | pattern | box | showcase[-old]
+    std::string start_scene = "world";   // world | combat | platformer | scroll | pattern | box | bestiary | showcase[-old]
     std::string map = "content/world/maps/town.json";  // --map: where the world scene starts
     bool debug_overlay = false;          // --debug: start with the F1 overlay on
     bool new_game = false;               // --new: ignore the saved game (the church still writes a new one)
@@ -109,12 +110,14 @@ int main(int argc, char** argv) {
             scene = std::make_unique<fax::game::WorldScene>(config.render.internal_width,
                                                             config.render.internal_height, cli.map, &platform, &platform,
                                                             FAX_SOURCE_DIR, "config/save.json", !cli.new_game);
+        } else if (cli.start_scene == "bestiary") {
+            scene = std::make_unique<fax::game::BestiaryScene>();
         } else if (cli.start_scene == "pattern") {
             scene = std::make_unique<fax::game::PatternScene>();
         } else if (cli.start_scene == "box") {
             scene = std::make_unique<fax::game::BoxScene>();
         } else {
-            fax::log::error(std::format("unknown scene '{}' (use world, combat, platformer, scroll, pattern, box, showcase or showcase-old)", cli.start_scene));
+            fax::log::error(std::format("unknown scene '{}' (use world, combat, platformer, scroll, pattern, box, bestiary, showcase or showcase-old)", cli.start_scene));
             return 2;
         }
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## Bestiary viewer and rules
+
+- `faxanadu --scene bestiary` shows every enemy file against a flat floor with a stand-in for the hero. Left and
+  right walk the stand-in, Z and C change enemy, X strikes in front of it, V puts the enemy back, Up shows the
+  boxes. Summoned minions and shots work there too.
+- A test checks every enemy file in `content/world/enemies/`: it loads, has art with its clips, a name of its own,
+  numbers in the band for ordinary enemies and bosses, and a visible windup for every attack.
+
 ## Boss moves
 
 - Enemies can have a `moves` list: strike, charge, leap, fire (a fan of shots), wave (a shockwave on the floor) and

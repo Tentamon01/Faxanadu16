@@ -1,8 +1,10 @@
+#include <algorithm>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <string>
+#include <vector>
 
 #include "resources/content_loader.h"
 #include "test_framework.h"
@@ -415,4 +417,44 @@ FAX_TEST(the_guardian_fights_with_moves_and_a_minion) {
     bool phase_two_only = false;
     for (const BossMove& m : t.moves) phase_two_only = phase_two_only || m.phase == 2;
     FAX_CHECK(phase_two_only);
+}
+
+// The bestiary rules: every enemy file in the world is checked, so a new enemy cannot slip in broken or unfair.
+FAX_TEST(every_world_enemy_passes_the_bestiary_rules) {
+    int checked = 0;
+    std::vector<std::string> names;
+    for (const auto& item : fs::directory_iterator("content/world/enemies")) {
+        if (item.path().extension() != ".json" || item.path().filename().string()[0] == '_') continue;
+        const std::string path = item.path().generic_string();
+        EnemyTuning t;
+        std::string error;
+        FAX_REQUIRE(load_enemy_tuning(path, t, error));
+        ++checked;
+        // a name of its own
+        FAX_CHECK(std::find(names.begin(), names.end(), t.name) == names.end());
+        names.push_back(t.name);
+        // art with the clips the game plays
+        SpriteSheetAsset sheet;
+        FAX_CHECK(load_spritesheet_asset(t.sprite, sheet, error));
+        FAX_CHECK(sheet.animations.find("move") && sheet.animations.find("attack"));
+        // numbers in the band: ordinary enemies are quick fights, bosses are long ones
+        if (t.boss) {
+            FAX_CHECK(t.max_hp >= 20 && t.max_hp <= 400);
+            FAX_CHECK(t.moves.size() >= 3 && t.phase2_hp > 0 && t.armoured);
+        } else {
+            FAX_CHECK(t.max_hp >= 1 && t.max_hp <= 60);
+            FAX_CHECK(t.attack_power <= 8 && t.contact_damage <= 4);
+        }
+        // every attack gives a tell: a windup the player can see and react to
+        if (t.moves.empty()) {
+            if (t.behaviour != Behaviour::Hopper) FAX_CHECK(t.windup_ticks >= 12);
+        } else {
+            for (const BossMove& m : t.moves) FAX_CHECK(m.windup >= 20);
+        }
+        // a mobile enemy must be able to move
+        if (t.behaviour == Behaviour::Charger) FAX_CHECK(t.charge_speed > t.chase_speed);
+        if (t.behaviour == Behaviour::Shooter) FAX_CHECK(t.shot_speed > 0 && t.shot_ticks > 0);
+        if (t.minion) FAX_CHECK(t.minion->moves.empty() && !t.minion->boss);
+    }
+    FAX_CHECK(checked >= 4);
 }

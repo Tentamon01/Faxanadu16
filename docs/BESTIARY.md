@@ -91,6 +91,6 @@ Variants are done by changing the palette, so they cost almost nothing.
 
 1. Behaviour framework in the engine (walker, charger, hopper, flyer, shooter first), enemy projectiles, the
    moves system for bosses; the four existing enemies moved to it and tested.
-2. The bestiary viewer and validator.
+2. The bestiary viewer and validator. (Done: `--scene bestiary` and the rules test.)
 3. The Roots set: 8 to 10 enemies, 3 mini-bosses, the guardian rebuilt as a proper boss.
 4. Each region after that, one set at a time, alongside its field and dungeons.

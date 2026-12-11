@@ -83,6 +83,7 @@ target_link_libraries(faxanadu_platform_pc
 add_executable(faxanadu
     game/src/main.cpp
     game/src/scenes/editor_scene.cpp
+    game/src/scenes/bestiary_scene.cpp
     game/src/scenes/box_scene.cpp
     game/src/scenes/combat_scene.cpp
     game/src/scenes/menu_scenes.cpp
