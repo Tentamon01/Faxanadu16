@@ -68,8 +68,9 @@ Root Town has a new door, the Wayhall, between the church and the herbalist. It 
 
 Every door has a door back to the hall, and each dungeon's exit now leads back to its door in the hall. Both rooms are plain
 text layouts written by `tools/content/make_hub.py` (`realm_hub.txt`, `arena.txt`); edit them freely and rebuild with
-`build_layout.py`. The Wayhall stays for good (the director's decision): when the real lands are built, their doors are
-added to it and the sample rooms are swapped for the real places. Its place in the story is still to be written.
+`build_layout.py`. The Wayhall is a **test hub**: the director wants no fast travel in the full game (regions are reached only by
+finishing the one below), so it is kept for development and not decided for the release. Before release its Root Town
+door is removed or put behind a developer switch. See STORY.md.
 
 ## Not done
 

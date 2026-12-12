@@ -7,7 +7,7 @@
 The Wayhall is one long hall of doors: the five dungeons, the outdoor and cave rooms of the four upper
 biomes, and the Arena. Root Town has a door to it. Every dungeon and biome room has a door back to the hall.
 The Arena is a flat hall with every monster of the game, one section per biome, a mini-boss at the end of each.
-Both are plain text once written: edit them freely. The Wayhall is permanent: new lands get a door in it.
+Both are plain text once written: edit them freely. The Wayhall is a developer test hub, not part of the full game (no fast travel; see docs/STORY.md).
 """
 import pathlib
 

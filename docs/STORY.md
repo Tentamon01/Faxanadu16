@@ -17,9 +17,8 @@ and what it cost.
 
 ## The truth the player slowly learns
 
-Long ago the **Tenders** looked after the tree. They built the **Wayhall** and the gates that lead from it: a ring of
-doors, one to each region, so that a Tender could reach any branch in a moment. When the tree grew old, the Tenders
-split over what to do:
+Long ago the **Tenders** looked after the tree. They built the great stair inside the trunk and the roads and bridges
+between the regions. When the tree grew old, the Tenders split over what to do:
 
 - Some wanted to **let it renew**: shed the old crown and grow a new one, losing what lived on it.
 - Others wanted to **bind it**: hold it as it is, for ever, and pay for it with the run from below.
@@ -37,21 +36,19 @@ elder's youth.
 | **The hero** | young climber from Root Town | speaks little; the player's choices speak for them |
 | **Elder Orrin** | sends the hero up | was a climber once and turned back at the Branches; knows more than he says; his regret is the first clue |
 | **Wren** | the rival climber, always one region ahead | has lost a home to the blight; wants it ended **by force**; both help and warning; leaves marks and notes on the road |
-| **Pell** | the hidden merchant, one recurring man | appears in every region's secret place **and keeps the Wayhall**; an apprentice of the last Tenders who stayed behind; sells what the towns never have, at fair prices |
+| **Pell** | the hidden merchant, one recurring man | appears in every region's secret place; an apprentice of the last Tenders who stayed behind and always seems to be there before the hero; sells what the towns never have, at fair prices |
 | **The Bramble Queen** | guardian of the root caves | sick, not evil; her fall opens the way |
 | **The Warden** | the one who feeds the blight | the last binder; not a monster at the start of the meeting, only at the end of a bad one |
 
-## The Wayhall in the story
+## No fast travel (decided)
 
-The Wayhall is the Tenders' waystation, and its door in Root Town is the one the elder calls "the old door" and no
-one has opened in his lifetime. It opens for the hero because the hero carries a spark of the run (from the foul well,
-drawn at the start).
+The director decided: **there is no fast travel.** The only way to a region is to reach the end of the one below it,
+on foot, through its required dungeon. Going back down is on foot too, along the same roads.
 
-- Each door in the hall is a **gate to a region**. A gate is dark until the hero lights it by clearing that region's
-  required dungeon. So the Wayhall is the game's **fast travel**, and it grows as the hero climbs.
-- Pell keeps the hall. He is the same man the hero meets in secret rooms: he goes where the gates go.
-- The hall also holds the Arena and the sample rooms for now; those are testing aids and can move to a back room.
-- For testing, all gates stay open in the current build.
+- The Wayhall in the build is a **test hub**, not part of the story. It is kept for now as a developer aid (all
+  dungeons, rooms and the Arena in one place) and is **not decided for the full release**: before release its Root
+  Town door is removed or put behind a developer switch. Nothing in the story depends on it.
+- The elder gives the hero a **flask** at the start (see the four waters), so the well's water travels up with the hero.
 
 ## The climb, region by region
 
@@ -73,7 +70,7 @@ At the heart of the crown the hero can:
 - **Sever the binding (by force).** Break the Warden's hold. The tree renews: the run floods back, the roots and trunk
   heal, but the old crown and everything living on it fall. Short, certain, and what Wren wants. Wren is at the hero's
   side.
-- **Heal the binding.** Carry the run **back up the way it came**, from the well in Root Town, through the Wayhall, to
+- **Heal the binding.** Carry the run **back up the way it came**, from the well in Root Town, on foot all the way up, to
   the heart, so the Warden can let go without the tree falling. Harder: it needs the **four waters**, one found in a
   secret place in each region (Pell sells the clue, never the water). Wren, if not met kindly in the Branches, stands
   against the hero here.
@@ -87,8 +84,8 @@ The healing ending needs **four waters**, one from each of the first four region
 
 - Each water lies in a **secret place** in its region, behind a fair clue (a rumour, a cracked wall, a draught of leaves,
   as in WORLD_DESIGN.md). None needs an item the hero cannot have by then. Once found, it is remembered.
-- **Pell sells the clue, never the water.** He also gives the hero a **flask** at the Wayhall after the first gate is lit;
-  it holds the four waters and the spark from the well.
+- **Pell sells the clue, never the water.** The **elder** gives the hero a **flask** at the start, filled
+  from the foul well; it holds the well's water and the four waters.
 - The four, with where they belong:
 
 | Water | Region | Where it lies |
@@ -99,7 +96,8 @@ The healing ending needs **four waters**, one from each of the first four region
 | **Meltwater** | High boughs | the haunted settlement's frozen cistern, thawed by the rite |
 
 - The waters can be gathered **in any order and at any time** before the last door, including after the region is
-  cleared: the Wayhall brings the hero back. Nothing is missable.
+  cleared: the hero walks back down the road. Nothing is missable, only a long walk, and
+  no way is ever one-way (a mended lift works both ways).
 - At the heart, the choice shows both endings. **Heal** is shown dark when the flask is short, with a hint of how many
   waters it still holds ("the heart wants four; you carry two"). The hero can go back and fetch the rest, or sever.
 - A clear warning stands before the Warden's door, because it is the point of no return.
@@ -115,8 +113,8 @@ Short and plain, in the tree's own voice, three or four per region. For example:
 ## Questions for the director
 
 1. **The spine:** is "dying tree, a binding held from above, a rival, a choice at the end" the right story? It keeps
-   your first draft and adds the Warden and the Wayhall.
+   your first draft and adds the Warden.
 2. **The ending:** *decided: the healing ending needs the four waters* (see above).
-3. **Pell:** one recurring man who also keeps the Wayhall, as written here, or a different merchant per region?
+3. **Pell:** one recurring man who is always a step ahead, as written here, or a different merchant per region?
 4. **Wren:** a rival who may become an ally or an enemy by how the hero treated them, or always an ally in the end?
 5. **Tone:** hopeful and quiet (as written) or darker (the Warden should frighten from the first region)?
