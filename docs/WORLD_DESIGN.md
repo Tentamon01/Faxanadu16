@@ -39,6 +39,8 @@ none needs an item the player cannot have yet, and each is remembered once found
 
 ## Story, draft
 
+The fuller spine (cast, the truth under the sickness, the Wayhall, the ending choice) is in [STORY.md](STORY.md).
+
 The world is one enormous tree, and it is dying from the top. Its leaves, light and water used to run all the way
 down to the roots; now the crown is dark, the water below has gone foul, and every region sits under a different
 sickness. The hero lives in Root Town, at the foot of the trunk, where the well has just turned. The elder sends

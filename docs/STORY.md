@@ -1,0 +1,99 @@
+# Story spine (draft for the director)
+
+Builds on the story draft in [WORLD_DESIGN.md](WORLD_DESIGN.md) and the regions in [WORLD_PLAN.md](WORLD_PLAN.md).
+Everything here is a proposal. Names are working names. All of it is original; nothing is taken from another game's
+story, and no real-world religion or symbol is used.
+
+## One paragraph
+
+The world is one enormous tree, and it is dying from the top. Light and water, called the **run**, used to flow all
+the way from the crown to the roots. Now the run is held back, the crown is dark, and each region below sits under its
+own sickness. The hero, a young climber of Root Town, is sent up after the well turns foul. On the way up the hero
+learns that the tree is not simply sick: someone at the top is **holding it alive on purpose**, and the blight is the
+price of that. At the crown the hero chooses how it ends.
+
+Theme: **tending, not taking.** Every region is a lesson about people who took from the tree, or from each other,
+and what it cost.
+
+## The truth the player slowly learns
+
+Long ago the **Tenders** looked after the tree. They built the **Wayhall** and the gates that lead from it: a ring of
+doors, one to each region, so that a Tender could reach any branch in a moment. When the tree grew old, the Tenders
+split over what to do:
+
+- Some wanted to **let it renew**: shed the old crown and grow a new one, losing what lived on it.
+- Others wanted to **bind it**: hold it as it is, for ever, and pay for it with the run from below.
+
+The binders won. The last of them, **the Warden**, stayed at the crown and has been feeding the binding ever since.
+The foul well, the flooded galleries, the cut-off mountain village and the haunted snow settlement are all the same
+thing seen from different heights: the run, drained upward, and what is left behind going bad. The binding is
+failing, and the Warden is trying to hold it with what is left. That is why things are worse now than in the
+elder's youth.
+
+## Cast
+
+| Who | Role | Notes |
+|---|---|---|
+| **The hero** | young climber from Root Town | speaks little; the player's choices speak for them |
+| **Elder Orrin** | sends the hero up | was a climber once and turned back at the Branches; knows more than he says; his regret is the first clue |
+| **Wren** | the rival climber, always one region ahead | has lost a home to the blight; wants it ended **by force**; both help and warning; leaves marks and notes on the road |
+| **Pell** | the hidden merchant, one recurring man | appears in every region's secret place **and keeps the Wayhall**; an apprentice of the last Tenders who stayed behind; sells what the towns never have, at fair prices |
+| **The Bramble Queen** | guardian of the root caves | sick, not evil; her fall opens the way |
+| **The Warden** | the one who feeds the blight | the last binder; not a monster at the start of the meeting, only at the end of a bad one |
+
+## The Wayhall in the story
+
+The Wayhall is the Tenders' waystation, and its door in Root Town is the one the elder calls "the old door" and no
+one has opened in his lifetime. It opens for the hero because the hero carries a spark of the run (from the foul well,
+drawn at the start).
+
+- Each door in the hall is a **gate to a region**. A gate is dark until the hero lights it by clearing that region's
+  required dungeon. So the Wayhall is the game's **fast travel**, and it grows as the hero climbs.
+- Pell keeps the hall. He is the same man the hero meets in secret rooms: he goes where the gates go.
+- The hall also holds the Arena and the sample rooms for now; those are testing aids and can move to a back room.
+- For testing, all gates stay open in the current build.
+
+## The climb, region by region
+
+Each region has a town, an open field, a required dungeon with a boss, two optional dungeons and secrets
+(see WORLD_DESIGN.md). Required dungeons are named after the sample dungeons in the build.
+
+| # | Region | What is wrong | Required dungeon and boss | Gate to the next | The rival | What the hero learns |
+|---|---|---|---|---|---|---|
+| 1 | **Roots** (Root Town, Rootwood, root caves) | the well is foul | root caves, the **Bramble Queen** | the key to the trunk | Wren's mark on a gate: "gone up" | the run is being drawn upward; the elder is hiding something |
+| 2 | **Lower trunk** (trading village, the Hollow) | someone is taking the water | **Sunken Galleries**, the **Bog Wyrm** | a climbing item | Wren sold the village's water ledger to the hero's cost | the water was taken for the upper regions, not for greed |
+| 3 | **Branches** (mountain village, wind bridges) | the village cut itself off; the lift is broken | **Windwatch Keep**, the **Talon Roc** | the mended lift | Wren and the hero meet and **duel or part** (the player's choice) | the blight comes from above **on purpose**; the elder turned back here |
+| 4 | **High boughs** (snow village, blighted wood) | a haunted settlement and a frozen wood | **Frost Hall**, the **Rime Troll** | a rite learned from the ancients | Wren has the rite's first half | the Tenders, the split, and the Warden's name |
+| 5 | **Crown** (the old settlement, the stronghold) | the run itself, held | **Gilded Vault**, the **Gilded Wyvern**, then **the Warden** | the ending | Wren stands at the door | the whole truth, and the choice |
+
+## The choice
+
+At the heart of the crown the hero can:
+
+- **Sever the binding (by force).** Break the Warden's hold. The tree renews: the run floods back, the roots and trunk
+  heal, but the old crown and everything living on it fall. Short, certain, and what Wren wants. Wren is at the hero's
+  side.
+- **Heal the binding.** Carry the run **back up the way it came**, from the well in Root Town, through the Wayhall, to
+  the heart, so the Warden can let go without the tree falling. Harder: it needs the **four waters**, one found in a
+  secret place in each region (Pell sells the clue, never the water). Wren, if not met kindly in the Branches, stands
+  against the hero here.
+
+A player who only follows the road can reach the first ending. The second belongs to the player who explored, which is
+what WORLD_DESIGN.md already promises: finishing is for everyone, the best ending is for those who looked.
+
+## Lore stones (voice)
+
+Short and plain, in the tree's own voice, three or four per region. For example:
+
+- "The roots drink from below and give from above. Only one of those is still true."
+- "We tended it. We did not own it. Someone forgot the difference."
+- "Do not mend what you do not understand. Ask who it is holding."
+
+## Questions for the director
+
+1. **The spine:** is "dying tree, a binding held from above, a rival, a choice at the end" the right story? It keeps
+   your first draft and adds the Warden and the Wayhall.
+2. **The ending:** should the second (healing) ending need the four waters, or be open to everyone who reaches the top?
+3. **Pell:** one recurring man who also keeps the Wayhall, as written here, or a different merchant per region?
+4. **Wren:** a rival who may become an ally or an enemy by how the hero treated them, or always an ally in the end?
+5. **Tone:** hopeful and quiet (as written) or darker (the Warden should frighten from the first region)?
