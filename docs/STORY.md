@@ -115,6 +115,9 @@ Short and plain, in the tree's own voice, three or four per region. For example:
 1. **The spine:** is "dying tree, a binding held from above, a rival, a choice at the end" the right story? It keeps
    your first draft and adds the Warden.
 2. **The ending:** *decided: the healing ending needs the four waters* (see above).
-3. **Pell:** one recurring man who is always a step ahead, as written here, or a different merchant per region?
+3. **Pell:** *decided: one Pell*, a single recurring man who is always a step ahead of the hero (see the cast table). He
+   is the same person, with the same face and voice, in every region's secret place. Writing notes: he never explains how
+   he got there first; his stock grows with the region; he sells clues, never the waters; by the crown his running
+   joke ("you again") turns into something else.
 4. **Wren:** a rival who may become an ally or an enemy by how the hero treated them, or always an ally in the end?
 5. **Tone:** hopeful and quiet (as written) or darker (the Warden should frighten from the first region)?
