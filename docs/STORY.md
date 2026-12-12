@@ -81,6 +81,29 @@ At the heart of the crown the hero can:
 A player who only follows the road can reach the first ending. The second belongs to the player who explored, which is
 what WORLD_DESIGN.md already promises: finishing is for everyone, the best ending is for those who looked.
 
+## The four waters (decided)
+
+The healing ending needs **four waters**, one from each of the first four regions. The director decided this. The rules:
+
+- Each water lies in a **secret place** in its region, behind a fair clue (a rumour, a cracked wall, a draught of leaves,
+  as in WORLD_DESIGN.md). None needs an item the hero cannot have by then. Once found, it is remembered.
+- **Pell sells the clue, never the water.** He also gives the hero a **flask** at the Wayhall after the first gate is lit;
+  it holds the four waters and the spark from the well.
+- The four, with where they belong:
+
+| Water | Region | Where it lies |
+|---|---|---|
+| **Rootwater** | Roots | the secret room of the Mossy Hollow, past the hermit (the room already exists) |
+| **Trunkwater** | Lower trunk | a sealed spring behind a flooded optional dungeon |
+| **Windwater** | Branches | dew gathered on the highest wind bridge, reached once the lift is mended |
+| **Meltwater** | High boughs | the haunted settlement's frozen cistern, thawed by the rite |
+
+- The waters can be gathered **in any order and at any time** before the last door, including after the region is
+  cleared: the Wayhall brings the hero back. Nothing is missable.
+- At the heart, the choice shows both endings. **Heal** is shown dark when the flask is short, with a hint of how many
+  waters it still holds ("the heart wants four; you carry two"). The hero can go back and fetch the rest, or sever.
+- A clear warning stands before the Warden's door, because it is the point of no return.
+
 ## Lore stones (voice)
 
 Short and plain, in the tree's own voice, three or four per region. For example:
@@ -93,7 +116,7 @@ Short and plain, in the tree's own voice, three or four per region. For example:
 
 1. **The spine:** is "dying tree, a binding held from above, a rival, a choice at the end" the right story? It keeps
    your first draft and adds the Warden and the Wayhall.
-2. **The ending:** should the second (healing) ending need the four waters, or be open to everyone who reaches the top?
+2. **The ending:** *decided: the healing ending needs the four waters* (see above).
 3. **Pell:** one recurring man who also keeps the Wayhall, as written here, or a different merchant per region?
 4. **Wren:** a rival who may become an ally or an enemy by how the hero treated them, or always an ally in the end?
 5. **Tone:** hopeful and quiet (as written) or darker (the Warden should frighten from the first region)?
