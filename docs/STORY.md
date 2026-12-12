@@ -38,7 +38,7 @@ elder's youth.
 | **Wren** | the rival climber, always one region ahead | has lost a home to the blight; wants it ended **by force**; a foil, never a companion; their marks and notes on the road are both help and warning; always working alone, like the hero |
 | **Pell** | the hidden merchant, one recurring man | appears in every region's secret place; an apprentice of the last Tenders who stayed behind and always seems to be there before the hero; sells what the towns never have, at fair prices |
 | **The Bramble Queen** | guardian of the root caves | sick, not evil; her fall opens the way |
-| **The Warden** | the one who feeds the blight | the last binder; not a monster at the start of the meeting, only at the end of a bad one |
+| **The Warden** | the one who feeds the blight | the last binder; felt from the first region, seen only at the end; frightening because it is certain it is right |
 
 ## No fast travel (decided)
 
@@ -103,13 +103,37 @@ The healing ending needs **four waters**, one from each of the first four region
   waters it still holds ("the heart wants four; you carry two"). The hero can go back and fetch the rest, or sever.
 - A clear warning stands before the Warden's door, because it is the point of no return.
 
+## Tone (decided: darker)
+
+The director chose a darker tone. The Warden should **frighten from the first region**, not arrive as a surprise at
+the end.
+
+- **The Warden is felt before it is seen.** Every region carries its mark: pale roots grown thick and wrong, drawing
+  upward through the floor of caves and dungeons; a hum that rises when the hero is near a binding root; light that
+  bends toward the crown. By the high boughs the roots move when the hero passes. The Warden itself is **not shown
+  until the crown**.
+- **The cost is visible.** Towns are missing people (empty beds, a child's boots, a ledger of names with lines through
+  them). Villagers have stopped asking where the water goes. The blight is paid for in people, not only in plants.
+- **No one is clean.** The elder turned back and let others climb; the trading village sold its water; the mountain
+  village cut itself off and let the valley starve; Wren's anger is earned; Pell knows more than he tells. The Warden is
+  the worst of them only because it is the most certain.
+- **Both endings cost.** Sever loses the whole crown and everyone still living on it. Heal is not a free victory
+  either: the Warden has held the tree for longer than the hero can picture and does not release it gently (the
+  last fight is the Warden fighting to keep what it believes is right).
+- **Pell** stays dry and wry, but the humour thins as the climb goes on; at the crown it is gone.
+- **In play:** darker palettes and lighting in the dungeons, enemies drawn with the binding's pale root on them,
+  quieter and lower music in the lower regions, no safe rooms that are cheerful (inns are shabby, the church is cold).
+  Dread comes from what is implied, never from gore.
+- Original throughout: no real-world religion, symbol or ritual is used for the dread.
+
 ## Lore stones (voice)
 
-Short and plain, in the tree's own voice, three or four per region. For example:
+Short and plain, in the tree's own voice, three or four per region. Darker than first drafted, for example:
 
-- "The roots drink from below and give from above. Only one of those is still true."
-- "We tended it. We did not own it. Someone forgot the difference."
-- "Do not mend what you do not understand. Ask who it is holding."
+- "The roots drink from below and give from above. Now they only give up."
+- "We tended it. We did not own it. Someone forgot the difference, and kept forgetting."
+- "Do not mend what you do not understand. Ask who it is holding, and for how long."
+- "Count the names. The ones with lines through them are the water."
 
 ## Questions for the director
 
@@ -122,4 +146,4 @@ Short and plain, in the tree's own voice, three or four per region. For example:
    joke ("you again") turns into something else.
 4. **Wren:** *decided: never an ally.* The hero is a lone wolf; no companions, no party, no one who fights at the hero's
    side. Wren is a rival and a foil, always on their own path.
-5. **Tone:** hopeful and quiet (as written) or darker (the Warden should frighten from the first region)?
+5. **Tone:** *decided: darker* (see the Tone section).
