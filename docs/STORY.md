@@ -35,7 +35,7 @@ elder's youth.
 |---|---|---|
 | **The hero** | young climber from Root Town | speaks little; the player's choices speak for them |
 | **Elder Orrin** | sends the hero up | was a climber once and turned back at the Branches; knows more than he says; his regret is the first clue |
-| **Wren** | the rival climber, always one region ahead | has lost a home to the blight; wants it ended **by force**; both help and warning; leaves marks and notes on the road |
+| **Wren** | the rival climber, always one region ahead | has lost a home to the blight; wants it ended **by force**; a foil, never a companion; their marks and notes on the road are both help and warning; always working alone, like the hero |
 | **Pell** | the hidden merchant, one recurring man | appears in every region's secret place; an apprentice of the last Tenders who stayed behind and always seems to be there before the hero; sells what the towns never have, at fair prices |
 | **The Bramble Queen** | guardian of the root caves | sick, not evil; her fall opens the way |
 | **The Warden** | the one who feeds the blight | the last binder; not a monster at the start of the meeting, only at the end of a bad one |
@@ -59,7 +59,7 @@ Each region has a town, an open field, a required dungeon with a boss, two optio
 |---|---|---|---|---|---|---|
 | 1 | **Roots** (Root Town, Rootwood, root caves) | the well is foul | root caves, the **Bramble Queen** | the key to the trunk | Wren's mark on a gate: "gone up" | the run is being drawn upward; the elder is hiding something |
 | 2 | **Lower trunk** (trading village, the Hollow) | someone is taking the water | **Sunken Galleries**, the **Bog Wyrm** | a climbing item | Wren sold the village's water ledger to the hero's cost | the water was taken for the upper regions, not for greed |
-| 3 | **Branches** (mountain village, wind bridges) | the village cut itself off; the lift is broken | **Windwatch Keep**, the **Talon Roc** | the mended lift | Wren and the hero meet and **duel or part** (the player's choice) | the blight comes from above **on purpose**; the elder turned back here |
+| 3 | **Branches** (mountain village, wind bridges) | the village cut itself off; the lift is broken | **Windwatch Keep**, the **Talon Roc** | the mended lift | Wren and the hero meet and **duel or part** (the player's choice); Wren never joins the hero | the blight comes from above **on purpose**; the elder turned back here |
 | 4 | **High boughs** (snow village, blighted wood) | a haunted settlement and a frozen wood | **Frost Hall**, the **Rime Troll** | a rite learned from the ancients | Wren has the rite's first half | the Tenders, the split, and the Warden's name |
 | 5 | **Crown** (the old settlement, the stronghold) | the run itself, held | **Gilded Vault**, the **Gilded Wyvern**, then **the Warden** | the ending | Wren stands at the door | the whole truth, and the choice |
 
@@ -68,12 +68,13 @@ Each region has a town, an open field, a required dungeon with a boss, two optio
 At the heart of the crown the hero can:
 
 - **Sever the binding (by force).** Break the Warden's hold. The tree renews: the run floods back, the roots and trunk
-  heal, but the old crown and everything living on it fall. Short, certain, and what Wren wants. Wren is at the hero's
-  side.
+  heal, but the old crown and everything living on it fall. Short, certain, and what Wren wants. Wren stands aside and
+  watches; they never fight alongside the hero.
 - **Heal the binding.** Carry the run **back up the way it came**, from the well in Root Town, on foot all the way up, to
   the heart, so the Warden can let go without the tree falling. Harder: it needs the **four waters**, one found in a
-  secret place in each region (Pell sells the clue, never the water). Wren, if not met kindly in the Branches, stands
-  against the hero here.
+  secret place in each region (Pell sells the clue, never the water). Wren, who wants the tree severed, stands
+  against the hero here and has to be beaten or talked down. How the hero treated Wren in the Branches changes how that
+  scene goes, not whose side Wren is on.
 
 A player who only follows the road can reach the first ending. The second belongs to the player who explored, which is
 what WORLD_DESIGN.md already promises: finishing is for everyone, the best ending is for those who looked.
@@ -119,5 +120,6 @@ Short and plain, in the tree's own voice, three or four per region. For example:
    is the same person, with the same face and voice, in every region's secret place. Writing notes: he never explains how
    he got there first; his stock grows with the region; he sells clues, never the waters; by the crown his running
    joke ("you again") turns into something else.
-4. **Wren:** a rival who may become an ally or an enemy by how the hero treated them, or always an ally in the end?
+4. **Wren:** *decided: never an ally.* The hero is a lone wolf; no companions, no party, no one who fights at the hero's
+   side. Wren is a rival and a foil, always on their own path.
 5. **Tone:** hopeful and quiet (as written) or darker (the Warden should frighten from the first region)?
